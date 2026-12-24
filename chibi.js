@@ -248,6 +248,34 @@ var POSES = {
     p.ear = 0.22;
     p.br = s * 0.03;
   },
+  knead(t, p) {
+    POSES.sit(t, p);
+    const a = max(0, sin(t * 4.2)), b = max(0, -sin(t * 4.2));
+    p.bp = -0.3;
+    p.by = -0.075;
+    p.flu = 0.1 - a * 0.55;
+    p.fll = a * 0.35;
+    p.fru = 0.1 - b * 0.55;
+    p.frl = b * 0.35;
+    p.br = sin(t * 4.2) * 0.035;
+    p.hx = 0.34;
+    p.hr = sin(t * 2.1) * 0.07;
+    p.ear = 0.12;
+  },
+  yawn(t, p) {
+    POSES.sit(t, p);
+    const u = ss(0.1, 0.8, t) * (1 - ss(1.7, 2.3, t));
+    p.hx = 0.44 - u * 0.55;
+    p.ear = u * 0.35;
+    p.cp = -u * 0.08;
+  },
+  tilt(t, p) {
+    POSES.sit(t, p);
+    const u = ss(0, 0.35, t) * (1 - ss(1.9, 2.4, t));
+    p.hr = u * 0.42;
+    p.hx = 0.36;
+    p.ear = -0.05 * u;
+  },
   land(t, p) {
     const u = min(1, t / 0.35);
     p.by = -0.08 * sin(u * PI);
@@ -259,8 +287,8 @@ var POSES = {
     Object.assign(p, { bp: -1.15, by: 0.1, flu: 0.55 + s * 0.12, fru: 0.55 - s * 0.12, rlu: 0.75 + s * 0.15, rru: 0.75 - s * 0.15, hx: 0.95, tx: 0.3, ty: s * 0.25 });
   }
 };
-var FACES = { groom: "closed", sleep: "closed", loaf: "half", pet: "happy", belly: "happy", stretch: "closed", bat: "big", pounce: "big", held: "big" };
-var HOLD = { stretch: 2.6, belly: 5, pounce: 0.8, land: 0.36, groom: 5, bat: 3 };
+var FACES = { groom: "lick", sleep: "closed", loaf: "half", pet: "happy", belly: "happy", stretch: "yawn", bat: "big", pounce: "big", held: "big", yawn: "yawn", knead: "happy" };
+var HOLD = { stretch: 2.6, belly: 5, pounce: 0.8, land: 0.36, groom: 5, bat: 3, yawn: 2.4, knead: 5, tilt: 2.5 };
 var Cat = class {
   constructor(host) {
     this.h = host;
@@ -283,7 +311,7 @@ var Cat = class {
     this.root.add(this.body);
     this.ls = [0, 0];
     this.lv = [0, 0];
-    this.shells = 10;
+    this.shells = host.big ? { body: 10, head: 14 } : { body: 9, head: 11 };
   }
   build(gl) {
     this.b = {};
@@ -297,9 +325,10 @@ var Cat = class {
     });
     this.body.add(gl.scene);
     this.cv = document.createElement("canvas");
-    this.cv.width = 480;
-    this.cv.height = 288;
+    this.cv.width = 720;
+    this.cv.height = 432;
     this.g = this.cv.getContext("2d");
+    this.g.scale(1.5, 1.5);
     this.tex = new THREE2.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE2.SRGBColorSpace;
     this.tex.flipY = false;
@@ -315,11 +344,11 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     fur.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aBake; attribute float aSh; varying vec4 vBake; varying vec3 vR; varying float vS; uniform float uTime; uniform vec3 uWind;").replace("#include <begin_vertex>", `#include <begin_vertex>
-        vBake=aBake; vR=position; vS=aSh; float cl=.80+.20*sin(position.x*61.+sin(position.y*47.))*sin(position.y*53.+position.z*39.); float ln=.066*aBake.b*cl;
+        vBake=aBake; vR=position; vS=aSh; float cl=.80+.20*sin(position.x*61.+sin(position.y*47.))*sin(position.y*53.+position.z*39.); float ln=.062*aBake.b*cl;
         vec3 comb=vec3(sign(position.x)*.10,-.80,-.42)+uWind*2.+vec3(.05*sin(uTime*1.7+position.y*14.),0.,.03*sin(uTime*1.3+position.x*11.)); transformed+=normalize(normal)*ln*aSh+comb*ln*aSh*aSh*.85;`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
         varying vec4 vBake; varying vec3 vR; varying float vS; uniform float uCut; uniform highp sampler3D uFur;`).replace("#include <color_fragment>", `#include <color_fragment>
-        if(vS>uCut||vBake.b<.03) discard; ${FUR_FRAG(150)} if(al<.22) discard; diffuseColor.a=al;
+        if(vS>uCut||vBake.b<.03) discard; ${FUR_FRAG(168)} al*=mix(1.,smoothstep(.0,.42,abs(dot(normalize(vNormal),normalize(vViewPosition)))+.42*(1.-vS)),.85); if(al<.20) discard; diffuseColor.a=al;
         diffuseColor.rgb*=mix(vec3(.76,.84,.98),vec3(1.05),smoothstep(-.15,.85,vS)*(.55+.45*vBake.r)+.10*rn);`).replace("#include <opaque_fragment>", `{ float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=vec3(.80,.90,1.)*f*.22*vS; }
 #include <opaque_fragment>`);
     };
@@ -344,7 +373,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     }
     this.furs = [];
     for (const k of ["body", "head"]) {
-      const f = new THREE2.SkinnedMesh(shellGeo(m[k].geometry, this.shells), fur);
+      const f = new THREE2.SkinnedMesh(shellGeo(m[k].geometry, this.shells[k]), fur);
       f.bind(m[k].skeleton, m[k].bindMatrix);
       f.position.copy(m[k].position);
       f.quaternion.copy(m[k].quaternion);
@@ -360,13 +389,13 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     this.pose(0);
   }
   drawFace(e, b) {
-    const k = e + Math.round(b * 6) + "|" + Math.round(this.ls[0] * 8) + Math.round(this.ls[1] * 8);
+    const k = e + Math.round(b * 7) + "|" + Math.round(this.ls[0] * 8) + Math.round(this.ls[1] * 8);
     if (k === this.fk) return;
     this.fk = k;
     const g = this.g;
     g.clearRect(0, 0, 480, 288);
     g.lineCap = g.lineJoin = "round";
-    const X = (x) => (x + 0.15) * 1600, Y = (y2) => (0.555 - y2) * 1600;
+    const X = (x) => (x + 0.15) * 1600, Y = (y2) => (0.555 - y2) * 1600, shut = e === "closed" || e === "happy" || e === "yawn" || e === "lick", big = e === "big";
     for (const s of [-1, 1]) {
       const x = X(s * 0.072), y2 = Y(0.487);
       g.save();
@@ -376,82 +405,162 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       q.addColorStop(1, "rgba(255,150,160,0)");
       g.fillStyle = q;
       g.fillRect(-80, 0, 170, 120);
-      const cl = e === "half" ? max(b, 0.5) : b;
-      if (e === "closed" || e === "happy" || cl > 0.85) {
+      const cl = e === "half" ? max(b, 0.42) : b;
+      if (shut || cl > 0.85) {
+        const P2 = shut ? max(0.25, 1 - b) : 1;
         g.strokeStyle = "#5b5566";
-        g.lineWidth = 8;
+        g.lineWidth = 7.5;
         g.beginPath();
         if (e === "happy") {
           g.moveTo(-32, 12);
-          g.quadraticCurveTo(0, -34, 32, 12);
+          g.quadraticCurveTo(0, 12 - 46 * P2, 32, 12);
         } else {
           g.moveTo(-32, 0);
-          g.quadraticCurveTo(0, 30, 32, 0);
+          g.quadraticCurveTo(0, 30 * P2, 32, 0);
         }
+        g.stroke();
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(s * 32, e === "happy" ? 12 : 0);
+        g.lineTo(s * 41, e === "happy" ? 11 : -3);
         g.stroke();
         g.restore();
         continue;
       }
-      const R = e === "big" ? 45 : 42;
+      const R = big ? 45 : 42;
       g.fillStyle = "#4b4658";
       g.beginPath();
-      g.ellipse(0, 0, R + 5, R + 6, 0, 0, 7);
+      g.ellipse(0, 0, R + 4.5, R + 6, 0, 0, 7);
+      g.fill();
+      g.beginPath();
+      g.moveTo(s * 38, -26);
+      g.quadraticCurveTo(s * 48, -29, s * 53, -36);
+      g.quadraticCurveTo(s * 53, -20, s * 45, -8);
       g.fill();
       g.save();
       g.beginPath();
       g.ellipse(0, 1, R, R, 0, 0, 7);
       g.clip();
-      const r = g.createRadialGradient(0, 6, 4, 0, 6, R);
-      r.addColorStop(0, "#0b5fae");
-      r.addColorStop(0.55, "#4caefe");
-      r.addColorStop(0.92, "#8fe9ff");
-      r.addColorStop(1, "#2f7fc4");
+      let r = g.createLinearGradient(0, -R, 0, R);
+      r.addColorStop(0, "#1767ad");
+      r.addColorStop(0.5, "#46a9f5");
+      r.addColorStop(1, "#a6f0ff");
       g.fillStyle = r;
       g.fillRect(-60, -60, 120, 120);
       const lx = this.ls[0] * 7, ly = this.ls[1] * 6;
-      g.fillStyle = "#10182c";
+      for (let i = 0; i < 34; i++) {
+        const a = i / 34 * 2 * PI, q2 = i % 3 * 4;
+        g.strokeStyle = i & 1 ? "rgba(230,252,255,.30)" : "rgba(8,60,130,.20)";
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(lx + cos(a) * 20, ly + sin(a) * 24);
+        g.lineTo(cos(a) * (33 + q2), sin(a) * (33 + q2));
+        g.stroke();
+      }
+      r = g.createRadialGradient(0, 0, R * 0.72, 0, 0, R);
+      r.addColorStop(0, "rgba(12,58,120,0)");
+      r.addColorStop(1, "rgba(12,58,120,.75)");
+      g.fillStyle = r;
+      g.fillRect(-60, -60, 120, 120);
+      g.strokeStyle = "rgba(255,255,255,.45)";
+      g.lineWidth = 3.5;
       g.beginPath();
-      g.ellipse(lx, ly, e === "big" ? 29 : 19, e === "big" ? 32 : 27, 0, 0, 7);
+      g.arc(0, 0, R * 0.78, PI * 0.25, PI * 0.6);
+      g.stroke();
+      const pw = big ? 29 : 18, ph = big ? 32 : 27;
+      r = g.createRadialGradient(lx, ly, 4, lx, ly, ph);
+      r.addColorStop(0, "#0a1020");
+      r.addColorStop(0.85, "#10182c");
+      r.addColorStop(1, "rgba(16,24,44,.75)");
+      g.fillStyle = r;
+      g.beginPath();
+      g.ellipse(lx, ly, pw, ph, 0, 0, 7);
       g.fill();
-      const u = g.createLinearGradient(0, -R, 0, 0);
-      u.addColorStop(0, "rgba(10,20,50,.45)");
+      const u = g.createLinearGradient(0, -R, 0, 4);
+      u.addColorStop(0, "rgba(10,20,50,.55)");
       u.addColorStop(1, "rgba(10,20,50,0)");
       g.fillStyle = u;
-      g.fillRect(-60, -60, 120, 62);
+      g.fillRect(-60, -60, 120, 66);
       g.fillStyle = "#fff";
       g.beginPath();
-      g.ellipse(-13 + lx * 0.5, -15 + ly * 0.5, 10, 12, 0, 0, 7);
+      g.ellipse(-14 + lx * 0.5, -16 + ly * 0.5, 11, 13, -0.3, 0, 7);
       g.fill();
-      g.globalAlpha = 0.75;
+      g.globalAlpha = 0.85;
       g.beginPath();
-      g.arc(15 + lx * 0.5, 15, 5, 0, 7);
+      g.ellipse(16 + lx * 0.5, 16, 6, 6.5, 0, 0, 7);
+      g.fill();
+      g.globalAlpha = 0.6;
+      g.beginPath();
+      g.arc(-22, 8, 3, 0, 7);
       g.fill();
       g.globalAlpha = 1;
       if (cl > 0.05) {
+        const h = -R - 6 + cl * 88;
         g.fillStyle = "#eef2fb";
-        g.fillRect(-60, -60, 120, 14 + cl * 84);
-        g.fillStyle = "#4b4658";
-        g.fillRect(-60, -48 + cl * 84, 120, 6);
+        g.beginPath();
+        g.moveTo(-60, -60);
+        g.lineTo(60, -60);
+        g.lineTo(60, h + 8);
+        g.quadraticCurveTo(0, h - 8, -60, h + 8);
+        g.fill();
+        g.strokeStyle = "#4b4658";
+        g.lineWidth = 6;
+        g.beginPath();
+        g.moveTo(-60, h + 8);
+        g.quadraticCurveTo(0, h - 8, 60, h + 8);
+        g.stroke();
       }
       g.restore();
       g.restore();
     }
+    const y = Y(0.433), P = max(0.15, 1 - b);
+    g.fillStyle = "rgba(150,130,150,.55)";
+    for (const s of [-1, 1]) for (const [a, c] of [[36, 6], [47, 13], [38, 19]]) {
+      g.beginPath();
+      g.arc(240 + s * a, y + c, 1.9, 0, 7);
+      g.fill();
+    }
+    if (e === "yawn") {
+      g.fillStyle = "#9c4456";
+      g.beginPath();
+      g.ellipse(240, y + 6 + 17 * P, 17, 19 * P, 0, 0, 7);
+      g.fill();
+      g.fillStyle = "#f58a9c";
+      g.beginPath();
+      g.ellipse(240, y + 8 + 27 * P, 11, 9 * P, 0, 0, 7);
+      g.fill();
+      g.fillStyle = "#fff";
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(240 + s * 13, y + 9);
+        g.lineTo(240 + s * 10, y + 18);
+        g.lineTo(240 + s * 7, y + 8);
+        g.fill();
+      }
+    }
+    if (e === "lick" || e === "happy" || big) {
+      const l = e === "lick" ? 15 : 8;
+      g.fillStyle = "#ee8094";
+      g.beginPath();
+      g.moveTo(232, y + 11);
+      g.bezierCurveTo(231, y + 13 + l * 1.5, 249, y + 13 + l * 1.5, 248, y + 11);
+      g.fill();
+      g.strokeStyle = "rgba(180,70,95,.5)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(240, y + 12);
+      g.lineTo(240, y + 10 + l * 0.8);
+      g.stroke();
+    }
     g.strokeStyle = "#8a5b66";
-    g.lineWidth = 5;
-    const y = Y(0.433);
+    g.lineWidth = 4.8;
     g.beginPath();
     g.moveTo(240, y - 6);
     g.lineTo(240, y + 6);
-    g.moveTo(212, y + 9);
+    g.moveTo(211, y + 8);
     g.quadraticCurveTo(225, y + 24, 240, y + 6);
-    g.quadraticCurveTo(255, y + 24, 268, y + 9);
+    g.quadraticCurveTo(255, y + 24, 269, y + 8);
     g.stroke();
-    if (e === "big" || e === "happy") {
-      g.fillStyle = "#e8788a";
-      g.beginPath();
-      g.ellipse(240, y + 19, 7, 7, 0, 0, 7);
-      g.fill();
-    }
     this.tex.needsUpdate = true;
   }
   enter(n) {
@@ -500,7 +609,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     if (this.state !== "walk" && r < 0.55) {
       const [x, z] = this.spot();
       this.walkTo(x, z, null, Math.random() < 0.2);
-    } else this.enter(r < 0.62 ? "groom" : r < 0.72 ? "loaf" : r < 0.8 ? "sleep" : r < 0.87 ? "stretch" : r < 0.93 ? "belly" : "sit");
+    } else this.enter(r < 0.62 ? "groom" : r < 0.72 ? "loaf" : r < 0.8 ? "sleep" : r < 0.87 ? "stretch" : r < 0.92 ? "belly" : pick(["knead", "yawn", "tilt", "sit"]));
     this.tyaw = this.state === "walk" ? this.tyaw : rand(-0.7, 0.7);
     if (this.state === "sleep") this.hold = rand(12, 20);
   }
@@ -508,7 +617,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     this.mood = "happy";
     this.mt = 1.6;
     this.h.emitAt(this.head(), "cat", 4);
-    if (!this.busy && this.state !== "walk") this.enter(this.state === "sleep" ? "stretch" : Math.random() < 0.5 ? "belly" : "pet");
+    if (!this.busy && this.state !== "walk") this.enter(this.state === "sleep" ? "yawn" : pick(["belly", "pet", "knead", "tilt"]));
     this.h.onMeow?.();
   }
   head() {
@@ -591,7 +700,19 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       this.z = 2.1;
     }
     this.pose(dt);
-    this.drawFace(this.mood || FACES[this.state] || "open", this.blink);
+    {
+      const w2 = this.mood || FACES[this.state] || (this.state === "sit" && this.st > 2 && sin(h.time * 0.5) > 0.55 ? "half" : "open"), T = this.ft ??= { e: w2, t: 1 };
+      if (w2 !== T.e && T.t >= 1) {
+        T.t = 0;
+        T.s = false;
+      }
+      T.t = min(1, T.t + dt / 0.26);
+      if (T.t > 0.4 && !T.s) {
+        T.e = w2;
+        T.s = true;
+      }
+      this.drawFace(T.e, max(this.blink, T.t < 0.4 ? T.t / 0.4 : 1 - ss(0.4, 1, T.t)));
+    }
   }
   pose(dt) {
     const p = { ...REST };
@@ -607,8 +728,14 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     b.crear.rotation.set(c.rp, 0, c.bz);
     b.cchest.rotation.set(c.cp, 0, -c.bz);
     b.chead.rotation.set(c.hx + ly * 0.3, c.hy + lx * 0.65, c.hr, "YXZ");
-    b.cearL.rotation.set(0, 0, -c.ear);
-    b.cearR.rotation.set(0, 0, c.ear);
+    {
+      const T = this.U.uTime.value, f = (k) => {
+        const q = (T * 0.37 + k) % 1;
+        return q < 0.1 ? sin(q / 0.1 * PI * 3) * 0.22 : 0;
+      };
+      b.cearL.rotation.set(f(0.1) * 0.5, 0, -c.ear - f(0.1));
+      b.cearR.rotation.set(f(0.63) * 0.5, 0, c.ear + f(0.63));
+    }
     b.cflL.rotation.x = c.flu;
     b.cfsL.rotation.x = c.fll;
     b.cflR.rotation.x = c.fru;
@@ -1590,6 +1717,11 @@ var REST2 = {
   rft: 0,
   lopen: 0,
   ropen: 0,
+  lgrip: 0,
+  rgrip: 0,
+  lpt: 0,
+  rpt: 0,
+  aim: 0,
   con: 0,
   pil: 0,
   wand: 0,
@@ -1598,7 +1730,8 @@ var REST2 = {
 };
 var RELAX = { lx: 0.388, ly: 0.548, lz: 0.055, lex: 0.9, ley: 0, lez: -0.6, rx_: 0.388, ry_: 0.548, rz_: 0.055, rex: 0.9, rey: 0, rez: -0.6 };
 var arms = (o, x, y, z, ex = 1, ey = -0.1, ez = -0.25) => Object.assign(o, { lx: x, ly: y, lz: z, lex: ex, ley: ey, lez: ez, rx_: x, ry_: y, rz_: z, rex: ex, rey: ey, rez: ez });
-var FACE = { eye: "open", mouth: "line", blush: 1, look: null, brow: 0 };
+var SPLAY = [0.41, 0.13, -0.08, -0.39];
+var FACE = { eye: "open", mouth: "line", blush: 1, look: null, brow: 0, browy: 0 };
 var POSES2 = {
   // ยืนล้วงกระเป๋า ตามรูปต้นแบบ
   idle(t, p) {
@@ -1657,7 +1790,7 @@ var POSES2 = {
   wave(t, p) {
     POSES2.idle(t, p);
     const w = sin(t * 9.5);
-    Object.assign(p, { rx_: 0.545 + w * 0.055, ry_: 1.17 - abs(w) * 0.012, rz_: 0.15, rex: 1, rey: -0.9, rez: -0.1, rhz: w * 0.28, rhy: 1.5, ropen: 1 });
+    Object.assign(p, { rx_: 0.545 + w * 0.055, ry_: 1.17 - abs(w) * 0.012, rz_: 0.15, rex: 1, rey: -0.9, rez: -0.1, rhz: w * 0.28, rhy: -1.5, ropen: 1 });
     p.nr = -0.1 + w * 0.02;
     p.cr = 0.05;
     p.hr = -0.03;
@@ -1669,7 +1802,7 @@ var POSES2 = {
     p.sq = u < 0.2 ? -0.1 * sin(u / 0.2 * PI) : u > 0.8 ? -0.09 * sin((u - 0.8) / 0.2 * PI) : 0.03 * air;
     arms(p, 0.5 + air * 0.02, 1 + 0.2 * a * (1 - ss(0.8, 1, u)), 0.12, 1, -0.8, -0.1);
     p.lopen = p.ropen = 1;
-    p.lhy = p.rhy = 1.5;
+    p.lhy = p.rhy = -1.5;
     p.lgz = p.rgz = 0.05 + air * 0.16;
     p.lkn = p.rkn = air * 0.5;
     p.lgx = p.rgx = -air * 0.22;
@@ -1740,7 +1873,7 @@ var POSES2 = {
     p.nx = -0.2 * u;
     p.cx = -0.1 * u;
     p.lopen = p.ropen = u > 0.4 ? 1 : 0;
-    p.lhy = p.rhy = 1.2 * u;
+    p.lhy = p.rhy = -1.2 * u;
   },
   sit(t, p) {
     const b = sin(t * 1.8);
@@ -1766,6 +1899,7 @@ var POSES2 = {
     p.lhz = -0.5;
     p.rhz = -0.5;
     p.con = 1;
+    p.lgrip = p.rgrip = 0.45;
     p.nx = 0.2 + sin(t * 2.3) * 0.02;
     p.ny = l * 0.5;
     p.nr = l;
@@ -1846,6 +1980,52 @@ var POSES2 = {
 };
 var one = (p, s, x, y, z, e = [1, -0.4, 0]) => s > 0 ? Object.assign(p, { lx: x, ly: y, lz: z, lex: e[0], ley: e[1], lez: e[2] }) : Object.assign(p, { rx_: x, ry_: y, rz_: z, rex: e[0], rey: e[1], rez: e[2] });
 Object.assign(POSES2, {
+  wai(t, p) {
+    POSES2.idle(t, p);
+    const u = ss(0.25, 0.8, t) * (1 - ss(1.7, 2.3, t));
+    arms(p, 0.034, 0.9 + u * 0.04, 0.41, 1, -0.75, 0.1);
+    p.lopen = p.ropen = 1;
+    p.aim = 1;
+    p.cx = u * 0.24;
+    p.nx = u * 0.3;
+    p.hx = u * 0.06;
+  },
+  peace(t, p) {
+    POSES2.idle(t, p);
+    const w = sin(t * 5) * 0.02;
+    Object.assign(p, { rx_: 0.4, ry_: 1.16 + w, rz_: 0.27, rex: 1, rey: -0.9, rez: -0.1, rhy: -1.45, rhz: 0.1 + w * 3, rpt: 1 });
+    p.nr = -0.13;
+    p.hr = -0.05;
+    p.cr = 0.04;
+    p.px = 0.01;
+    p.rkn = 0.22;
+    p.rgx = -0.12;
+    p.nx = -0.03;
+  },
+  clap(t, p) {
+    POSES2.idle(t, p);
+    const w = 0.5 + 0.5 * sin(t * 15);
+    arms(p, 0.046 + w * 0.085, 0.87, 0.41, 1, -0.6, 0);
+    p.lopen = p.ropen = 1;
+    p.aim = 1;
+    p.sq = (1 - w) * -8e-3;
+    p.nx = -0.03 + w * 0.03;
+    p.nr = sin(t * 3) * 0.07;
+    p.hy = -abs(sin(t * 7.5)) * 0.012;
+  },
+  spin(t, p, c) {
+    const u = clamp((t - 0.18) / 1, 0, 1), a = u * u * (3 - 2 * u);
+    c.tyaw = a * 2 * PI;
+    c.yaw = wrap(c.yaw) + wrap(c.tyaw - c.yaw) * 0.35;
+    const f = sin(u * PI);
+    arms(p, 0.47 + f * 0.05, 0.74 + f * 0.16, 0.05, 1, -0.4, -0.3);
+    p.lopen = p.ropen = 1;
+    p.sq = t < 0.18 ? -0.06 * sin(t / 0.18 * PI) : f * 0.03;
+    p.py = f * 0.05;
+    p.lkn = f * 0.7;
+    p.lgx = -f * 0.1;
+    p.nr = -f * 0.06;
+  },
   // เล่นกับแมว: c.side = แมวอยู่ฝั่งไหน
   petcat(t, p, c) {
     POSES2.sit(t, p);
@@ -1867,6 +2047,7 @@ Object.assign(POSES2, {
     p.nx = 0.06;
     p.cr = s * w * 0.03;
     p.wand = 1;
+    p[s > 0 ? "lgrip" : "rgrip"] = 1;
   },
   desk(t, p) {
     POSES2.dangle(t, p);
@@ -1882,30 +2063,38 @@ Object.assign(POSES2, {
 });
 var FACES2 = {
   idle: { mouth: "smile" },
-  look: {},
-  tap: { mouth: "smile" },
+  look: { mouth: "o", brow: 0.3, browy: 6 },
+  tap: { mouth: "kiss" },
   walk: { mouth: "smile" },
-  wave: { mouth: "open", eye: "happy" },
-  cheer: { eye: "happy", mouth: "open" },
-  dance: { mouth: "open" },
-  think: { mouth: "side", look: [0.35, -0.45], brow: 0.5 },
-  shy: { eye: "shy", mouth: "wave", blush: 1.6 },
-  stretch: { eye: "closed", mouth: "yawn" },
+  wave: { mouth: "laugh", eye: "happy", browy: 8 },
+  cheer: { eye: "happy", mouth: "laugh", browy: 10 },
+  dance: { mouth: "grin", browy: 5 },
+  think: { mouth: "side", look: [0.35, -0.45], brow: 0.8, browy: 4 },
+  shy: { eye: "shy", mouth: "wave", blush: 1.7, brow: 1.2, browy: 5, look: [0.5, 0.5] },
+  stretch: { eye: "closed", mouth: "yawn", browy: 8 },
   sit: { mouth: "smile", eye: "calm" },
   dangle: { mouth: "smile" },
-  game: { mouth: "cat", look: [0, 0.5], brow: -0.5 },
+  game: { mouth: "cat", look: [0, 0.5], brow: -0.8, browy: -5 },
   sleep: { eye: "closed", mouth: "sleep" },
-  held: { eye: "wide", mouth: "o" },
+  held: { eye: "teary", mouth: "wobble", brow: 1.1, browy: 8 },
   petcat: { eye: "happy", mouth: "smile", blush: 1.3 },
-  playcat: { mouth: "open" },
+  playcat: { mouth: "grin", eye: "sparkle" },
   desk: { mouth: "cat", look: [0, 0.1] },
-  dizzy: { eye: "dizzy", mouth: "wave" },
+  dizzy: { eye: "dizzy", mouth: "wobble", brow: 0.8 },
   land: { eye: "squeeze", mouth: "line" },
-  hop: { eye: "happy", mouth: "open" }
+  hop: { eye: "happy", mouth: "open" },
+  wai: { eye: "calm", mouth: "smile", blush: 1.2 },
+  peace: { eye: "wink", mouth: "tongue", browy: 8 },
+  clap: { eye: "happy", mouth: "laugh", browy: 6 },
+  spin: { eye: "happy", mouth: "grin" }
 };
-var BLEND = { sleep: 1.1, sit: 0.75, dangle: 0.6, game: 0.7, held: 0.24, land: 0.11, hop: 0.2, cheer: 0.3, walk: 0.42 };
-var LOOP = { petcat: 9, playcat: 13, desk: 16, wave: 2.6, cheer: 2.55, dance: 7.2, think: 4.5, shy: 3.2, stretch: 3.2, hop: 0.8, land: 0.45, dizzy: 3, look: 4.6, tap: 3.5 };
+var BLEND = { sleep: 1.1, sit: 0.75, dangle: 0.6, game: 0.7, held: 0.24, land: 0.11, hop: 0.2, cheer: 0.3, walk: 0.42, clap: 0.35, spin: 0.3 };
+var LOOP = { petcat: 9, playcat: 13, desk: 16, wave: 2.6, cheer: 2.55, dance: 7.2, think: 4.5, shy: 3.2, stretch: 3.2, hop: 0.8, land: 0.45, dizzy: 3, look: 4.6, tap: 3.5, wai: 2.7, peace: 3, clap: 2.8, spin: 1.7 };
 var SITTING = /* @__PURE__ */ new Set(["sit", "game", "dangle", "sleep", "petcat", "playcat", "desk"]);
+var HAIR_FRAG = `vec3 hc=vec3((vBake.b*4.-2.)*2.3,vBake.a*.62,vBake.g*7.); vec2 ft=texture(uFur,hc).rg; float rn=ft.g; float fpx=max(fwidth(hc.x),fwidth(hc.y))*8.; float len=.40+.60*rn; float rad=.74*(1.-vS/len*.72); float w=max(.06,fpx*.4); float al=smoothstep(rad+w,rad-w,ft.r)*smoothstep(len+.12,len-.12,vS); al=mix(al,(1.-vS)*.55,smoothstep(.8,2.2,fpx));`;
+var HAIR_COL = `float hu=vBake.b*4.-2.; vec3 hq=vec3(hu*1.35,vBake.a*.30,vBake.g*7.); float hp=max(fwidth(hq.x),fwidth(hq.y))*8.; float hn=mix(textureGrad(uFur,hq,dFdx(hq),dFdy(hq)).g,.5,smoothstep(1.,3.,hp)); float hm=.5+.5*sin(hu*9.+vBake.g*40.);
+  diffuseColor.rgb*=mix(vec3(.80,.85,.955),vec3(1.05,1.045,1.03),clamp(hn*.75+hm*.25,0.,1.)); diffuseColor.rgb*=mix(vec3(.93,.95,1.),vec3(1.03),smoothstep(.0,.85,vBake.a));`;
+var HAIR_GLOW = `{ vec3 hv=normalize(vec3(-.16,.80,.60)); float hd=dot(normal,hv)+(hn-.5)*.13+(hm-.5)*.05; float ring=smoothstep(.80,.90,hd)*(1.-smoothstep(.945,1.0,hd)); outgoingLight+=mix(vec3(.62,.72,.95),vec3(1.),.45)*ring*(.10+.16*hn)*vBake.r; }`;
 function patch(mat, o = {}) {
   mat.userData.u = Object.assign({
     uShade: { value: new THREE5.Color(o.shade ?? "#a3aed2") },
@@ -1916,6 +2105,8 @@ function patch(mat, o = {}) {
     uPop: { value: 1 },
     uPopC: { value: V3(...o.pop ?? [0, 0, 0]) },
     uSway: o.sway ?? { value: V3(0, 0, 0) },
+    ...o.br ? { uBr: o.br } : {},
+    ...o.lock ? { uFur: { value: furTex() } } : {},
     uHood: o.hood ?? { value: 0 },
     uSoft: { value: o.soft ?? 0.13 },
     ...o.two ? { uTwo: { value: new THREE5.Color(o.two) } } : {},
@@ -1927,20 +2118,20 @@ function patch(mat, o = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, mat.userData.u);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
-      vBake=aBake; vRest=position; ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} transformed=mix(uPopC,transformed,uPop);
+      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
+      vBake=aBake; vRest=position; ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
       ${o.sway ? "float sw=smoothstep(.30,.60,distance(position,vec3(0.,1.5,-.02)))*smoothstep(2.0,1.35,position.y); transformed+=uSway*sw*(.7+.3*sin(position.x*23.+position.z*17.)); if(uHat.w>0.){ float hk=smoothstep(-.16,-.05,uHat.x*position.y+uHat.y*position.z-uHat.z)*uHat.w; vec3 hc=vec3(0.,1.55,-.03), hd=transformed-hc; float hl=length(hd/vec3(.432,.40,.425)); transformed=mix(transformed,hc+hd/max(hl,1.),hk); }" : ""}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vBake; varying vec3 vRest; uniform vec3 uShade; uniform vec3 uTint; uniform float uRim; uniform float uCloth; uniform float uStrand; uniform float uHood; uniform float uSoft; ${o.two ? "uniform vec3 uTwo;" : ""} ${o.pat ? "uniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatK; uniform float uCut;" : ""} ${o.fur ? "varying float vS; varying vec3 vR; uniform highp sampler3D uFur;" : ""}
+      varying vec4 vBake; varying vec3 vRest; uniform vec3 uShade; uniform vec3 uTint; uniform float uRim; uniform float uCloth; uniform float uStrand; uniform float uHood; uniform float uSoft; ${o.two ? "uniform vec3 uTwo;" : ""} ${o.pat ? "uniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatK; uniform float uCut;" : ""} ${o.fur ? "varying float vS; varying vec3 vR;" : ""} ${o.fur || o.lock ? "uniform highp sampler3D uFur;" : ""}
       float weave(vec3 p){ vec3 q=p*430.; return sin(q.x+sin(q.y*.5)*1.5)*sin(q.y)*.5+sin(q.z)*sin(q.y+1.57)*.5; }`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       ${o.hood ? `if(uHood>.5){ vec3 e=(vRest-vec3(0.,1.50,-.045))/vec3(.415,.405,.395); float fc=.215-.10*smoothstep(1.55,1.95,vRest.y); if(vRest.z<fc-.015 && dot(e,e)>1.) discard; }` : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
-      ${o.fur ? `${o.fur.useB ? "if(vBake.b<.05) discard;" : ""} ${FUR_FRAG(o.fur.freq)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS)+.12*(rn-.5));` : ""}
+      ${o.fur ? `${o.fur.useB ? "if(vBake.b<.05) discard;" : ""} ${o.lock ? HAIR_FRAG : FUR_FRAG(o.fur.freq)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS)+.12*(rn-.5));` : ""}
       ${o.pat ? `if(vBake.g<.5&&vRest.y<uCut) discard; if(uPatK>0.){ bool sl=vBake.g>.5; float cx=sl?sign(vRest.x)*.39:0.; vec2 pu=vec2(atan(vRest.x-cx,vRest.z-(sl?.012:0.))*(sl?.955:1.592),vRest.y*6.37+(sl?.18:0.)); float pl=log2(max(length(fwidth(vRest))*1630.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,uPatC*${o.fur ? "mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS))" : "vec3(1.)"},textureLod(uPat,pu,pl).r*uPatK); }` : ""}
-      diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-      { float px=length(fwidth(vRest)); float k=uCloth*.55*smoothstep(.0055,.0014,px); if(k>0.){ float h=weave(vRest); vec3 vp=-vViewPosition; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-k*.00036*gr); } }`).replace("#include <opaque_fragment>", `{ float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*vec3(.86,.94,1.)*f*uRim*(.35+.65*vBake.r); float lu=dot(outgoingLight,vec3(.33)); float ba=max(dot(diffuseColor.rgb,vec3(.33)),.02); outgoingLight+=diffuseColor.rgb*vec3(.80,.90,1.)*uSoft*(1.-smoothstep(.25,1.,lu/ba)); }
+      diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); ${o.lock ? HAIR_COL : ""} if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat || o.lock ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      { float px=length(fwidth(vRest)); float k=uCloth*.55*smoothstep(.0055,.0014,px); if(k>0.){ float h=weave(vRest); vec3 vp=-vViewPosition; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-k*.00036*gr); } }`).replace("#include <opaque_fragment>", `${o.lock ? HAIR_GLOW : ""} { float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*vec3(.86,.94,1.)*f*uRim*(.35+.65*vBake.r); float lu=dot(outgoingLight,vec3(.33)); float ba=max(dot(diffuseColor.rgb,vec3(.33)),.02); outgoingLight+=diffuseColor.rgb*vec3(.80,.90,1.)*uSoft*(1.-smoothstep(.25,1.,lu/ba)); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "b" + !!o.sway + !!o.hood + !!o.two + !!o.pat + JSON.stringify(o.fur || 0);
+  mat.customProgramCacheKey = () => "b" + !!o.sway + !!o.hood + !!o.two + !!o.pat + !!o.br + !!o.lock + JSON.stringify(o.fur || 0);
   return mat;
 }
 var FW = 1200;
@@ -1964,7 +2155,7 @@ var Face = class {
     this.iris = "#7a6a66";
   }
   draw(s) {
-    const key = [s.eye, s.mouth, s.blush.toFixed(1), Math.round(s.lx * 14), Math.round(s.ly * 14), Math.round(s.blink * 7), s.brow, this.iris, s.eye === "dizzy" ? Math.round(s.t * 12) : 0].join();
+    const key = [s.eye, s.mouth, s.blush.toFixed(1), Math.round(s.lx * 14), Math.round(s.ly * 14), Math.round(s.blink * 7), s.brow, s.browy, Math.round(s.pop * 6), Math.round(s.mpop * 6), this.iris, s.eye === "dizzy" ? Math.round(s.t * 12) : 0].join();
     if (key === this.key) return false;
     this.key = key;
     const g = this.g;
@@ -2007,43 +2198,58 @@ var Face = class {
     g.translate(x, y);
     g.scale(1.68, 1.68);
     g.lineCap = g.lineJoin = "round";
-    const W = 97, H = 92, dark = "#57484f";
-    g.strokeStyle = "rgba(92,80,84,.75)";
-    g.lineWidth = 6;
-    g.beginPath();
-    g.moveTo(-34, -122 + s.brow * 10 * sd);
-    g.quadraticCurveTo(0, -133, 34, -122 - s.brow * 10 * sd);
-    g.stroke();
-    const arc = (up, w2 = 78, h = 46, lw = 15) => {
-      g.strokeStyle = dark;
-      g.lineWidth = lw;
+    const W = 97, H = 92, dark = "#57484f", by = -124 - s.browy, tl = s.brow * 11 * sd;
+    {
+      const k = sd, a = by + tl * k * k;
+      g.fillStyle = "rgba(98,86,92,.78)";
       g.beginPath();
-      g.moveTo(-w2, up ? h * 0.45 : -h * 0.1);
-      g.quadraticCurveTo(0, up ? -h * 1.5 : h * 1.45, w2, up ? h * 0.45 : -h * 0.1);
-      g.stroke();
+      g.moveTo(-k * 37, by - tl * k * k * 0 - s.brow * 11 + 4);
+      g.quadraticCurveTo(-k * 6, by - 13 - s.brow * 3, k * 40, by + s.brow * 9 + 1);
+      g.quadraticCurveTo(-k * 4, by - 3 - s.brow * 3, -k * 36, by - s.brow * 11 + 10.5);
+      g.quadraticCurveTo(-k * 41, by - s.brow * 11 + 8, -k * 37, by - s.brow * 11 + 4);
+      g.fill();
+    }
+    const P = max(0.12, s.pop);
+    const arc = (up, w2 = 78, h = 46, lw = 15) => {
+      const k = up ? -1 : 1, y0 = up ? h * 0.45 : -h * 0.1, m = (up ? h * 1.95 : h * 1.55) * P;
+      g.fillStyle = dark;
+      g.beginPath();
+      g.moveTo(-w2 - 3, y0);
+      g.quadraticCurveTo(0, y0 + k * (m + lw * 0.95), w2 + 3, y0);
+      g.quadraticCurveTo(w2 + 4, y0 - k * 5, w2 - 3, y0 - k * 5);
+      g.quadraticCurveTo(0, y0 + k * (m - lw * 1.05), -w2 + 3, y0 - k * 5);
+      g.quadraticCurveTo(-w2 - 4, y0 - k * 5, -w2 - 3, y0);
+      g.fill();
+    };
+    const lash = (px, py, dx, dy, w2 = 7) => {
+      const l = hypot(dx, dy), nx = -dy / l * w2 / 2, ny = dx / l * w2 / 2;
+      g.fillStyle = dark;
+      g.beginPath();
+      g.moveTo(px + nx, py + ny);
+      g.quadraticCurveTo(px + dx * 0.6 + nx * 0.8, py + dy * 0.5 + ny * 0.8, px + dx, py + dy);
+      g.quadraticCurveTo(px + dx * 0.5 - nx, py + dy * 0.4 - ny, px - nx, py - ny);
+      g.fill();
     };
     let e = s.eye;
+    if (e === "wink") e = sd > 0 ? "open" : "happy";
     if (e === "happy") {
       arc(true);
+      lash(sd * 74, 16, sd * 17, 3);
       g.restore();
       return;
     }
     if (e === "calm") {
       g.translate(0, 8);
       arc(false, 62, 34, 13);
+      lash(sd * 56, 4, sd * 15, 8);
       g.restore();
       return;
     }
     if (e === "closed") {
       g.translate(0, 22);
       arc(false);
-      g.lineWidth = 9;
-      for (const k of [0.55, 0.85]) {
-        g.beginPath();
-        g.moveTo(sd * 78 * k, 20 - 16 * k);
-        g.lineTo(sd * (78 * k + 13), 34 - 14 * k);
-        g.stroke();
-      }
+      lash(sd * 52, 16, sd * 13, 16);
+      lash(sd * 70, 3, sd * 17, 10);
       g.restore();
       return;
     }
@@ -2051,15 +2257,15 @@ var Face = class {
       g.strokeStyle = dark;
       g.lineWidth = 15;
       g.beginPath();
-      g.moveTo(sd * 52, -42);
-      g.lineTo(-sd * 40, 6);
-      g.lineTo(sd * 52, 48);
+      g.moveTo(sd * 52, -48 * P + 4);
+      g.lineTo(-sd * 40, 4);
+      g.lineTo(sd * 52, 46 * P + 4);
       g.stroke();
       g.restore();
       return;
     }
     if (e === "heart") {
-      g.scale(1.25, 1.25);
+      g.scale(0.4 + 0.85 * P, 0.4 + 0.85 * P);
       const k = g.createLinearGradient(0, -60, 0, 60);
       k.addColorStop(0, "#ff7f9f");
       k.addColorStop(1, "#f2466f");
@@ -2078,21 +2284,18 @@ var Face = class {
       g.restore();
       return;
     }
-    const wide = e === "wide" ? 1.07 : 1, b = clamp(max(s.blink, e === "shy" ? 0.38 : 0, e === "sleepy" ? 0.55 : 0), 0, 1);
+    const big = e === "wide" || e === "sparkle" || e === "star" || e === "teary", wide = big ? 1.05 : 1, b = clamp(max(s.blink, e === "shy" ? 0.16 : 0, e === "sleepy" ? 0.55 : 0), 0, 1);
     if (b > 0.93) {
       g.translate(0, 26);
       arc(false, 80, 30, 14);
       g.restore();
       return;
     }
-    const top = lerp(-H * (e === "wide" ? 1.07 : 0.9), H * 0.42, b);
+    const top = lerp(-H * (big ? 1.05 : 0.92), H * 0.42, b);
     g.scale(wide, 1);
-    const shape = () => {
-      g.beginPath();
-      g.ellipse(0, 0, W, H * wide, 0, 0, 7);
-    };
     g.save();
-    shape();
+    g.beginPath();
+    g.ellipse(0, 0, W, H * wide, 0, 0, 7);
     g.clip();
     g.beginPath();
     g.moveTo(-W - 20, H * 2);
@@ -2101,8 +2304,8 @@ var Face = class {
     g.lineTo(W + 20, H * 2);
     g.clip();
     const w = g.createLinearGradient(0, -H, 0, H);
-    w.addColorStop(0, "#cfd3e2");
-    w.addColorStop(0.34, "#f3f5fb");
+    w.addColorStop(0, "#c9cee0");
+    w.addColorStop(0.36, "#f1f4fb");
     w.addColorStop(1, "#ffffff");
     g.fillStyle = w;
     g.fillRect(-W, -H * 1.2, W * 2, H * 2.4);
@@ -2117,63 +2320,123 @@ var Face = class {
       g.stroke();
       g.restore();
     } else {
-      const ix = -sd * 7 + s.lx * 26, iy = 2 + s.ly * 22, R = e === "wide" ? 56 : 71, c = new THREE5.Color(this.iris), hex = (m, l) => "#" + c.clone().lerp(new THREE5.Color(l), m).getHexString();
-      let r = g.createRadialGradient(ix, iy, R * 0.1, ix, iy, R * 1.12);
-      r.addColorStop(0, hex(0.72, "#1c1416"));
-      r.addColorStop(0.4, hex(0.5, "#2a1e20"));
-      r.addColorStop(0.62, hex(0.08, "#1c1416"));
-      r.addColorStop(0.86, hex(0.18, "#ffffff"));
-      r.addColorStop(0.93, hex(0.3, "#2a2022"));
-      r.addColorStop(1, "rgba(70,58,60,0)");
-      g.fillStyle = r;
+      const ix = -sd * 6 + s.lx * 26, iy = 2 + s.ly * 22, R = e === "wide" ? 57 : big ? 77 : 74, c = this.irc ??= new THREE5.Color(), hex = (m, l) => "#" + c.set(this.iris).lerp(new THREE5.Color(l), m).getHexString();
+      g.save();
+      g.translate(ix, iy);
+      g.scale(1, 1.07);
       g.beginPath();
-      g.arc(ix, iy, R * 1.12, 0, 7);
-      g.fill();
-      g.globalCompositeOperation = "source-atop";
-      g.strokeStyle = "rgba(255,255,255,.07)";
-      g.lineWidth = 2.5;
-      for (let i = 0; i < 40; i++) {
-        const a = i / 40 * 2 * PI;
+      g.arc(0, 0, R, 0, 7);
+      g.clip();
+      let r = g.createLinearGradient(0, -R, 0, R);
+      r.addColorStop(0, hex(0.7, "#241a24"));
+      r.addColorStop(0.42, hex(0.2, "#2a1e26"));
+      r.addColorStop(0.74, hex(0.22, "#fff1e6"));
+      r.addColorStop(1, hex(0.55, "#fff4ea"));
+      g.fillStyle = r;
+      g.fillRect(-R, -R, R * 2, R * 2);
+      for (let i = 0; i < 46; i++) {
+        const a = i / 46 * 2 * PI + 0.05, q = 0.56 + i * 7 % 5 * 0.055, dn = sin(a) > 0;
+        g.strokeStyle = i & 1 ? `rgba(255,248,240,${dn ? 0.2 : 0.09})` : "rgba(40,26,34,.13)";
+        g.lineWidth = 2.6;
         g.beginPath();
-        g.moveTo(ix + cos(a) * R * 0.48, iy + sin(a) * R * 0.48);
-        g.lineTo(ix + cos(a) * R * 0.9, iy + sin(a) * R * 0.9);
+        g.moveTo(cos(a) * R * 0.4, sin(a) * R * 0.4);
+        g.lineTo(cos(a) * R * (q + 0.3), sin(a) * R * (q + 0.3));
         g.stroke();
       }
-      r = g.createRadialGradient(ix, iy + R * 0.62, 2, ix, iy + R * 0.62, R * 0.7);
-      r.addColorStop(0, "rgba(255,240,232,.58)");
+      r = g.createRadialGradient(0, R * 0.55, 2, 0, R * 0.55, R * 0.75);
+      r.addColorStop(0, "rgba(255,240,228,.50)");
       r.addColorStop(1, "rgba(255,244,236,0)");
       g.fillStyle = r;
+      g.fillRect(-R, -R, R * 2, R * 2);
+      r = g.createRadialGradient(0, -3, R * 0.2, 0, -3, R * 0.5);
+      r.addColorStop(0, hex(0.92, "#1a1118"));
+      r.addColorStop(0.72, hex(0.86, "#1a1118"));
+      r.addColorStop(1, "rgba(30,20,28,0)");
+      g.fillStyle = r;
+      g.fillRect(-R, -R, R * 2, R * 2);
+      r = g.createRadialGradient(0, 0, R * 0.8, 0, 0, R);
+      r.addColorStop(0, "rgba(48,34,42,0)");
+      r.addColorStop(0.7, hex(0.62, "#2a1e26"));
+      r.addColorStop(1, hex(0.72, "#2a1e26"));
+      g.fillStyle = r;
+      g.fillRect(-R, -R, R * 2, R * 2);
+      g.strokeStyle = "rgba(255,255,255,.42)";
+      g.lineWidth = 5;
       g.beginPath();
-      g.arc(ix, iy, R * 0.97, 0, 7);
-      g.fill();
-      g.globalCompositeOperation = "source-over";
-      const sh = g.createLinearGradient(0, top, 0, top + 62);
-      sh.addColorStop(0, "rgba(66,52,66,.42)");
-      sh.addColorStop(1, "rgba(66,52,66,0)");
+      g.arc(0, 0, R * 0.74, PI * 0.22, PI * 0.6);
+      g.stroke();
+      g.restore();
+      const sh = g.createLinearGradient(0, top, 0, top + 66);
+      sh.addColorStop(0, "rgba(58,44,60,.50)");
+      sh.addColorStop(1, "rgba(58,44,60,0)");
       g.fillStyle = sh;
-      g.fillRect(-W, top - 30, W * 2, 92);
+      g.fillRect(-W, top - 30, W * 2, 96);
+      const star2 = (px, py, q) => {
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = i * PI / 4 - PI / 2, l = i & 1 ? q * 0.36 : q;
+          g.lineTo(px + cos(a) * l, py + sin(a) * l);
+        }
+        g.closePath();
+        g.fill();
+      };
       g.fillStyle = "#fff";
+      if (e === "star") {
+        g.fillStyle = "#ffe27a";
+        star2(ix, iy + 2, 44);
+        g.fillStyle = "#fff";
+      }
       g.beginPath();
-      g.ellipse(ix - 27, iy - 29, 18, 20, 0, 0, 7);
+      g.ellipse(ix - 27, iy - 30, big ? 21 : 18, big ? 24 : 21, -0.35, 0, 7);
       g.fill();
-      g.globalAlpha = 0.8;
+      g.globalAlpha = 0.88;
       g.beginPath();
-      g.arc(ix + 28, iy + 27, 9, 0, 7);
+      g.ellipse(ix + 27, iy + 27, 10, 11, 0, 0, 7);
+      g.fill();
+      g.globalAlpha = 0.6;
+      g.beginPath();
+      g.arc(ix - 40, iy + 8, 5, 0, 7);
       g.fill();
       g.globalAlpha = 1;
+      if (e === "sparkle") {
+        star2(ix + 30, iy - 24, 17);
+        star2(ix - 10, iy + 40, 11);
+      }
+      if (e === "teary") {
+        g.fillStyle = "rgba(214,240,255,.88)";
+        g.beginPath();
+        g.moveTo(-W, H);
+        g.lineTo(-W, H * 0.52);
+        g.quadraticCurveTo(-W * 0.4, H * 0.38, 0, H * 0.56);
+        g.quadraticCurveTo(W * 0.4, H * 0.38, W, H * 0.52);
+        g.lineTo(W, H * 1.2);
+        g.fill();
+        g.fillStyle = "#fff";
+        g.beginPath();
+        g.ellipse(-30, H * 0.68, 9, 6, 0, 0, 7);
+        g.ellipse(26, H * 0.74, 6, 4, 0, 0, 7);
+        g.fill();
+      }
       g.restore();
     }
-    g.save();
-    g.beginPath();
-    g.rect(-W * 1.5, top - 80, W * 3, H * 2.6);
-    g.clip();
     if (b < 0.02) {
       g.fillStyle = dark;
       g.beginPath();
-      g.ellipse(0, 0, W + 6, H * wide + 9, 0, PI * 1.03, PI * 1.97);
-      g.ellipse(0, 7, W - 2, H * wide - 1, 0, PI * 1.97, PI * 1.03, true);
+      g.ellipse(0, 0, W + 6, H * wide + 10, 0, PI * 1.03, PI * 1.97);
+      g.ellipse(-sd * 3, 9, W - 3, H * wide, 0, PI * 1.97, PI * 1.03, true);
       g.fill();
+      lash(sd * 98, -16, sd * 17, -8, 11);
+      lash(sd * 90, -38, sd * 13, -11, 8);
+      g.strokeStyle = "rgba(150,104,104,.34)";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(0, -2, W - 2, H * wide + 24, 0, PI * 1.2, PI * 1.8);
+      g.stroke();
     } else {
+      g.save();
+      g.beginPath();
+      g.rect(-W * 1.5, top - 80, W * 3, H * 2.6);
+      g.clip();
       g.strokeStyle = dark;
       g.lineWidth = 14;
       const q = W * Math.sqrt(max(0.12, 1 - ((top + 20) / H) ** 2));
@@ -2181,19 +2444,26 @@ var Face = class {
       g.moveTo(-q, top + 26);
       g.quadraticCurveTo(0, top - 26, q, top + 26);
       g.stroke();
+      g.restore();
+      lash(sd * q, top + 24, sd * 18, 3, 9);
     }
-    g.restore();
-    g.strokeStyle = "rgba(150,120,130,.20)";
+    g.strokeStyle = "rgba(140,104,114,.30)";
     g.lineWidth = 4;
     g.beginPath();
-    g.ellipse(0, 0, W + 1, H * wide + 1, 0, PI * 0.14, PI * 0.86);
+    g.ellipse(0, 0, W + 1, H * wide + 1, 0, PI * 0.16, PI * 0.84);
+    g.stroke();
+    g.strokeStyle = "rgba(100,80,88,.45)";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.ellipse(0, 0, W + 1, H * wide + 1, 0, sd > 0 ? PI * 0.06 : PI * 0.72, sd > 0 ? PI * 0.28 : PI * 0.94);
     g.stroke();
     g.restore();
   }
   mouth(g, s) {
     g.save();
     g.translate(600, fy(1.226));
-    g.scale(1.55, 1.55);
+    const m = s.mpop;
+    g.scale(1.55 * (0.72 + 0.28 * m), 1.55 * max(0.08, m));
     g.strokeStyle = "#8a4a4a";
     g.lineWidth = 7;
     g.lineCap = g.lineJoin = "round";
@@ -2203,8 +2473,11 @@ var Face = class {
       for (let i = 2; i < p.length; i += 4) g.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]);
       g.stroke();
     };
-    const hole = (w, h, y = 0) => {
-      g.fillStyle = "#8d3b43";
+    const hole = (w, h, y = 0, teeth) => {
+      const k = g.createLinearGradient(0, y, 0, y + h);
+      k.addColorStop(0, "#742a35");
+      k.addColorStop(1, "#a2434c");
+      g.fillStyle = k;
       g.beginPath();
       g.moveTo(-w, y);
       g.quadraticCurveTo(0, y - h * 0.18, w, y);
@@ -2216,7 +2489,31 @@ var Face = class {
       g.beginPath();
       g.ellipse(0, y + h * 0.98, w * 0.72, h * 0.42, 0, 0, 7);
       g.fill();
+      g.fillStyle = "rgba(255,200,200,.55)";
+      g.beginPath();
+      g.ellipse(-w * 0.15, y + h * 0.72, w * 0.26, h * 0.09, 0, 0, 7);
+      g.fill();
+      if (teeth) {
+        g.fillStyle = "#fffdfb";
+        g.beginPath();
+        g.moveTo(-w, y - h * 0.2);
+        g.lineTo(w, y - h * 0.2);
+        g.lineTo(w * 0.92, y + h * 0.13);
+        g.quadraticCurveTo(0, y + h * 0.26, -w * 0.92, y + h * 0.13);
+        g.fill();
+      }
       g.restore();
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(-w - 2, y - 2);
+      g.quadraticCurveTo(0, y - h * 0.18, w + 2, y - 2);
+      g.stroke();
+    };
+    const dark = (x, y, a, b) => {
+      g.fillStyle = "#8d3b43";
+      g.beginPath();
+      g.ellipse(x, y, a, b, 0, 0, 7);
+      g.fill();
     };
     switch (s.mouth) {
       case "line":
@@ -2229,46 +2526,73 @@ var Face = class {
         g.translate(0, -12);
         hole(31, 34);
         break;
+      case "laugh":
+        g.translate(0, -16);
+        hole(39, 43, 0, 1);
+        break;
+      case "grin":
+        g.translate(0, -8);
+        hole(34, 24, 0, 1);
+        break;
+      case "tongue":
+        g.fillStyle = "#f58a8c";
+        g.beginPath();
+        g.moveTo(-3, 5);
+        g.bezierCurveTo(-3, 28, 21, 26, 18, 2);
+        g.fill();
+        g.strokeStyle = "rgba(190,80,90,.6)";
+        g.lineWidth = 3;
+        L(8, 8, 8, 12, 8, 16);
+        g.strokeStyle = "#8a4a4a";
+        g.lineWidth = 7;
+        L(-25, -4, 0, 17, 25, -5);
+        break;
       case "yawn":
         g.translate(0, -16);
-        g.fillStyle = "#8d3b43";
-        g.beginPath();
-        g.ellipse(0, 12, 21, 27, 0, 0, 7);
-        g.fill();
+        dark(0, 12, 21, 27);
         g.fillStyle = "#f58a8c";
         g.beginPath();
         g.ellipse(0, 27, 13, 9, 0, 0, 7);
         g.fill();
         break;
       case "o":
-        g.fillStyle = "#8d3b43";
-        g.beginPath();
-        g.ellipse(0, 0, 11, 14, 0, 0, 7);
-        g.fill();
+        dark(0, 1, 9, 11);
         break;
       case "side":
         L(-6, 5, 8, -3, 20, 1);
         break;
+      case "smirk":
+        L(-16, 3, 6, 11, 22, -7);
+        break;
+      case "kiss":
+        L(-4, -9, 13, -7, 3, 0, 14, 7, -4, 9);
+        break;
       case "wave":
         L(-24, 2, -16, -9, -8, 2, 0, 12, 8, 2, 16, -9, 24, 2);
+        break;
+      case "wobble":
+        L(-26, 5, -19, -11, -12, 1, -6, 11, 0, 0, 6, -11, 12, 1, 19, 11, 26, -3);
         break;
       case "cat":
         L(-20, -3, -10, 13, 0, -1, 10, 13, 20, -3);
         break;
       case "sleep":
-        g.fillStyle = "#8d3b43";
-        g.beginPath();
-        g.ellipse(3, 2, 8, 6, 0, 0, 7);
-        g.fill();
+        dark(3, 2, 8, 6);
         break;
       case "pout":
         L(-17, 7, 0, -10, 17, 7);
+        break;
+      case "puff":
+        L(-9, 4, 0, -5, 9, 4);
+        g.strokeStyle = "rgba(226,110,104,.5)";
+        g.lineWidth = 5;
+        for (const k of [-1, 1]) L(k * 62, -26, k * 112, 4, k * 64, 32);
         break;
     }
     g.restore();
   }
 };
-var EMO = { wear: ["✨", "💫", "🤍"], head: ["🥰", "💖", "✨", "😚", "🫶"], face: ["😳", "💗", "😝", "🤭", "☺️"], belly: ["🤣", "😆", "💫", "🫧"], hand: ["🤝", "✌️", "👋", "🙌"], feet: ["👟", "💨", "🐾", "😗"], sleep: ["💢", "😪", "🥱"], game: ["🎮", "🔥", "👾", "⭐"], dance: ["🎵", "🎶", "💃", "✨"], held: ["😱", "🙀", "💦"], dizzy: ["😵‍💫", "💫", "⭐"], hi: ["👋", "💙", "✨"], cheer: ["🎉", "🎊", "⭐", "💙"], cat: ["🐾", "💗", "😻", "🐱", "✨"], desk: ["💻", "✨", "📁", "☕"], think: ["💡", "🤔", "❓"] };
+var EMO = { wear: ["✨", "💫", "🤍"], head: ["🥰", "💖", "✨", "😚", "🫶"], face: ["😳", "💗", "😝", "🤭", "☺️"], belly: ["🤣", "😆", "💫", "🫧"], hand: ["🤝", "✌️", "👋", "🙌"], feet: ["👟", "💨", "🐾", "😗"], sleep: ["💢", "😪", "🥱"], game: ["🎮", "🔥", "👾", "⭐"], dance: ["🎵", "🎶", "💃", "✨"], held: ["😱", "🙀", "💦"], dizzy: ["😵‍💫", "💫", "⭐"], hi: ["👋", "💙", "✨"], cheer: ["🎉", "🎊", "⭐", "💙"], cat: ["🐾", "💗", "😻", "🐱", "✨"], desk: ["💻", "✨", "📁", "☕"], think: ["💡", "🤔", "❓"], wai: ["🙏", "🤍", "✨"], peace: ["✌️", "✨", "💙"], clap: ["👏", "✨"], spin: ["💫", "✨"] };
 var MAKE = {
   hat(id, big, M) {
     const H = HATS[id], k = new Kit2(M.hat);
@@ -2381,6 +2705,7 @@ var Chibi = class {
       for (const k of ["lx", "ly", "lz", "rx_", "ry_", "rz_"]) K[k] = 190;
       for (const k of ["lex", "ley", "lez", "rex", "rey", "rez", "lhx", "lhy", "lhz", "rhx", "rhy", "rhz"]) K[k] = 130;
       for (const k of ["lgx", "lgz", "lkn", "lft", "rgx", "rgz", "rkn", "rft"]) K[k] = 480;
+      for (const k of ["lopen", "ropen", "lgrip", "rgrip", "lpt", "rpt", "aim"]) K[k] = 210;
       this.fo = new Follow(K);
     }
     this.zr = [0, 0];
@@ -2393,7 +2718,7 @@ var Chibi = class {
     this.blink = 0;
     this.nextBlink = 2;
     this.hold = 3;
-    this.sp = { ax: 0, az: 0, avx: 0, avz: 0, sx: 0, sz: 0, svx: 0, svz: 0, sway: V3(0, 0, 0), swv: V3(0, 0, 0), swing: 0, swingv: 0, sq: 0, sqv: 0, hood: 0, hoodv: 0, con: 0, pil: 0, phones: 0, lhx: 0, lhy: 0, lhp: null };
+    this.sp = { ax: 0, az: 0, avx: 0, avz: 0, sx: 0, sz: 0, svx: 0, svz: 0, sway: V3(0, 0, 0), swv: V3(0, 0, 0), hem: V3(0, 0, 0), hemv: V3(0, 0, 0), swing: 0, swingv: 0, sq: 0, sqv: 0, hood: 0, hoodv: 0, con: 0, pil: 0, phones: 0, lhx: 0, lhy: 0, lhp: null };
     this.face = new Face();
     this.clicks = [];
     this.outfit = { ...DEFAULT_OUTFIT };
@@ -2486,9 +2811,10 @@ var Chibi = class {
     this.pivot.add(gl.scene);
     this.m = {};
     this.b = {};
+    this.uBr = { value: new THREE5.Vector4(0, 0, 0, 0) };
     const cloth = (o = {}) => patch(new THREE5.MeshPhysicalMaterial({ roughness: 0.86, sheen: 0.35, sheenRoughness: 0.6, sheenColor: "#ffffff" }), { cloth: 1, rim: 0.34, ...o });
     const mats = this.mat = {
-      coat: cloth({ pat: 1 }),
+      coat: cloth({ pat: 1, br: this.uBr }),
       hoodD: cloth({ pop: [0, 1.05, -0.1] }),
       hoodU: cloth({ pop: [0, 1.15, -0.1] }),
       pants: cloth({ rim: 0.22, shade: "#6a6a80", two: "#ffd98a" }),
@@ -2497,18 +2823,18 @@ var Chibi = class {
       boots: patch(new THREE5.MeshPhysicalMaterial({ roughness: 0.52, clearcoat: 0.22, clearcoatRoughness: 0.45 }), { rim: 0.3 }),
       skin: patch(new THREE5.MeshPhysicalMaterial({ color: "#fff0e6", emissive: "#ff9d80", emissiveIntensity: 0.13, roughness: 0.58, sheen: 0.4, sheenRoughness: 0.5, sheenColor: "#ffc4b4" }), { shade: "#f2b3a4", rim: 0.26 }),
       limb: patch(new THREE5.MeshPhysicalMaterial({ color: "#ffe5d8", emissive: "#ff9d80", emissiveIntensity: 0.06, roughness: 0.6, sheen: 0.3, sheenRoughness: 0.5, sheenColor: "#ffc4b4" }), { shade: "#f2b3a4", rim: 0.2, soft: 0.06 }),
-      hair: patch(new THREE5.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.4, sheenColor: "#e8f0ff" }), { shade: "#bac5e4", rim: 0.36, strand: 0.7, sway: this.uSway, hood: this.uHood, hat: this.uHat }),
-      ahoge: patch(new THREE5.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5 }), { rim: 0.36, shade: "#bac5e4", strand: 1 }),
+      hair: patch(new THREE5.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.4, sheenColor: "#e8f0ff" }), { shade: "#bac5e4", rim: 0.36, lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat }),
+      ahoge: patch(new THREE5.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5 }), { rim: 0.36, shade: "#bac5e4", lock: 1 }),
       metal: patch(new THREE5.MeshStandardMaterial({ color: "#eef1f8", roughness: 0.32, metalness: 0.35 }), { rim: 0.1 }),
       face: patch(new THREE5.MeshPhysicalMaterial({ map: this.face.tex, transparent: true, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2 }), { shade: "#e9b3ac", rim: 0 })
     };
-    for (const [k, o] of [["coat", { pat: 1 }], ["hoodD", {}], ["hoodU", {}]]) {
+    for (const [k, o] of [["coat", { pat: 1, br: this.uBr }], ["hoodD", {}], ["hoodU", {}]]) {
       const q = patch(new THREE5.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.22, sheen: 0.35, sheenRoughness: 0.6, sheenColor: "#ffffff" }), { rim: 0.34, ...o });
       q.userData.u = { ...mats[k].userData.u, uCloth: { value: 0 } };
       q.color = mats[k].color;
       mats[k + "R"] = q;
     }
-    const by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", skin: "skin", handL: "limb", handR: "limb", openL: "limb", openR: "limb", bootL: "boots", bootR: "boots", sweater: "coat", swSlvL: "coat", swSlvR: "coat", tee: "coat", teeSlvL: "coat", teeSlvR: "coat", armL: "limb", armR: "limb", legs: "limb", shorts: "pants", overall: "pants", sneakL: "sneak", sneakR: "sneak" };
+    const by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", skin: "skin", handL: "limb", handR: "limb", bootL: "boots", bootR: "boots", sweater: "coat", swSlvL: "coat", swSlvR: "coat", tee: "coat", teeSlvL: "coat", teeSlvR: "coat", armL: "limb", armR: "limb", legs: "limb", shorts: "pants", overall: "pants", sneakL: "sneak", sneakR: "sneak" };
     mats.skin.envMap = mats.face.envMap = this.scene.environment;
     mats.skin.envMapIntensity = 0.86;
     mats.face.envMapIntensity = 0.86;
@@ -2556,12 +2882,12 @@ var Chibi = class {
         this.fuzz.push([q, f]);
       }
     };
-    const cf = { len: 0.03, freq: 95, n: 6, useB: true };
-    fur(["coat", "collar", "sleeveL", "sleeveR", "sweater", "swSlvL", "swSlvR"], this.mat.coat, cf, { pat: 1 });
+    const cf = { len: 0.026, freq: 138, n: this.big ? 7 : 6, useB: true };
+    fur(["coat", "collar", "sleeveL", "sleeveR", "sweater", "swSlvL", "swSlvR"], this.mat.coat, cf, { pat: 1, br: this.uBr });
     fur(["hoodDown"], this.mat.hoodD, cf);
     fur(["hoodUp"], this.mat.hoodU, cf);
-    fur(["hair"], this.mat.hair, { len: 0.011, freq: 140, n: 4, useB: false }, { sway: this.uSway, hood: this.uHood, hat: this.uHat });
-    fur(["ahoge"], this.mat.ahoge, { len: 0.012, freq: 125, n: 4, useB: false });
+    fur(["hair"], this.mat.hair, { len: 0.01, freq: 140, n: this.big ? 5 : 4, useB: false }, { lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat });
+    fur(["ahoge"], this.mat.ahoge, { len: 0.01, freq: 125, n: 5, useB: false }, { lock: 1 });
     this.m.face.renderOrder = 2;
     for (const k in this.b) this.b[k].userData.r = this.b[k].position.clone();
     this.rig();
@@ -2719,6 +3045,29 @@ var Chibi = class {
     b["arm" + k].position.y += sh;
     b["fore" + k].quaternion.copy(Q.clone().invert().multiply(R));
     b["hand" + k].rotation.set(hx, hy * s, hz * s);
+    const am = this.cur.aim;
+    if (am > 0.01) {
+      const T = this.basis(V3(0, 0.93, 0.36), V3(-s, 0, 0)).multiply(this.basis(V3(0, -1, 0), V3(-s, 0, 0)).invert());
+      b["hand" + k].quaternion.slerp(R.clone().invert().multiply(T), am);
+    }
+  }
+  // นิ้ว: op แบ, gr กำ, pt ชูสองนิ้ว (0-1) ผสมกันได้ ขยับเองเบาๆ
+  fingers(k, op, gr, pt) {
+    const b = this.b, g = k === "L" ? 1 : -1, t = this.time;
+    for (let i = 0; i < 4; i++) {
+      let a = lerp(0.36 + 0.07 * i, 0.05, op), q = SPLAY[i] * 0.9 * (1 - op);
+      a = lerp(a, 1.42, gr);
+      if (pt) {
+        a = lerp(a, i < 2 ? 0.02 : 1.62, pt);
+        q = lerp(q, [-0.1, 0.16, 0.05, 0.3][i], pt);
+      }
+      a += sin(t * (0.8 + i * 0.13) + i * 1.7 + g) * 0.035 * (1 - gr);
+      b[`f${i}a${k}`].rotation.set(q, 0, -a * g);
+      b[`f${i}b${k}`].rotation.z = -a * 1.12 * g;
+    }
+    const h = lerp(0.28, 0.02, op) + gr * 0.55 + pt * 0.75;
+    b["f4a" + k].rotation.set(pt * 0.5 + gr * 0.2, -h * g, 0);
+    b["f4b" + k].rotation.y = -h * 0.8 * g;
   }
   props() {
     const std = (c2, r = 0.35, o = {}) => new THREE5.MeshPhysicalMaterial({ color: c2, roughness: r, clearcoat: 0.5, clearcoatRoughness: 0.3, ...o }), add = (g2, m, p, x, y2, z, rx = 0) => {
@@ -3139,7 +3488,8 @@ var Chibi = class {
     else if (r < 0.63) this.enter("tap");
     else if (r < 0.7) this.enter("think");
     else if (r < 0.76) this.enter("stretch");
-    else if (r < 0.84) this.enter("dance");
+    else if (r < 0.8) this.enter(pick(["spin", "peace", "clap"]));
+    else if (r < 0.86) this.enter("dance");
     else if (r < 0.94) this.enter("game");
     else this.go("sleep");
   }
@@ -3176,18 +3526,18 @@ var Chibi = class {
       this.win = true;
       setTimeout(() => this.win = false, 900);
       this.emit("game", 4);
-      return this.setMood({ eye: "happy", mouth: "open" }, 1.1);
+      return this.setMood({ eye: "star", mouth: "laugh", browy: 8 }, 1.3);
     }
     this.emit(part, part === "head" ? 5 : 3);
     if (part === "head") {
       this.pat = 1;
       this.setMood({ eye: Math.random() < 0.35 ? "heart" : "happy", mouth: "smile", blush: 1.7 }, 1.8);
       if (Math.random() < 0.3 && !SITTING.has(this.state)) this.go("shy");
-    } else if (part === "face") this.setMood({ eye: "squeeze", mouth: "pout", blush: 1.9 }, 1.1);
+    } else if (part === "face") this.setMood({ eye: "squeeze", mouth: "puff", blush: 1.9 }, 1.2);
     else if (part === "belly") {
       this.wig = 1;
-      this.setMood({ eye: "happy", mouth: "open", blush: 1.3 }, 1.4);
-    } else if (!SITTING.has(this.state)) this.go(part === "hand" ? "wave" : "hop");
+      this.setMood({ eye: "happy", mouth: "laugh", blush: 1.3, browy: 6 }, 1.4);
+    } else if (!SITTING.has(this.state)) this.go(part === "hand" ? pick(["wave", "peace", "clap", "wai"]) : pick(["hop", "spin"]));
     else this.setMood({ eye: "happy", mouth: "open" }, 1.2);
   }
   // อิโมจิเป็น DOM ขยับด้วย transform อย่างเดียว ให้เบราว์เซอร์ทำบน GPU
@@ -3393,6 +3743,7 @@ var Chibi = class {
     const p = { ...REST2 }, bare = !HOODED.has(this.outfit.top);
     if (bare) Object.assign(p, RELAX);
     POSES2[this.state](this.st, p, this);
+    if (this.tune1) Object.assign(p, this.tune1);
     const c = this.cur = this.fo.apply(this.bl.apply(p, dt), dt), s = this.sp, b = this.b;
     const wig = this.wig ? sin(this.time * 26) * this.wig : 0, pat = this.pat ? this.pat * (0.1 + sin(this.time * 16) * 0.035) : 0;
     if (this.wig) this.wig = max(0, this.wig - dt * 1.4);
@@ -3420,10 +3771,8 @@ var Chibi = class {
     this.ik("L", c.lx, c.ly, c.lz, c.lex, c.ley, c.lez, c.lhx, c.lhy, c.lhz, c.lsh);
     this.ik("R", c.rx_, c.ry_, c.rz_, c.rex, c.rey, c.rez, c.rhx, c.rhy, c.rhz, c.rsh);
     const m = this.m;
-    m.openL.visible = c.lopen > 0.5;
-    m.handL.visible = !m.openL.visible;
-    m.openR.visible = c.ropen > 0.5;
-    m.handR.visible = !m.openR.visible;
+    this.fingers("L", c.lopen, c.lgrip, c.lpt);
+    this.fingers("R", c.ropen, c.rgrip, c.rpt);
     if (this.pops?.length) this.popStep(dt);
     if (this.wing) for (const w of this.wing) w.rotation.y = -w.userData.s * (0.3 + 0.16 * sin(this.time * 3.1) + clamp(abs(this.vel.y) * 0.2, 0, 0.4) * sin(this.time * 18));
     if (this.tail) this.tail.rotation.z = s.sz * 0.5;
@@ -3437,11 +3786,36 @@ var Chibi = class {
     this.pillow.visible = c.pil > 0.02;
     this.pillow.scale.setScalar(max(0.01, ss(0, 0.7, c.pil)));
   }
+  // สีหน้าเปลี่ยนผ่านการกะพริบ ปากยืดหด ไม่สลับภาพทันที · ตากวาดมองเองเป็นจังหวะ
   faceState(dt) {
     if (this.mood && (this.moodT -= dt) <= 0) this.mood = null;
-    const f = { ...FACE, ...FACES2[this.state], ...this.mood || {} };
-    if (this.state === "idle" && !this.mood && sin(this.time * 0.42) > 0.2) f.eye = "calm";
+    const f = { ...FACE, ...FACES2[this.state], ...this.mood || {} }, free = !this.mood && (this.state === "idle" || this.state === "sit" || this.state === "dangle");
+    if (free && (this.miT = (this.miT ?? 3) - dt) < 0) {
+      this.mi = this.mi ? null : pick([{ eye: "calm" }, { eye: "calm", mouth: "cat" }, { mouth: "smirk", brow: 0.5 }, { mouth: "o", browy: 8 }, { eye: "happy", mouth: "grin" }, { mouth: "kiss" }]);
+      this.miT = this.mi ? rand(1.6, 3) : rand(3, 7);
+    }
+    if (free && this.mi) Object.assign(f, this.mi);
     if (this.state === "wave" && this.st % 1.3 > 0.85) f.eye = "open";
+    const T = this.tr ??= { e: f.eye, m: f.mouth, te: 1, tm: 1 };
+    if (f.eye !== T.e && T.te >= 1) {
+      T.te = 0;
+      T.sw = false;
+    }
+    if (f.mouth !== T.m && T.tm >= 1) {
+      T.tm = 0;
+      T.sm = false;
+    }
+    T.te = min(1, T.te + dt / 0.24);
+    T.tm = min(1, T.tm + dt / 0.22);
+    if (T.te > 0.38 && !T.sw) {
+      T.e = f.eye;
+      T.sw = true;
+    }
+    if (T.tm > 0.32 && !T.sm) {
+      T.m = f.mouth;
+      T.sm = true;
+    }
+    const pe = T.te < 0.38 ? 1 - T.te / 0.38 : ss(0.38, 1, T.te), back = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2, pm = T.tm < 0.32 ? 1 - T.tm / 0.32 : back((T.tm - 0.32) / 0.68);
     this.nextBlink -= dt;
     if (this.nextBlink < 0) {
       this.blinkT = 0;
@@ -3455,10 +3829,14 @@ var Chibi = class {
         this.blink = 0;
       }
     }
-    const L = f.look || this.lookT;
-    this.look[0] += (L[0] - this.look[0]) * min(1, dt * 14);
-    this.look[1] += (L[1] - this.look[1]) * min(1, dt * 14);
-    return { ...f, lx: this.look[0], ly: this.look[1], blink: this.blink, t: this.state === "dizzy" ? this.st : 0 };
+    if ((this.sacT = (this.sacT ?? 1) - dt) < 0) {
+      this.sac = Math.random() < 0.45 ? [0, 0] : [rand(-0.45, 0.45), rand(-0.22, 0.22)];
+      this.sacT = rand(0.9, 3.2);
+    }
+    const L = f.look || (this.lookT[0] || this.lookT[1] ? this.lookT : this.auto && this.sac || this.lookT);
+    this.look[0] += (L[0] - this.look[0]) * min(1, dt * 18);
+    this.look[1] += (L[1] - this.look[1]) * min(1, dt * 18);
+    return { ...f, eye: T.e, mouth: T.m, lx: this.look[0], ly: this.look[1], blink: max(this.blink, 1 - pe), pop: pe, mpop: clamp(pm, 0, 1.2), t: this.state === "dizzy" ? this.st : 0 };
   }
   step(dt) {
     this.time += dt;
@@ -3537,6 +3915,10 @@ var Chibi = class {
       s.swv.y += ((ty - s.sway.y) * 120 - s.swv.y * 9) * h;
       s.swv.z += ((tz - s.sway.z) * 120 - s.swv.z * 9) * h;
       s.sway.addScaledVector(s.swv, h);
+      s.hemv.x += ((-hv.x * 0.03 - s.hem.x) * 85 - s.hemv.x * 6.5) * h;
+      s.hemv.y += ((-hv.y * 0.035 - s.hem.y) * 95 - s.hemv.y * 7) * h;
+      s.hemv.z += ((-hv.z * 0.03 - s.hem.z) * 85 - s.hemv.z * 6.5) * h;
+      s.hem.addScaledVector(s.hemv, h);
       s.swingv += ((this.held ? clamp(-vx * 0.16, -0.9, 0.9) : 0) - s.swing) * 70 * h - s.swingv * 6 * h;
       s.swing += s.swingv * h;
       s.sqv += (-230 * s.sq - 15 * s.sqv) * h;
@@ -3550,6 +3932,8 @@ var Chibi = class {
     s.sx = clamp(s.sx, -0.7, 0.1);
     s.sz = clamp(s.sz, -0.5, 0.5);
     s.sway.clampLength(0, 0.07);
+    s.hem.clampLength(0, 0.05);
+    this.uBr.value.set(s.hem.x, clamp(s.hem.y, -0.02, 0.035), s.hem.z, (0.5 + 0.5 * sin(this.time * (this.state === "sleep" ? 1.25 : 1.75))) * (this.state === "sleep" ? 0.013 : 8e-3));
     let lx = 0, ly = 0;
     if (this.ptr && this.time - this.ptr[2] < 3.5 && this.state !== "sleep") {
       const q = this.headScreen();
@@ -3574,7 +3958,7 @@ var Chibi = class {
         if (Math.random() < 0.4) {
           this.win = true;
           setTimeout(() => this.win = false, 800);
-          this.setMood({ eye: "happy", mouth: "open" }, 0.9);
+          this.setMood({ eye: "star", mouth: "laugh", browy: 8 }, 1);
           this.emit("game", 2);
         }
         this.emitT = rand(2.5, 5);
@@ -3596,6 +3980,9 @@ var Chibi = class {
       } else if (this.state === "dizzy") {
         this.emit("dizzy", 1);
         this.emitT = 0.7;
+      } else if (EMO[this.state] && LOOP[this.state] < 4) {
+        this.emit(this.state, 2);
+        this.emitT = 1.4;
       } else if (this.state === "shy") {
         this.emit("face", 1);
         this.emitT = 1;

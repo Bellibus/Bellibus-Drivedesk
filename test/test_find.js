@@ -1,0 +1,22 @@
+/* ค้นหา (find.js) และชุดงาน (sets.js) ส่วนที่ไม่ต้องใช้หน้าจอ */
+const F = require('../find'), { Sets } = require('../sets'), A = require('assert').deepStrictEqual; let ok = 0, bad = 0;
+const t = (n, f) => { try { f(); ok++; } catch (e) { bad++; console.log('FAIL', n, e.message); } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), N = (n, more = '', at = 0, star = 0) => ({ n, more, at, star });
+const list = [N('รายงานประชุม 2567.pdf', 'งาน PDF pdf', 5), N('ประชุม.docx', 'งาน Word word', 1), N('สรุป ประชุม มีนาคม', 'งาน Google Docs doc', 9), N('รูปแมว.png', 'ประชุม รูปภาพ image', 7), N('คำสั่งซื้อ.xlsx', 'บัญชี Google Sheets sheet', 3)];
+const got = q => F.createFinder(n => n.more).files(list, q).map(n => n.n);
+t('ตรงทั้งชื่อมาก่อน ต้นคำมาก่อนกลางคำ', () => A(got('ประชุม'), ['ประชุม.docx', 'สรุป ประชุม มีนาคม', 'รายงานประชุม 2567.pdf']));
+t('หลายคำ ไม่ต้องเรียงลำดับ', () => A(got('2567 รายงาน'), ['รายงานประชุม 2567.pdf']));
+t('ใช้ชนิดไฟล์หรือโฟลเดอร์ช่วยได้ แต่ต้องมีคำในชื่อ', () => { A(got('ประชุม pdf'), ['รายงานประชุม 2567.pdf']); A(got('แมว ประชุม'), ['รูปแมว.png']); A(got('บัญชี'), []); });
+t('สระอำสองแบบถือว่าเหมือนกัน', () => { A(got('คำสั่ง'), ['คำสั่งซื้อ.xlsx']); A(got('ค\u0e4d\u0e32สั่ง'), ['คำสั่งซื้อ.xlsx']); });
+t('คำว่างไม่คืนอะไร', () => A([got(''), got('   ')], [[], []]));
+t('คะแนนเท่ากัน เอาที่แก้ล่าสุด', () => A(F.createFinder(() => '').files([N('ก ข', '', 1), N('ก ค', '', 2)], 'ก').map(n => n.n), ['ก ค', 'ก ข']));
+t('เครื่องหมายทุกคำ และชื่อไฟล์ไม่กลายเป็นโค้ด', () => { A(F.mark('รายงาน 2567', '2567 ราย', esc), '<mark>ราย</mark>งาน <mark>2567</mark>'); A(F.mark('<b>x</b>', 'b', esc), '&#60;<mark>b</mark>&#62;x&#60;/<mark>b</mark>&#62;'); A(F.mark('คำสั่ง', 'คำ', esc), '<mark>คำ</mark>สั่ง'); A(F.mark('aaa', 'a aa', esc), '<mark>a</mark><mark>a</mark><mark>a</mark>'); });
+const C = [{ n: 'เปิดถังขยะ', k: 'trash กู้คืน' }, { n: 'ดูไฟล์ใหญ่', k: 'large พื้นที่' }, { n: 'ตั้งค่า', k: 'setting ถังขยะ' }], cm = q => F.commands(C, q).map(c => c.n);
+t('คำสั่ง: ชื่อมาก่อนคำใกล้เคียง', () => A(cm('ถังขยะ'), ['เปิดถังขยะ', 'ตั้งค่า'])); t('คำสั่ง: คำอังกฤษ และพิมพ์ตัวเดียวยังไม่ขึ้น', () => A([cm('TRA'), cm('ถ')], [['เปิดถังขยะ'], []]));
+const mk = () => { const c = {}; Sets.create(c, { id: 's1', n: '  งาน   ก ', ic: 'cat', c: '#112233', ids: ['a', 'a', 'b'] }); return c; }, ids = c => c.sets[0].ids;
+t('สร้างชุด ตัดของซ้ำและช่องว่าง', () => A(mk().sets, [{ id: 's1', n: 'งาน ก', ic: 'cat', c: '#112233', ids: ['a', 'b'] }]));
+t('รันซ้ำได้ผลเท่าเดิม', () => { const c = mk(); [1, 2].forEach(() => { Sets.create(c, { id: 's1', n: 'x' }); Sets.add(c, 's1', ['c']); Sets.take(c, 's1', ['a']); }); A([c.sets.length, ids(c)], [1, ['b', 'c']]); });
+t('อีกเครื่องลบชุดไปแล้ว ไม่พังและไม่สร้างกลับ', () => { const c = { sets: [] }; Sets.add(c, 's1', ['a']); Sets.take(c, 's1', ['a']); Sets.edit(c, 's1', { n: 'x' }); Sets.drop(c, 's1'); A(c.sets, []); });
+t('เต็มแล้วบอกจำนวนที่ใส่ไม่ได้', () => { const c = mk(); A(Sets.add(c, 's1', Array.from({ length: Sets.MAX }, (_, i) => 'x' + i)), 2); A(ids(c).length, Sets.MAX); });
+t('ค่าแปลกในไฟล์ไม่ทำให้หน้าจอพัง', () => { A(Sets.view(null, {}), []); A(Sets.view({ sets: 'x' }, {}), []); A(Sets.view({ sets: [null, { id: '"><b>' }, { id: 'ok', ic: 'constructor', c: 'red', ids: [1, 'a'] }] }, {}), [{ id: 'ok', n: 'ชุดงาน', ic: 'stack', c: '#4c8ff0', ids: ['a'] }]); });
+console.log(`ผ่าน ${ok} · ตก ${bad}`); process.exit(bad ? 1 : 0);
