@@ -13,14 +13,15 @@ play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',pause:'<path d="M9 6v12M15 
 const TY = { folder:['โฟลเดอร์','folder','#4c8ff0'],doc:['Google Docs','doc','#3c7fe0'],sheet:['Google Sheets','sheet','#2f9a80'],slide:['Google Slides','slide','#cf8d1c'],word:['Word','doc','#4f74d6'],pdf:['PDF','pdf','#d95f83'],image:['รูปภาพ','image','#8a6fd6'],video:['วิดีโอ','video','#a865cc'],zip:['ไฟล์บีบอัด','zip','#6d84a4'],audio:['เสียง','note','#a865cc'],form:['Google Forms','ticks','#8a6fd6'],file:['ไฟล์อื่น','doc','#6d84a4'] };
 const TAB = {
   home: [], files: [['all','ทั้งหมด'],['folder','โฟลเดอร์'],['docs','เอกสาร'],['sheet','ชีต'],['pdf','PDF'],['media','รูปและวิดีโอ']],
-  inbox: [], clean: [['dup','ไฟล์ซ้ำ'],['big','ไฟล์ใหญ่'],['name','ชื่อไม่บอกเนื้อหา'],['void','โฟลเดอร์ว่าง']], archive: [['arch','ของที่เก็บ'],['trash','ถังขยะ Drive'],['log','ประวัติ']], search: [] };
+  inbox: [], mail: DeskMail.TABS, clean: [['dup','ไฟล์ซ้ำ'],['big','ไฟล์ใหญ่'],['name','ชื่อไม่บอกเนื้อหา'],['void','โฟลเดอร์ว่าง']], archive: [['arch','ของที่เก็บ'],['trash','ถังขยะ Drive'],['log','ประวัติ']], search: [] };
 TAB.search = TAB.files;
-const NAV = [['home','home','หน้าแรก'],['files','folder','ไฟล์'],['inbox','inbox','รอจัด'],['clean','broom','เก็บกวาด'],['archive','archive','คลังเก็บ']];
-const TITLE = { files:'ไฟล์ทั้งหมด', inbox:'รอจัด', clean:'เก็บกวาด', archive:'คลังเก็บ', search:'ผลค้นหา' };
-const SUB = { files:'ทุกอย่างอยู่ตรงนี้', inbox:'ค่อยๆ จัดทีละกลุ่ม', clean:'ทำให้ Drive โล่งขึ้น', archive:'เก็บไว้ กู้คืนได้เสมอ', search:'หาจากชื่อและข้างในไฟล์' };
+const NAV = [['home','home','หน้าแรก'],['files','folder','ไฟล์'],['inbox','inbox','รอจัด'],['mail','mail','เมล'],['clean','broom','เก็บกวาด'],['archive','archive','คลังเก็บ']];
+const TITLE = { files:'ไฟล์ทั้งหมด', inbox:'รอจัด', mail:'เมล', clean:'เก็บกวาด', archive:'คลังเก็บ', search:'ผลค้นหา' };
+const SUB = { files:'ทุกอย่างอยู่ตรงนี้', inbox:'ค่อยๆ จัดทีละกลุ่ม', mail:'อ่านอย่างเดียว จาก Gmail', clean:'ทำให้ Drive โล่งขึ้น', archive:'เก็บไว้ กู้คืนได้เสมอ', search:'หาจากชื่อและข้างในไฟล์' };
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'ดึกแล้ว พักบ้างนะ' : h < 11 ? 'สวัสดีตอนเช้า' : h < 16 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'; };
 
 Object.assign(I, Look.ICONS);
+Object.assign(I, { clip:'<path d="m19 11-8 8a4.500 4.500 0 0 1-6.500-6.500l8-8a3 3 0 0 1 4.500 4.500l-8 8a1.500 1.500 0 0 1-2-2l7-7"/>', sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>' });
 /* ---------- ตัวช่วย ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
@@ -33,7 +34,7 @@ const wide = matchMedia('(min-width:900px)');
 /* ---------- ข้อมูล + สถานะ ---------- */
 /* DB = ภาพของ Drive ที่จำไว้ในเครื่อง สร้างใหม่ทุกครั้งที่ข้อมูลเปลี่ยน (store.js) */
 let DB = DeskStore.build(new Map(), null, 'root'), CATS = [], RULES = [], NAMES = [], ME = '', ACC = null, READONLY = '';
-let S = { v:'home', cat:null, dir:0, tab:{ files:'all', clean:'dup', archive:'arch', search:'all' }, sort:'new', mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
+let S = { v:'home', cat:null, dir:0, tab:{ files:'all', mail:'all', clean:'dup', archive:'arch', search:'all' }, sort:'new', mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
 try { const t = localStorage.getItem('bellibus-tone'); if (/^(light|night|clock)$/.test(t)) S.tone = t; } catch (_) { /* จำโทนสีไม่ได้ ใช้ค่าเริ่มต้น */ }
 Look.apply(Look.saved());
 const by = id => DB.map.get(id), live = () => DB.live;
@@ -51,19 +52,20 @@ const NAMING = n => { const p = chain(n).slice(0, -1).map(x => x.n).join('/'), r
 /* ---------- เข้าสู่ระบบ: token อยู่ได้ราว 1 ชั่วโมง เก็บเฉพาะในแท็บนี้ (sessionStorage) ---------- */
 const { createDrive, createOps, createConfig, DriveError } = DriveKit, CID = window.DRIVEDESK && window.DRIVEDESK.clientId, SCOPE = 'https://www.googleapis.com/auth/drive';
 const Auth = (() => {
-  let tok = null, exp = 0, client, wait; try { ({ tok, exp } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0 }); } catch (_) { /* ไม่มี token เก่า */ }
+  let tok = null, exp = 0, mail = false, client, wait; try { ({ tok, exp, mail } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0, mail: false }); } catch (_) { /* ไม่มี token เก่า */ }
   const left = () => tok ? exp - Date.now() : 0, drop = () => { tok = null; exp = 0; sessionStorage.removeItem('dd-token'); };
   const end = (e, v) => { const w = wait; wait = null; if (w) e ? w.no(e) : w.ok(v); };
-  function ask() {
+  /** more = ขอสิทธิ์อ่าน Gmail ด้วย  ไม่ให้ก็ยังใช้ Drive ได้ */
+  function ask(more) {
     if (wait) return wait.p;
     if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new DriveError('หน้าเข้าสู่ระบบของ Google ยังโหลดไม่เสร็จ ลองอีกครั้ง'));
     client ||= google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
       callback: r => { if (r.error) return end(new DriveError('เข้าสู่ระบบไม่สำเร็จ: ' + r.error)); if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return end(new DriveError('ยังไม่ได้ติ๊กอนุญาตให้ใช้ Google Drive ลองเข้าสู่ระบบอีกครั้ง'));
-        tok = r.access_token; exp = Date.now() + r.expires_in * 1000 - 60000; sessionStorage.setItem('dd-token', JSON.stringify({ tok, exp })); $('#renew').hidden = true; end(null, true); },
+        tok = r.access_token; exp = Date.now() + r.expires_in * 1000 - 60000; mail = google.accounts.oauth2.hasGrantedAllScopes(r, DeskMail.SCOPE); sessionStorage.setItem('dd-token', JSON.stringify({ tok, exp, mail })); $('#renew').hidden = true; end(null, true); },
       error_callback: e => end(new DriveError(e.type === 'popup_failed_to_open' ? 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปแล้วลองใหม่' : 'ปิดหน้าต่างเข้าสู่ระบบไปก่อน')) });
-    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w; client.requestAccessToken({ prompt: '' }); return w.p;
+    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w; client.requestAccessToken({ prompt: '', scope: more === true || Mail.wanted ? SCOPE + ' ' + DeskMail.SCOPE : SCOPE }); return w.p;
   }
-  return { left, ask, drop, get: () => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; },
+  return { left, ask, drop, get mail() { return mail; }, get: () => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; },
     /** เรียกเป็นอย่างแรกในการกด เบราว์เซอร์จึงยอมให้เปิดหน้าต่างต่ออายุ */
     fresh: () => left() > 240000 ? Promise.resolve() : ask(), revoke: () => { if (tok && window.google) google.accounts.oauth2.revoke(tok); drop(); } };
 })();
@@ -263,6 +265,7 @@ function deep() {
 function deepSoon(ms = 700) { clearTimeout(inT); if (inStop) inStop.abort(); const q = S.q.trim(); if (q.length < 2 || inside.q === q && !inside.err && !inside.busy) return;
   inT = setTimeout(async () => { const st = inStop = new AbortController(), me = inside = { q, busy: true }, show = () => { const e = $('#inside'); if (inside === me && e && S.v === 'search') e.innerHTML = deep(); }; show();
     try { me.ids = await drive.inside(q, st.signal); } catch (e) { if (st.signal.aborted) return; me.err = e.message; if (e.status === 401) { Auth.drop(); need(); } else console.warn(e); } me.busy = false; show(); }, ms); }
+V.mail = () => Mail.html();
 const suggest = n => RULES.find(r => r[0].test(n.n));
 const filt = (a, v) => { const t = S.tab[v]; return a.filter(n => t === 'all' || t === 'folder' && n.t === t || t === 'docs' && /doc|word|slide/.test(n.t) || t === n.t || t === 'media' && /image|video/.test(n.t)); };
 function browse(a, o, v = 'files') {
@@ -392,6 +395,8 @@ let seen = 0; const starOf = () => { const n = by(seen); return { on: n && n.sta
 const viewer = DeskView.createViewer({ drive, dlg: $('#view'), icon: ic, onOpen: () => { if (pet) pet.pause(); }, onClose: placePet,
   actions: { ext: () => { ctx.id = seen; A.ext(); }, info: () => { const n = by(seen); viewer.close(); if (n) B.file(n); }, star: async () => { viewer.star({ ...starOf(), off: 1 }); await setStar([seen]); viewer.star(starOf()); }, renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop() } });
 const view = (n, find) => { const f = idx.raw.get(n.id); if (!f) return toast('ไม่พบไฟล์นี้แล้ว'); seen = n.id; viewer.open(f, starOf(), find); };
+/* เมล (mail.js) อ่านอย่างเดียว */
+const Mail = DeskMail.createMail({ call: drive.call, pool: DriveKit.pool, esc, icon: ic, when, empty, dlg, shut, toast, fail, render, kind: DeskStore.kind, look: t => [TY[t][1], TY[t][2]], open: () => D().open && !closing, on: () => Auth.mail, live: () => $('#gate').hidden && Auth.left() > 0, connect: () => Auth.ask(true), renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop(), shown: () => S.v === 'mail', tab: () => S.tab.mail, tabTo: t => { S.tab.mail = t; }, go: () => go('mail', { dir: 0, cat: null }), me: () => ACC ? ACC.user.emailAddress : '', project: String(CID || '').split('-')[0], pause: () => { if (pet) pet.pause(); }, resume: placePet });
 const make = (label, what, job, cat) => run(label, what, async () => { const f = await job(); return { done: [{ before: f, after: f }], failed: [] }; }, { done: r => { if (cat && r.done[0].after.parents[0] === idx.rootId) cfg.update(c => { c.fileCat[r.done[0].after.id] = cat; }); } });
 /* รูปย่อในแผ่นรายละเอียด */
 let shown = null; async function peek(n) { try { const b = await drive.blob(n.id); if (ctx.id !== n.id || !D().open) return; const p = $('#dlg .pv'); if (!p) return; if (shown) URL.revokeObjectURL(shown); shown = URL.createObjectURL(b); const i = new Image(); i.alt = n.n; i.onload = () => p.replaceChildren(i); i.src = shown; } catch (e) { console.warn('แสดงรูปไม่ได้', e); if (e.status === 401) fail(e); } }
@@ -455,7 +460,7 @@ const A = {
   keep: b => { S.keep[b.dataset.k] = b.dataset.id; render(); }, restore: b => run('กู้คืน', `“${b.closest('.it').querySelector('.nm').textContent}”`, t => ops.restore([b.dataset.id], t)),
   morerows: () => { S.lim += 200; render(); }, stopup: () => { stopUp = true; xhrs.forEach(x => x.abort()); }, updir: () => $('#folder').click(), upgo: () => { const t = ctx.tree; shut(); if (t) upload(t); }, reup: () => { shut(); if (again) again(); }, login: () => login(), renew: () => Auth.ask().then(() => { cfg.retry(); sync(); }, fail),
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
-  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Auth.revoke(); location.reload(); },
+  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); Auth.revoke(); location.reload(); },
   dress: () => B.dress(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; wear[k] = b.dataset.c || !worn(k); saveWear(); },
@@ -472,6 +477,7 @@ const A = {
   catdel: () => { const id = CZ.cat; if (catUsed(id)) return; shut(); CZ.cat = ''; const o = cfg.data.cats.find(c => c.id === id), i = cfg.data.cats.indexOf(o); setCfg(c => { c.cats = c.cats.filter(x => x.id !== id); }, `ลบหมวด “${o.n}” แล้ว`, c => { c.cats.splice(i, 0, o); }); },
   tone: b => { S.tone = b.dataset.t; try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
   names: b => namer.open(b.dataset.to === '0' ? 0 : b.dataset.to), namesub: () => namer.sub(), nameon: b => namer.toggle(+b.dataset.i), nameok: () => namer.ok(),
+  ...Mail.actions,
   clearq: () => { go('files', { dir: 0, cat: null }); $('#q').focus(); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
@@ -516,7 +522,7 @@ wide.addEventListener('change', () => render());
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (NAV.some(n => n[0] === h) && h !== S.v) go(h, { dir: 0, cat: null }); });
 
 /* ---------- เริ่ม ---------- */
-$('#nav').insertAdjacentHTML('beforeend', NAV.map(n => `<button data-act="go" data-v="${n[0]}" aria-label="${n[2]}"><span class="dot">${ic(n[1])}</span><span class="lb">${n[2]}</span>${n[0] === 'inbox' ? '<span class="bdg num"></span>' : ''}</button>`).join(''));
+$('#nav').insertAdjacentHTML('beforeend', NAV.map(n => `<button data-act="go" data-v="${n[0]}" aria-label="${n[2]}"><span class="dot">${ic(n[1])}</span><span class="lb">${n[2]}</span>${n[0] === 'inbox' ? '<span class="bdg num"></span>' : n[0] === 'mail' ? '<span class="bdg num" id="mailn" hidden></span>' : ''}</button>`).join(''));
 navIcons(); $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
 const gate = (h, t, b = '') => { const g = $('#gate'); g.hidden = false; g.innerHTML = `<div class="card">${star}<h1>${h}</h1><p class="mute">${t}</p>${b}</div>`; };
 const loginBtn = '<button class="btn" data-act="login">เข้าสู่ระบบด้วย Google</button>';
@@ -534,7 +540,7 @@ async function boot() {
     let fast = had; if (!had && !READONLY) { gate('กำลังเปิดโต๊ะทำงาน', 'กำลังดึงรายการไฟล์ที่จำไว้ใน Drive'); try { fast = idx.adopt(await snap.load()); } catch (e) { if (e.status === 401) throw e; console.warn('อ่านสำเนารายการไฟล์ไม่ได้', e); } }
     if (!fast) await idx.sync(n => gate('กำลังอ่านรายการไฟล์ทั้ง Drive', `พบแล้ว ${n.toLocaleString('th-TH')} รายการ เปิดหน้านี้ค้างไว้จนเสร็จ ครั้งต่อไปแอปจะจำรายการนี้ไว้ให้`)); S.at = fast ? 0 : Date.now();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); setTimeout(keepSnap, 6000);
-    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else autosort(); if (!pet && !petErr) setTimeout(wakePet, 250);
+    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else autosort(); Mail.check(true); if (!pet && !petErr) setTimeout(wakePet, 250);
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); });

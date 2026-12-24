@@ -26,7 +26,7 @@ window.Look = (() => {
   /** ค่าที่ไม่รู้จักกลับเป็นค่าเริ่มต้น */
   function clean(o) {
     o = o && typeof o === 'object' ? o : {}; const h = o.hue == null ? null : Math.round(+o.hue) % 360, nav = {};
-    Object.entries(o.nav && typeof o.nav === 'object' ? o.nav : {}).forEach(([k, v]) => { if (/^(home|files|inbox|clean|archive)$/.test(k) && PICK.includes(v)) nav[k] = v; });
+    Object.entries(o.nav && typeof o.nav === 'object' ? o.nav : {}).forEach(([k, v]) => { if (/^(home|files|inbox|mail|clean|archive)$/.test(k) && PICK.includes(v)) nav[k] = v; });
     return { hue: h >= 0 && h !== null ? h : null, k: Math.min(1, Math.max(.05, +o.k || 1)), bg: one(BGS, o.bg), font: one(FONTS, o.font), line: one(LINES, o.line), card: one(CARDS, o.card), nav, hide: HOME.map(x => x[0]).filter(x => Array.isArray(o.hide) && o.hide.includes(x)), say: typeof o.say === 'string' ? o.say.slice(0, 40) : SAY };
   }
   /* พื้นหลังวาดเป็น SVG นิ่งครั้งเดียว สุ่มจากเลขตายตัว ภาพจึงเหมือนเดิมทุกครั้ง */

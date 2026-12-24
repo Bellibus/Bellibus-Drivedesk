@@ -75,7 +75,7 @@ const script = p => once[p] ||= new Promise((ok, no) => { const s = el('script')
 const zip = () => script('vendor/office/jszip.min.js');
 const pdfjs = () => once.pdf ||= import(base + 'vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = base + 'vendor/pdfjs/pdf.worker.min.mjs'; return m; }, e => { delete once.pdf; throw new Error('โหลดตัวอ่าน PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); });
 
-function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
+function createViewer({ drive, dlg, icon, onOpen, onClose, actions, out: outName = 'เปิดใน Drive' }) {
   let job = null, find = '';
   const $ = s => dlg.querySelector(s);
   async function read(f, p, j, label = 'กำลังเปิดไฟล์') {
@@ -143,19 +143,19 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
   HOW.audio = HOW.video;
 
   function trouble(e, f, j) {
-    if (j !== job || e.name === 'AbortError') return; const out = ['เปิดใน Drive', actions.ext, 1]; $('.vf').hidden = true;
+    if (j !== job || e.name === 'AbortError') return; const out = [outName, actions.ext, 1]; $('.vf').hidden = true;
     if (e.status === 401) { actions.expired(); return msg(j, 'หมดเวลาเข้าสู่ระบบ', 0, [['ต่ออายุแล้วเปิดต่อ', () => actions.renew().then(() => start(f), x => msg(j, x.message, 0, [['ลองใหม่', () => start(f)]]))]]); }
-    if (e instanceof Unviewable) return msg(j, e.message, 0, [['เปิดใน Drive', actions.ext]]);
-    if (/exportSizeLimitExceeded/.test(e.reason || '')) return msg(j, 'เอกสารนี้ใหญ่เกินที่ Google ยอมส่งมาแสดงในแอป', 0, [['เปิดใน Drive', actions.ext]]);
+    if (e instanceof Unviewable) return msg(j, e.message, 0, [[outName, actions.ext]]);
+    if (/exportSizeLimitExceeded/.test(e.reason || '')) return msg(j, 'เอกสารนี้ใหญ่เกินที่ Google ยอมส่งมาแสดงในแอป', 0, [[outName, actions.ext]]);
     console.error(e);
     msg(j, 'เปิดไม่สำเร็จ: ' + e.message, 0, [['ลองใหม่', () => start(f)], out]);
   }
   function stop() { if (!job) return; const j = job; job = null; j.stop.abort(); j.end.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } }); }
   async function start(f, sure) {
     stop(); const j = job = { stop: new AbortController(), end: [], find }, p = plan(f), size = +f.size || 0; $('.vf').hidden = true;
-    if (!p) return msg(j, 'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้', 0, [['เปิดใน Drive', actions.ext]]);
-    if (size > MAX && p.how !== 'pdf') return msg(j, 'ไฟล์ใหญ่เกินกว่าจะเปิดในแอป', 0, [['เปิดใน Drive', actions.ext]]);
-    if (size > ASK && p.how !== 'pdf' && !sure) return msg(j, `ไฟล์นี้ ${Math.round(size / MB)} MB ต้องโหลดมาทั้งไฟล์ก่อนเปิด`, 0, [['โหลดแล้วเปิด', () => start(f, true)], ['เปิดใน Drive', actions.ext, 1]]);
+    if (!p) return msg(j, 'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้', 0, [[outName, actions.ext]]);
+    if (size > MAX && p.how !== 'pdf') return msg(j, 'ไฟล์ใหญ่เกินกว่าจะเปิดในแอป', 0, [[outName, actions.ext]]);
+    if (size > ASK && p.how !== 'pdf' && !sure) return msg(j, `ไฟล์นี้ ${Math.round(size / MB)} MB ต้องโหลดมาทั้งไฟล์ก่อนเปิด`, 0, [['โหลดแล้วเปิด', () => start(f, true)], [outName, actions.ext, 1]]);
     msg(j, 'กำลังเปิดไฟล์', 1); try { await HOW[p.how](f, p, j); } catch (e) { trouble(e.name === 'InvalidPDFException' ? new Unviewable('ไฟล์ PDF นี้เสีย เปิดไม่ได้') : e, f, j); }
   }
   dlg.innerHTML = `<div class="vh"><button class="icb" data-v="shut" aria-label="ปิดไฟล์">${icon('x')}</button><h2 id="vt"></h2><button class="icb" data-v="star">${icon('star')}</button><button class="icb" data-v="info" aria-label="คำสั่งและรายละเอียด">${icon('more')}</button><button class="btn" data-v="ext">${icon('ext')}<span></span></button></div><div class="vb" tabindex="0"></div><div class="vf" hidden></div>`;
@@ -165,7 +165,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
   // ปุ่มย้อนกลับของโทรศัพท์ปิดไฟล์ ไม่ใช่ออกจากแอป
   root.addEventListener('popstate', close);
   const api = {
-    open(f, note, word) { find = word || ''; $('#vt').textContent = f.name; $('[data-v=ext] span').textContent = (f.mimeType || '').startsWith(G) ? 'แก้ไข' : 'Drive'; $('[data-v=ext]').setAttribute('aria-label', (f.mimeType || '').startsWith(G) ? 'เปิดแก้ไขใน Google' : 'เปิดใน Drive'); api.star(note); if (!dlg.open) { dlg.showModal(); history.pushState({ view: 1 }, ''); onOpen(); } start(f); },
+    open(f, note, word) { find = word || ''; $('#vt').textContent = f.name; $('[data-v=ext] span').textContent = (f.mimeType || '').startsWith(G) ? 'แก้ไข' : outName.replace('เปิดใน ', ''); $('[data-v=ext]').setAttribute('aria-label', (f.mimeType || '').startsWith(G) ? 'เปิดแก้ไขใน Google' : outName); api.star(note); if (!dlg.open) { dlg.showModal(); history.pushState({ view: 1 }, ''); onOpen(); } start(f); },
     close() { close(); if (history.state && history.state.view) history.back(); },
     star({ on, off }) { const b = $('[data-v=star]'); b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', on ? 'เอาดาวออก' : 'ติดดาว'); b.disabled = !!off; }
   };
