@@ -12,6 +12,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `find.js` ranks search results, `sets.js` groups files from many folders on one page (ids only, files stay where they are)
 - `sort.js` puts new top-level items into categories (app settings only, files are not moved)
 - `focus.js` work and break timer, to-do list, room items earned by finished rounds
+- `mini.js` the room in a small always-on-top window (Chrome and Edge on a computer)
 - `app.js` screens
 - `test/` run `node test/test_ops.js` and `node test/test_ui.js` (the second needs Playwright)
 

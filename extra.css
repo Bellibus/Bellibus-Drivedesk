@@ -29,3 +29,5 @@
 .acts2 [data-do=del],.acts2 [data-do=del] .i,.acts [data-do=del]{color:var(--bad)}#inside{margin-top:18px}
 .seek{min-height:44px;padding:6px 16px;white-space:nowrap}
 .vf .num{white-space:nowrap}
+/* ปุ่มเปิดห้องลอย และข้อความตอนห้องไปลอยอยู่ข้างนอก */
+.room .pop{right:70px}.room.night .cap{color:#fff}.room .cap{padding:0 76px}

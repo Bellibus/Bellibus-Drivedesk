@@ -167,25 +167,27 @@ let CLO = [{ key: 'top', name: 'เสื้อ', color: 'coat', items: [] }, { 
 const worn = k => wear[k] ?? WEAR0[k], hooded = () => { const t = CLO.find(c => c.key === 'top'), i = t && t.items.find(i => i.id === worn('top')); return !t || !t.items.length || !!(i && i.hood); };
 const petWear = () => pet.setOutfit({ ...WEAR0, ...wear, hood: !!worn('hood') && hooded(), headphones: !!worn('headphones') || Music.on });
 function placePet() {
-  if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || $('#chibi-stage'); if (petEye) petEye.disconnect();
+  if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || Mini.stage || $('#chibi-stage'); if (petEye) petEye.disconnect();
+  if (el && el === Mini.stage) return Mini.run(pet); Mini.rest();
   if (!el) return pet.pause(); 
   const done = pet.mount(el, d ? { room: { floor: .9, height: .78 } } : { room: { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.dark = isNight() ? 1 : 0; pet.resume();
   petEye = new IntersectionObserver(e => e[e.length - 1].isIntersecting ? pet.resume() : pet.pause()); petEye.observe(el); return done;
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242011'), import('./chibi-model.js?v=2612242011')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242028'), import('./chibi-model.js?v=2612242028')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
-    pet = c; petWear(); const m = $('#petmsg'), w = $('.wear'); if (m) m.textContent = ''; if (w) w.hidden = false; placePet(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
+    pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
   } catch (e) { console.error(e); petErr = 'โหลดจิบิไม่สำเร็จ ลองรีเฟรชหน้านี้'; const m = $('#petmsg'); if (m) m.textContent = petErr; }
 }
 
 /* ห้องพักผ่อน: ที่อยู่ของจิบิใน #chibi-stage ท้องฟ้าเปลี่ยนตามเวลาในเครื่อง + เพลงคลอ */
 const isNight = () => { const h = new Date().getHours(); return document.documentElement.dataset.tone === 'night' || h < 6 || h >= 18; };
 const saying = () => Look.now.say && Music.on ? 'ฟังเพลงด้วยกันนะ ♡' : Look.now.say;
-const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? '' : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิ"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${focus.button()}<div class="player">${player()}</div></section>`;
+const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิ"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}<div class="player">${player()}</div></section>`;
+Mini.init({ music: Music, icon: ic, night: isNight, poses: [...PLAY, ...ACTS], fail: e => { console.warn(e); toast('เปิดห้องลอยไม่ได้ ลองกดอีกครั้ง'); }, change: () => { const r = $('#main .room'); if (r) r.outerHTML = room(); placePet(); } });
 const EQ = '<span class="eq on"><i></i><i></i><i></i></span>';
 /* รอให้จอวาดสถานะล่าสุดก่อนเริ่มงานหนัก */
 const painted = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); })); });
@@ -193,7 +195,7 @@ const player = () => `<button class="pb${Music.busy ? ' busy' : ''}" data-act="m
 /* เปลี่ยนเฉพาะส่วนที่ต่างไป ปุ่มตอบสนองก่อน แล้วค่อยให้จิบิใส่หูฟังหลังจอวาดเสร็จ */
 let sang = false, song = '';
 const songMark = () => $$('[data-act=song]').forEach(b => { const me = Music.id === b.dataset.t, on = me && Music.on; b.setAttribute('aria-pressed', me); b.querySelector('.fi').className = 'fi' + (on && Music.busy ? ' busy' : ''); b.querySelector('.fi').innerHTML = on && !Music.busy ? EQ : ic('play'); });
-Music.onchange = () => { const p = $('.player'); if (p) { p.innerHTML = player(); $('.say').textContent = saying(); if (song !== Music.id) an(p.querySelector('.song b'), [{ transform: 'translateX(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420); } song = Music.id; songMark(); const b = $('#mus'); b.classList.toggle('on', Music.on); b.classList.toggle('busy', Music.busy); b.setAttribute('aria-label', Music.on ? 'หยุดเพลง' : 'เปิดเพลง');
+Music.onchange = () => { Mini.paint(); const p = $('.player'); if (p) { p.innerHTML = player(); $('.say').textContent = saying(); if (song !== Music.id) an(p.querySelector('.song b'), [{ transform: 'translateX(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420); } song = Music.id; songMark(); const b = $('#mus'); b.classList.toggle('on', Music.on); b.classList.toggle('busy', Music.busy); b.setAttribute('aria-label', Music.on ? 'หยุดเพลง' : 'เปิดเพลง');
   if (!Music.busy && sang !== Music.on) { sang = Music.on; painted().then(async () => { if (!pet) return; await petWear(); if (Music.on) pet.go('dance'); }); } };
 
 /* ---------- การเคลื่อนไหวแบบสปริง ใช้เฉพาะ transform/opacity ให้การ์ดจอทำ ---------- */
@@ -512,7 +514,7 @@ const A = {
   dress: () => B.dress(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; tapped = b.dataset.c ? { k, c: b.dataset.c } : null; wear[k] = b.dataset.c || !worn(k); saveWear(); },
-  music: () => Music.toggle(), songs: () => B.songs(), song: b => { Music.on && Music.id === b.dataset.t ? Music.toggle() : Music.pick(b.dataset.t); }, nextsong: () => Music.next(),
+  float: () => Mini.toggle(), music: () => Music.toggle(), songs: () => B.songs(), song: b => { Music.on && Music.id === b.dataset.t ? Music.toggle() : Music.pick(b.dataset.t); }, nextsong: () => Music.next(),
   new: () => S.v !== 'sets' ? B.new() : S.set ? sets.A.setadd() : sets.A.setnew(), mk: b => B.mk(b.dataset.t), set: () => B.set(), retag: (b, id) => B.tag([id]), untag: () => { shut(); unsort(ctx.ids); }, autook: () => { const ids = review().map(n => n.id); setCfg(d => ids.forEach(i => { if (d.auto[i] && !d.fileCat[i]) d.fileCat[i] = d.auto[i][0]; }), `ยืนยันหมวด ${ids.length} รายการแล้ว`, d => ids.forEach(i => delete d.fileCat[i])); }, autosort: () => { const on = cfg.data.autoSort === false; setCfg(c => { c.autoSort = on; }, on ? 'ต่อไปแอปจะจัดหมวดของใหม่ให้เอง' : 'ปิดแล้ว ของใหม่จะรอให้คุณจัดเอง').then(() => { B.set(); autosort(); }); },
   settag: b => { shut(); setCat(ctx.ids, b.dataset.cat); }, pk: b => { ctx.at = b.dataset.to || 0; ctx.f = ''; $('#ffind').value = ''; pk(); }, mvok: () => { shut(); moveTo(ctx.ids, ctx.at); },
   upload: () => $('#file').click(), ext: () => { const n = by(ctx.id); if (n && /^https:\/\/([\w-]+\.)*google\.com\//.test(n.url || '')) window.open(n.url, '_blank', 'noopener'); else toast('ไฟล์นี้ไม่มีลิงก์ให้เปิด'); }, unshare: async b => { const n = by(ctx.id); b.disabled = true; try { await Auth.fresh(); await ops.unshare(n.id, b.dataset.p); note(`เลิกแชร์ “${n.n}”`); B.share(n); } catch (e) { b.disabled = false; $('#err').textContent = e.message; if (e.status === 401) fail(e); } },
@@ -523,7 +525,7 @@ const A = {
   czcat: b => { CZ.cat = b.dataset.cat; B.custom(); }, catset: b => { catEdit(x => { x.c = b.dataset.i; }); B.custom(); }, caticon: b => { catEdit(x => { x.ic = b.dataset.i; }); B.custom(); },
   catnew: () => { const id = 'c' + Date.now().toString(36); CZ.cat = id; cfg.update(c => { c.cats.push({ id, n: 'หมวดใหม่', ic: 'spark', c: Look.CCOL[c.cats.length % 10] }); }); rebuild(); render(); B.custom(); $('#catname').select(); },
   catdel: () => { const id = CZ.cat; if (catUsed(id)) return; shut(); CZ.cat = ''; const o = cfg.data.cats.find(c => c.id === id), i = cfg.data.cats.indexOf(o); setCfg(c => { c.cats = c.cats.filter(x => x.id !== id); }, `ลบหมวด “${o.n}” แล้ว`, c => { c.cats.splice(i, 0, o); }); },
-  tone: b => { S.tone = b.dataset.t; try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
+  tone: b => { S.tone = b.dataset.t; setTimeout(Mini.tone); try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
   names: b => namer.open(b.dataset.to === '0' ? 0 : b.dataset.to), namesub: () => namer.sub(), nameon: b => namer.toggle(+b.dataset.i), nameok: () => namer.ok(),
   ...Mail.actions,
   clearq: () => { S.q = ''; $('#q').value = ''; $('#qx').hidden = true; seek(); render(true); $('#q').focus(); },
@@ -532,7 +534,7 @@ const A = {
 };
 Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
-const focus = DeskFocus.createFocus({ esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
+const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
 document.addEventListener('click', e => { if (e.target.id === 'q' && S.v !== 'search') { seek(); render(true); } const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
 document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.closest('.pieces')) i.hidden = true; }, true); // ไม่มีรูปย่อ ใช้ชื่ออย่างเดียว

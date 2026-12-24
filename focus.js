@@ -78,7 +78,7 @@ function createFocus(x) {
   }
   /* ทุกวินาทีเปลี่ยนแค่ตัวเลขกับวงเวลา ไม่วาดหน้าใหม่ */
   function paint() {
-    const r = L.run, on = !!r && r.p !== 'won', t = clock(on ? left() : r ? 0 : L.len * 6e4), b = $('#ftime'), c = $('#fclock b');
+    const r = L.run, on = !!r && r.p !== 'won', t = clock(on ? left() : r ? 0 : L.len * 6e4), b = $('#ftime'), c = $('#fclock b'); if (x.tell) x.tell(on ? `${r.p === 'rest' ? 'พัก' : 'โฟกัส'} ${t}` : '');
     if (b) { b.hidden = !on || x.shown(); if (!b.hidden) { b.lastElementChild.textContent = t; b.classList.toggle('rest', r.p === 'rest'); b.setAttribute('aria-label', `${r.p === 'rest' ? 'กำลังพัก' : 'กำลังโฟกัส'} เปิดหน้าโฟกัส`); } }
     if (c && c.textContent !== t) c.textContent = t; const bar = $('#fbar'); if (bar) bar.style.transform = `scaleX(${on ? Math.min(1, Math.max(0, 1 - left() / (r.min * 6e4))) : 0})`;
     if (going()) { title ||= document.title; document.title = `${t} ${r.p === 'rest' ? 'พัก' : 'โฟกัส'}`; } else if (title) { document.title = title; title = ''; }
