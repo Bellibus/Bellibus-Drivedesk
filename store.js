@@ -17,7 +17,7 @@ function build(raw, cfg, rootId) {
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
-    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), pin: pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink, main: f.id in main };
+    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink, main: f.id in main };
     if (arch) n.arch = arch; const cat = fileCat[f.id] || main[f.id] || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
     nodes.push(n); map.set(f.id, n); kids.has(p) ? kids.get(p).push(n) : kids.set(p, [n]);
     if (lockIds.has(f.id) || n.main) for (let x = map.get(p); x && !holds.has(x.id); x = map.get(x.p)) holds.add(x.id);
@@ -41,13 +41,13 @@ const cache = {
 /** โหลดครั้งแรกทั้ง Drive ครั้งต่อไปขอเฉพาะที่เปลี่ยน */
 function createIndex({ drive, store = cache }) {
   let raw = new Map(), token = null, rootId = null, email = null, busy = null;
-  const save = () => store.put({ v: 1, email, rootId, token, files: [...raw.values()] });
+  const save = () => store.put({ v: 2, email, rootId, token, files: [...raw.values()] });
   const put = f => f.trashed ? raw.delete(f.id) : raw.set(f.id, f);
   async function full(on) { const t = await drive.startToken(), a = await drive.listAll('trashed = false', on); raw = new Map(a.map(f => [f.id, f])); token = t; await delta(); }
   async function delta() { const r = await drive.changes(token); r.changes.forEach(c => { if (!c.fileId) return; c.removed || !c.file ? raw.delete(c.fileId) : put(c.file); }); token = r.token || token; await save(); return r.changes.length; }
   return {
     get raw() { return raw; }, get rootId() { return rootId; }, put: f => { put(f); }, save,
-    async open(who) { const c = await store.get(); if (c && c.v === 1 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
+    async open(who) { const c = await store.get(); if (c && c.v === 2 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
     sync(on) { return busy ||= (async () => { try { if (!token) { await full(on); return true; } try { return await delta() > 0; } catch (e) { if (e.status !== 400 && e.status !== 410) throw e; await full(on); return true; } } finally { busy = null; } })(); },
     reset() { token = null; }, async forget() { raw = new Map(); token = null; await store.clear(); }
   };
