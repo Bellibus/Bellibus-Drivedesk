@@ -144,6 +144,16 @@ function createOps({ drive, config, rootId }) {
       return each(items, f => shift(f, to, { drivedeskFrom: null, drivedeskAt: null }), on);
     },
     async rename(id, name) { const v = named(name), g = guard(), [f] = await preflight(g, [id], { moving: false }); return each([f], x => drive.patch(x.id, { name: v })); },
+    /** เปลี่ยนชื่อหลายไฟล์ list = [{ id, from, to }]  from = ชื่อที่ผู้ใช้เห็นตอนยืนยัน ถ้าใน Drive ไม่ใช่ชื่อนั้นแล้ว หรือชื่อใหม่จะซ้ำในโฟลเดอร์ = ไม่ทำสักรายการ */
+    async renameMany(list, on) {
+      const want = new Map(list.map(x => [x.id, x])), key = s => s.normalize('NFC').toLowerCase();
+      want.forEach(x => { if (!String(x.to || '').trim()) throw new DriveError('ยังไม่ได้ทำรายการใด: มีไฟล์ที่ยังไม่ได้ใส่ชื่อ'); });
+      const g = guard(), items = await preflight(g, [...want.keys()], { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : f.mimeType === FOLDER ? 'เป็นโฟลเดอร์' : f.name !== want.get(f.id).from ? 'ถูกเปลี่ยนชื่อไปแล้ว ตรวจรายการใหม่อีกครั้ง' : '' });
+      const dirs = [...new Set(items.map(f => f.parents[0]))], near = await pool(dirs, p => drive.listAll(`'${p}' in parents and trashed = false`, null, 'id,name'), 4), lost = near.find(x => x.error); if (lost) throw lost.error;
+      dirs.forEach((p, i) => { const seen = new Map(); near[i].value.forEach(f => { const w = want.get(f.id), k = key(w ? w.to : f.name); seen.set(k, [...seen.get(k) || [], f]); });
+        items.forEach(f => { const to = want.get(f.id).to; if (f.parents[0] === p && (seen.get(key(to)) || []).some(x => x.id !== f.id)) throw new DriveError(`ยังไม่ได้ทำรายการใด: มีไฟล์ชื่อ “${to}” อยู่ในโฟลเดอร์นั้นแล้ว`); }); });
+      return each(items, f => drive.patch(f.id, { name: want.get(f.id).to }), on);
+    },
     /** “ลบ” = คลังเก็บของแอป (จำที่เดิม) หรือถังขยะของ Drive ตามที่ตั้งไว้ */
     async remove(ids, mode, on) {
       if (mode !== 'archive' && mode !== 'trash') throw new DriveError('ไม่รู้จักวิธีเก็บแบบนี้');

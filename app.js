@@ -44,7 +44,7 @@ const path = n => { const c = catOf(n), p = chain(n).slice(0, -1).map(x => x.n);
 const inbox = () => kids(0).filter(n => n.t !== 'folder' && !n.cat);
 /* กติกาที่แสดงบนจอ ตัวตัดสินจริงคือ guard ใน drive.js ซึ่งอ่าน Drive สด */
 const why = n => READONLY || (n.lk ? 'เป็นโฟลเดอร์หรือไฟล์ระบบที่ล็อกไว้' : n.own !== 'me' ? 'เจ้าของคือ' + n.own : n.main ? 'เป็นโฟลเดอร์หลักของแอป' : n.t === 'folder' && DB.holds.has(n.id) ? 'มีโฟลเดอร์หลักหรือของที่ล็อกอยู่ข้างใน' : '');
-const vague = n => /^(S__\d+|IMG_\d+|สเปรดชีตไม่มีชื่อ|เอกสารไม่มีชื่อ|งานนำเสนอไม่มีชื่อ|untitled|download)/i.test(n.n);
+const vague = n => DeskNames.vague(n.n);
 const NAMING = n => { const p = chain(n).slice(0, -1).map(x => x.n).join('/'), r = NAMES.find(r => r[0].test(p)); return r ? [r[1], r[2]] : null; };
 
 /* ---------- เข้าสู่ระบบ: token อยู่ได้ราว 1 ชั่วโมง เก็บเฉพาะในแท็บนี้ (sessionStorage) ---------- */
@@ -152,7 +152,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612241651'), import('./chibi-model.js?v=2612241651')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612241855'), import('./chibi-model.js?v=2612241855')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -227,7 +227,7 @@ const V = {
     if (t === 'dup') { const g = {}; fs.filter(n => n.mb >= 1).forEach(n => (g[n.md5 || n.n + '|' + n.mb] ||= []).push(n)); const a = Object.entries(g).filter(x => x[1].length > 1);
       return a.length ? `<p class="note">เทียบจากเนื้อไฟล์ที่ตรงกัน ไฟล์ที่ Google ไม่บอกเนื้อหาเทียบจากชื่อและขนาด เปิดดูก่อนตัดสินใจได้ ของที่เก็บเข้าคลังกู้คืนได้ แต่ยังนับพื้นที่อยู่</p>` + a.slice(0, S.lim).map(([k, x]) => { const keep = x.find(n => n.id === S.keep[k]) || x[0]; return `<section class="card grp"><div><h2>${esc(x[0].n)}</h2><p class="mute sm">${x.length} ชุด ชุดละ ${size(x[0].mb)}</p></div><div>${x.map(n => `<button class="opt" data-act="keep" data-k="${esc(k)}" data-id="${n.id}" aria-pressed="${n === keep}">${badge(n)}<span class="grow">${esc(path(n))}<br><span class="mute sm">${when(n.at)}</span></span><b class="sm">${n === keep ? 'เก็บชุดนี้' : ''}</b></button>`).join('')}</div><div><button class="btn" data-act="garch" data-ids="${x.filter(n => n !== keep).map(n => n.id)}">${ic('archive')}เก็บอีก ${x.length - 1} ชุดเข้าคลัง</button></div></section>`; }).join('') + rest(a) : empty('check', 'ไม่มีไฟล์ซ้ำ', 'ไม่พบไฟล์ที่เนื้อหาตรงกัน'); }
     if (t === 'big') { const a = fs.filter(n => n.mb >= 40).sort((a, b) => b.mb - a.mb); return a.length ? a.slice(0, S.lim).map(n => item(n, { path: 1 }) + `<div class="row" style="padding:0 12px 8px 62px"><div class="bigbar grow"><i style="width:${Math.max(1, n.mb / a[0].mb * 100)}%"></i></div><b class="num sm">${size(n.mb)}</b></div>`).join('') + rest(a) : empty('check', 'ไม่มีไฟล์ใหญ่', 'ไม่มีไฟล์เกิน 40 MB'); }
-    if (t === 'name') { const a = fs.filter(vague); return a.length ? '<p class="note">ชื่อพวกนี้ไม่บอกว่าข้างในคืออะไร กด ⋮ แล้วเลือก “เปลี่ยนชื่อ”</p>' + list(a, { path: 1 }) : empty('check', 'ชื่อไฟล์ดีหมดแล้ว', 'ไม่มีไฟล์ชื่อกำกวม'); }
+    if (t === 'name') { const a = fs.filter(vague), auto = `<div class="bar"><button class="btn" data-act="names" data-to="0">${ic('edit')}จัดชื่อไฟล์ทั้ง Drive</button></div>`; return auto + (a.length ? '<p class="note">ชื่อพวกนี้ไม่บอกว่าข้างในคืออะไร กด ⋮ แล้วเลือก “เปลี่ยนชื่อ”</p>' + list(a, { path: 1 }) : empty('check', 'ชื่อไฟล์ดีหมดแล้ว', 'ไม่มีไฟล์ชื่อกำกวม')); }
     const a = live().filter(n => n.t === 'folder' && !why(n) && !DB.kids.has(n.id)); return a.length ? list(a, { path: 1 }) : empty('check', 'ไม่มีโฟลเดอร์ว่าง', 'ทุกโฟลเดอร์มีของอยู่ข้างใน');
   },
   archive() {
@@ -241,7 +241,8 @@ const suggest = n => RULES.find(r => r[0].test(n.n));
 const filt = (a, v) => { const t = S.tab[v]; return a.filter(n => t === 'all' || t === 'folder' && n.t === t || t === 'docs' && /doc|word|slide/.test(n.t) || t === n.t || t === 'media' && /image|video/.test(n.t)); };
 function browse(a, o, v = 'files') {
   a = filt(a, v).sort((x, y) => (y.t === 'folder') - (x.t === 'folder') || (S.sort === 'new' ? y.at - x.at : S.sort === 'size' ? y.mb - x.mb : x.n.localeCompare(y.n, 'th', { numeric: true })));
-  return tools + `<select data-ch="sort" id="sort" aria-label="เรียงตาม">${[['new','ล่าสุดก่อน'],['name','ตามชื่อ'],['size','ใหญ่สุดก่อน']].map(s => `<option value="${s[0]}"${S.sort === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="icb" data-act="mode" aria-label="${S.mode === 'list' ? 'ดูแบบการ์ด' : 'ดูแบบรายการ'}">${ic(S.mode === 'list' ? 'gridv' : 'list')}</button></div>`
+  const d = v === 'files' && by(S.dir);
+  return tools + `<select data-ch="sort" id="sort" aria-label="เรียงตาม">${[['new','ล่าสุดก่อน'],['name','ตามชื่อ'],['size','ใหญ่สุดก่อน']].map(s => `<option value="${s[0]}"${S.sort === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="icb" data-act="mode" aria-label="${S.mode === 'list' ? 'ดูแบบการ์ด' : 'ดูแบบรายการ'}">${ic(S.mode === 'list' ? 'gridv' : 'list')}</button>` + (d && !d.lk && !READONLY ? `<button class="btn q" data-act="names" data-to="${d.id}">${ic('edit')}จัดชื่อ</button>` : '') + '</div>'
   + (a.length ? S.mode === 'grid' ? `<div class="grid">${a.slice(0, S.lim).map(n => item(n, o)).join('')}</div>` + rest(a) : list(a, o) : empty('folder', S.tab[v] === 'all' ? 'ยังไม่มีไฟล์ในนี้' : 'ไม่มีไฟล์ชนิดนี้', S.tab[v] === 'all' ? 'เพิ่มไฟล์ใหม่ หรือลากไฟล์จากเครื่องมาวาง' : 'ลองกดแถบ “ทั้งหมด”', `<button class="btn" data-act="new">${ic('plus')}เพิ่ม</button>`));
 }
 let calmNext = true;
@@ -339,6 +340,11 @@ function pk() {
 }
 function saveWear() { try { localStorage.setItem('bellibus-chibi-outfit', JSON.stringify(wear)); } catch (_) { /* จำชุดไม่ได้ แต่ยังใส่ได้ในรอบนี้ */ }
   petWear(); if ($('#petdress')) B.dress(); }
+/* จัดชื่อหลายไฟล์ (rename.js) เฉพาะไฟล์ของเราที่ไม่ล็อก ชื่อโฟลเดอร์ไม่แตะ */
+const under = (id, deep) => { const out = [], st = [id]; while (st.length) for (const n of kids(st.pop())) { if (n.t !== 'folder') out.push(n); else if (deep && !n.lk) st.push(n.id); } return out; };
+const namer = DeskNames.createNamer({ dlg, esc, icon: ic, cancel, title: d => by(d) ? path(by(d)).replace(/ · หมวด .*$/, '') + ' › ' + by(d).n : 'ไฟล์ทั้งหมดใน Drive', near: p => kids(p),
+  files: (d, deep) => under(d, deep).filter(n => !why(n)).map(n => { const r = NAMING(n), f = idx.raw.get(n.id); return { id: n.id, n: n.n, p: n.p, google: /^application\/vnd\.google-apps\./.test(f && f.mimeType || ''), rule: r && r[0] }; }),
+  apply: a => { shut(); run('จัดชื่อ', a.length + ' ไฟล์', t => ops.renameMany(a, t), { undo: b => run('เปลี่ยนชื่อกลับ', b.length + ' ไฟล์', t => ops.renameMany(b.map(x => ({ id: x.before.id, from: x.after.name, to: x.before.name })), t)) }); } });
 const doIt = (k, ids) => { const n = by(ids[0]); if (!n) return toast('ไม่พบรายการนี้แล้ว');
   if (k === 'move') B.move(ids); else if (k === 'tag') B.tag(ids); else if (k === 'rename') B.rename(n); else if (k === 'share') B.share(n);
   else { shut(); if (k === 'arch') archive(ids);
@@ -432,9 +438,10 @@ const A = {
   catnew: () => { const id = 'c' + Date.now().toString(36); CZ.cat = id; cfg.update(c => { c.cats.push({ id, n: 'หมวดใหม่', ic: 'spark', c: Look.CCOL[c.cats.length % 10] }); }); rebuild(); render(); B.custom(); $('#catname').select(); },
   catdel: () => { const id = CZ.cat; if (catUsed(id)) return; shut(); CZ.cat = ''; const o = cfg.data.cats.find(c => c.id === id), i = cfg.data.cats.indexOf(o); setCfg(c => { c.cats = c.cats.filter(x => x.id !== id); }, `ลบหมวด “${o.n}” แล้ว`, c => { c.cats.splice(i, 0, o); }); },
   tone: b => { S.tone = b.dataset.t; try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
+  names: b => namer.open(b.dataset.to === '0' ? 0 : b.dataset.to), namesub: () => namer.sub(), nameon: b => namer.toggle(+b.dataset.i), nameok: () => namer.ok(),
   clearq: () => { go('files', { dir: 0, cat: null }); $('#q').focus(); }
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input')) shut(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
 document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.closest('.pieces')) i.hidden = true; }, true); // ไม่มีรูปย่อ ใช้ชื่ออย่างเดียว
 document.addEventListener('contextmenu', e => { const i = e.target.closest('#main .it[data-id]'); if (i && by(i.dataset.id)) { e.preventDefault(); B.menu(by(i.dataset.id)); } });
 document.addEventListener('change', e => { const v = e.target.value; if (e.target.id === 'catname' && v.trim()) catEdit(x => { x.n = v.trim(); }); if (e.target.id === 'mename') { cfg.update(c => { c.me = v.trim(); }); rebuild(); render(); } if (e.target.id === 'hue') B.custom(); if (e.target.dataset.ch === 'sort') { S.sort = e.target.value; render(); } if (e.target.id === 'file' && e.target.files.length) { shut(); upload(plain(e.target.files)); e.target.value = ''; } if (e.target.id === 'folder' && e.target.files.length) { B.updir(picked(e.target.files)); e.target.value = ''; } });
