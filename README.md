@@ -8,6 +8,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `view.js` read-only file viewer
 - `customize.js` colours, icons and layout chosen by the owner
 - `rename.js` suggested file names, applied only after confirmation
+- `mail.js` reads Gmail, read only, nothing from a mail is stored on the device
 - `sort.js` puts new top-level items into categories (app settings only, files are not moved)
 - `app.js` screens
 - `test/` run `node test/test_ops.js` and `node test/test_ui.js` (the second needs Playwright)
