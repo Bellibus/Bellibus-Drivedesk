@@ -780,6 +780,19 @@ ${FUR_FRAG(70)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3
       k.add("leaf", tube([0, 0.2, 0.4, 0.6, 0.8, 1].map(pt), 8e-3, 24), C.leaf3);
       for (let i = 1; i < 9; i++) k.add("leaf", leaf(0.098, 0.044, 0.5), i % 2 ? C.leaf2 : C.leaf, pt(i / 8), [2.2, (i % 2 ? 1 : -1) * 0.9 + ph * 0.1, 0, "YXZ"]);
     }
+    {
+      const e = new Kit();
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 14; i++) {
+          const r2 = 0.24 + i * 7 % 5 * 0.035;
+          e.add("matte", sph(r2, 16), tone("#ffffff", "#f3f9ff", 0, 0.5), [s * (2.72 + i * 0.35), 0.02 + i % 2 * 0.06, zf + 0.02], [0, 0, 0], [1.15, 1, 0.42]);
+        }
+        for (const [x, y, z] of [[3.35, 2.25, 0.8], [4.7, 2.72, 1], [6.2, 2.3, 0.85]]) for (const [a, b, r2] of [[-0.3, -0.02, 0.17], [-0.1, 0.07, 0.24], [0.15, 0.04, 0.21], [0.34, -0.04, 0.14], [0.02, -0.07, 0.22]]) e.add("matte", sph(r2 * z, 16), "#ffffff", [s * x + a * z, y + (s > 0 ? 0.12 : 0) + b * z, zf], [0, 0, 0], [1, 1, 0.34]);
+      }
+      this.side = e.into(new THREE3.Group(), M);
+      this.side.visible = false;
+      this.wall.add(this.side);
+    }
     k.into(this.wall, M);
     const st = this.decal((g2) => {
       g2.strokeStyle = "#33588a";
@@ -1100,12 +1113,14 @@ ${FUR_FRAG(70)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3
     g.restore();
     this.tx.needsUpdate = true;
   }
-  layout(half, wide) {
+  layout(half, wide, far = 0) {
+    const wx = max(wide ? 1.7 : 1.3, far / 2.4);
+    this.side.visible = far > 2.6;
     this.half = half;
     this.left.position.set(-(half - 0.62), 0, 0);
     this.desk.position.set(half - 0.54, 0, -0.52);
-    this.floor.scale.set(wide ? 1.7 : 1.3, 1, wide ? 2.4 : 1);
-    this.wallMain.scale.set(wide ? 1.7 : 1.3, wide ? 1.5 : 1, 1);
+    this.floor.scale.set(wx, 1, wide ? 2.4 : 1);
+    this.wallMain.scale.set(wx, wide ? 1.5 : 1, 1);
     const s = min(1, half / 2.2);
     this.rug.scale.setScalar(min(1, half / 1.9));
     this.wall.children.forEach((o) => {
@@ -3016,14 +3031,15 @@ var Chibi = class {
     this.cam.aspect = this.W / this.H;
     this.fit = max(1, 0.72 / this.cam.aspect);
     const T = Math.tan(this.cam.fov * PI / 360);
-    let half;
+    let half, far = 0;
     if (this.room) {
       const vh = 2.08 / this.room.height, d = vh / 2 / T, y = (this.room.floor - 0.5) * vh;
       this.cam.position.set(0, y + (this.decor ? 0.1 : 0.05) * d, d);
       this.cam.lookAt(0, y, 0);
       half = vh * this.cam.aspect / 2;
+      far = half * (1 + 1.75 / d) * 1.06;
     } else half = this.view.tdist * this.fit * T * this.cam.aspect;
-    if (this.decor && this.room3) this.room3.layout(this.fixed ? clamp(half, 1.55, 2.45) : 2.45, this.fixed);
+    if (this.decor && this.room3) this.room3.layout(this.fixed ? clamp(half, 1.55, 2.45) : 2.45, this.fixed, far);
     const b = this.decor ? this.fixed ? clamp(half - 0.95, 0.35, 1.25) : 1.25 : clamp(half - 0.5, 0.12, 2.6);
     this.bound = [-b, b];
     if (!this.held) this.pos.x = clamp(this.pos.x, -b, b);

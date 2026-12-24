@@ -143,7 +143,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi }, { default: b64, cat }] = await Promise.all([import('./chibi.js'), import('./chibi-model.js')]);
+    const [{ Chibi }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612241618'), import('./chibi-model.js?v=2612241618')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
     pet = c; petWear(); const m = $('#petmsg'), w = $('.wear'); if (m) m.textContent = ''; if (w) w.hidden = false; placePet(); c.start(); c.go('wave');
