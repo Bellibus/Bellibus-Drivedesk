@@ -1,0 +1,6 @@
+/* จัดชื่อไฟล์ (rename.js) */
+.nl{display:grid;gap:4px}.nr{display:flex;align-items:flex-start;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.nr:first-child{border:0}.nr .grow{min-width:0;display:grid;gap:5px}.nr p{overflow-wrap:anywhere;margin:0}.nr p:empty{display:none}
+.nr .in{height:auto;min-height:48px;padding:11px 16px;resize:none;overflow:hidden;line-height:1.5;overflow-wrap:anywhere;font:inherit;display:block}
+.nck{width:44px;height:44px;flex:none;display:grid;place-items:center;position:relative;margin-left:-8px}.nck::before{content:"";width:23px;height:23px;border-radius:50%;border:2px solid var(--mute);background:var(--soft)}.nck[aria-checked=true]::before{background:var(--fill);border-color:var(--fill)}.nck[aria-checked=true]::after{content:"";position:absolute;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(42deg)}.nck:disabled{opacity:.35}
+.nh summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:pointer;color:var(--acc)}
+@media(min-width:900px){#dlg.names{width:min(720px,calc(100vw - 48px));max-width:none}}
