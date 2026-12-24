@@ -1,0 +1,198 @@
+/* drive.js — ทุกอย่างที่คุยกับ Google Drive อยู่ในไฟล์นี้ ไม่มีส่วนหน้าจอ
+   หลัก: ไม่มีคำสั่งลบถาวร · ก่อนแก้อะไร ตรวจกับ Drive สดทุกครั้ง ไม่เชื่อรายการที่จำไว้ในเครื่อง · อ่านไม่ได้ = ไม่ให้แก้ */
+(function (root) {
+const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
+const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 100;
+const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,properties';
+
+class DriveError extends Error { constructor(m, status, reason) { super(m); this.status = status; this.reason = reason; } }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** getToken() คืน token ที่ยังไม่หมดอายุ หรือโยน DriveError 401 */
+function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep }) {
+  async function call(method, url, { query, body, raw, headers } = {}) {
+    const u = new URL(url.startsWith('http') ? url : API + url);
+    Object.entries(query || {}).forEach(([k, v]) => v != null && u.searchParams.set(k, v));
+    for (let n = 0; ; n++) {
+      let r;
+      try { r = await f(u.href, { method, headers: { Authorization: 'Bearer ' + getToken(), ...(body && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: raw || (body ? JSON.stringify(body) : undefined) }); }
+      catch (e) { if (e instanceof DriveError) throw e; if (method === 'GET' && n < 3) { await wait(600 * 2 ** n); continue; } throw new DriveError(method === 'GET' ? 'ต่ออินเทอร์เน็ตไม่ได้' : 'การเชื่อมต่อหลุดระหว่างทำ ไม่แน่ใจว่าสำเร็จหรือไม่ กดซิงก์แล้วตรวจอีกครั้ง', 0, 'network'); }
+      if (r.ok) return r;
+      let d = {}; try { d = (await r.json()).error || {}; } catch (_) { /* คำตอบไม่ใช่ JSON ใช้เลขสถานะแทน */ }
+      const reason = d.errors && d.errors[0] && d.errors[0].reason || '';
+      const busy = r.status === 429 || r.status === 403 && /rateLimitExceeded/i.test(reason);
+      // POST ที่ล้มแบบ 5xx ห้ามลองซ้ำเอง อาจได้ไฟล์สองชุด
+      if (n < 4 && (busy || r.status >= 500 && method === 'GET')) { await wait(700 * 2 ** n + Math.random() * 300); continue; }
+      throw new DriveError(r.status === 401 ? 'หมดเวลาเข้าสู่ระบบ' : r.status === 404 ? 'ไม่พบรายการนี้ใน Drive' : busy ? 'Google ให้รอสักครู่ แล้วลองใหม่' : reason === 'storageQuotaExceeded' ? 'พื้นที่ Drive เต็ม' : r.status === 403 ? 'Google ไม่อนุญาต: ' + (d.message || reason) : d.message || 'Drive ตอบผิดพลาด ' + r.status, r.status, reason);
+    }
+  }
+  const json = async (...a) => (await call(...a)).json();
+  const get = id => json('GET', '/files/' + encodeURIComponent(id), { query: { fields: FIELDS } });
+  async function listAll(q, onPage, fields = FIELDS) {
+    const out = []; let pageToken;
+    do {
+      const r = await json('GET', '/files', { query: { q, pageSize: 1000, pageToken, fields: `nextPageToken,incompleteSearch,files(${fields})` } });
+      if (r.incompleteSearch) throw new DriveError('Google ส่งรายการมาไม่ครบ ลองซิงก์ใหม่');
+      out.push(...r.files); pageToken = r.nextPageToken; onPage && onPage(out.length);
+    } while (pageToken);
+    return out;
+  }
+  return {
+    call, json, get, listAll,
+    about: () => json('GET', '/about', { query: { fields: 'user(displayName,emailAddress),storageQuota(limit,usage)' } }),
+    startToken: async () => (await json('GET', '/changes/startPageToken')).startPageToken,
+    async changes(token) {
+      const out = []; let t = token, next;
+      do { const r = await json('GET', '/changes', { query: { pageToken: t, pageSize: 1000, includeRemoved: true, fields: `nextPageToken,newStartPageToken,changes(fileId,removed,file(${FIELDS}))` } });
+        out.push(...r.changes); t = r.nextPageToken; next = r.newStartPageToken || next; } while (t);
+      return { changes: out, token: next };
+    },
+    patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
+    create: body => json('POST', '/files', { body, query: { fields: FIELDS } }),
+    copy: (id, body) => json('POST', '/files/' + encodeURIComponent(id) + '/copy', { body, query: { fields: FIELDS } }),
+    blob: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).blob(),
+    text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
+    write: (id, text) => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: text, headers: { 'Content-Type': 'application/json' }, query: { uploadType: 'media', fields: 'id' } }),
+    permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName)' } })).permissions,
+    addPermission: (id, emailAddress, role) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'user', role, emailAddress }, query: { sendNotificationEmail: true, fields: 'id' } }),
+    dropPermission: (id, pid) => call('DELETE', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`),
+    /** ส่งไฟล์แบบ resumable: เปิดช่องส่งก่อน แล้วส่งเนื้อไฟล์ตรงถึง Google */
+    async openUpload(file, name, parent) {
+      const r = await call('POST', UP + '/files', { query: { uploadType: 'resumable', fields: FIELDS }, body: { name, parents: [parent] }, headers: { 'X-Upload-Content-Type': file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(file.size) } });
+      const loc = r.headers.get('Location'); if (!loc || new URL(loc).host !== 'www.googleapis.com') throw new DriveError('Google ไม่เปิดช่องส่งไฟล์'); return loc;
+    }
+  };
+}
+
+/** กฎความปลอดภัย + คำสั่งที่แก้ Drive   config() = ค่าที่อยู่ใน Drive ของผู้ใช้ · rootId = ชั้นบนสุด */
+function createOps({ drive, config, rootId }) {
+  if (!rootId) throw new DriveError("ยังไม่รู้ชั้นบนสุดของ Drive");
+  const sys = () => config().sys;
+  function ready() {
+    const c = config();
+    if (!c || !c.locks || c.locks.ready !== true || !Array.isArray(c.locks.trees) || !Array.isArray(c.locks.items) || !c.locks.trees.length || !c.sys || !c.sys.home || !c.sys.archive || !c.sys.system)
+      throw new DriveError('ยังไม่มีรายการล็อก จึงยังแก้ไขไฟล์ใน Drive ไม่ได้');
+    return c;
+  }
+  const protectedIds = c => new Set([rootId, c.sys.home, c.sys.archive, c.sys.system, c.configId, ...c.locks.trees, ...c.locks.items, ...Object.keys(c.main || {})].filter(Boolean));
+
+  /** หนึ่งตัวต่อหนึ่งคำสั่ง จำเฉพาะสิ่งที่อ่านจาก Drive ในคำสั่งนั้น */
+  function guard() {
+    const c = ready(), prot = protectedIds(c), seen = new Map(); let above;
+    const read = id => { if (!seen.has(id)) seen.set(id, drive.get(id)); return seen.get(id); };
+    /** id ของทุกโฟลเดอร์เหนือรายการนี้ ต้องไล่ถึงชั้นบนสุดได้จริง ไม่เช่นนั้นถือว่าแก้ไม่ได้ */
+    async function up(f) {
+      const out = new Set(); let cur = f;
+      for (let i = 0; cur.id !== rootId; i++) {
+        if (i > 60) throw new DriveError('โฟลเดอร์ซ้อนกันลึกเกินไป');
+        const p = cur.parents && cur.parents[0]; if (!p) throw new DriveError('อ่านไม่ได้ว่าอยู่ในโฟลเดอร์ไหน');
+        out.add(p); if (p === rootId) break; cur = await read(p);
+      }
+      return out;
+    }
+    const locked = (id, ups) => c.locks.trees.some(t => t === id || ups.has(t));
+    async function holds(id) {
+      above ||= pool([...prot].filter(x => x !== rootId), async p => { let f; try { f = await read(p); } catch (e) { if (e.status === 404) return []; throw e; } return f.trashed ? [] : [...await up(f)]; }, 8)
+        .then(r => { const bad = r.find(x => x.error); if (bad) throw bad.error; return new Set(r.flatMap(x => x.value)); });
+      return (await above).has(id);
+    }
+    return {
+      c, read, up,
+      async reason(f, moving) {
+        if (prot.has(f.id)) return 'เป็นโฟลเดอร์หลักหรือรายการที่ล็อกไว้';
+        if (f.ownedByMe !== true) return 'เจ้าของเป็นคนอื่น';
+        const ups = await up(f);
+        if (locked(f.id, ups)) return 'อยู่ในโฟลเดอร์ที่ล็อกไว้';
+        if (ups.has(c.sys.system)) return 'เป็นไฟล์ของแอป';
+        if (moving && f.mimeType === FOLDER && await holds(f.id)) return 'มีโฟลเดอร์หลักหรือรายการล็อกอยู่ข้างใน';
+        return '';
+      },
+      async target(id) {
+        const f = id === rootId ? { id: rootId, mimeType: FOLDER } : await read(id);
+        if (f.mimeType !== FOLDER) throw new DriveError('ปลายทางไม่ใช่โฟลเดอร์'); if (f.trashed) throw new DriveError('โฟลเดอร์ปลายทางอยู่ในถังขยะ');
+        const ups = await up(f);
+        if (locked(f.id, ups)) throw new DriveError('โฟลเดอร์ปลายทางถูกล็อกไว้');
+        if (f.id === c.sys.home || ups.has(c.sys.home)) throw new DriveError('โฟลเดอร์นี้เป็นของแอป ใช้เป็นปลายทางไม่ได้');
+        return ups;
+      }
+    };
+  }
+
+  /** ตรวจครบทุกรายการก่อน ผิดรายการเดียว = ไม่ทำสักรายการ */
+  async function preflight(g, ids, { moving = true, check } = {}) {
+    ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ');
+    if (ids.length > MAX_BATCH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_BATCH} รายการ ยังไม่ได้ทำรายการใด`);
+    const bad = [], items = [];
+    (await pool(ids, async id => { const f = await g.read(id); return { f, why: await g.reason(f, moving) || (check ? await check(f) : '') }; }, 6)).forEach((r, i) => {
+      if (r.error) { if (r.error.status === 401) throw r.error; bad.push(`“${ids[i]}” ${r.error.message}`); } else if (r.value.why) bad.push(`“${r.value.f.name}” ${r.value.why}`); else items.push(r.value.f); });
+    if (bad.length) throw new DriveError('ยังไม่ได้ทำรายการใด: ' + bad.slice(0, 3).join(' · ') + (bad.length > 3 ? ` และอีก ${bad.length - 3} รายการ` : ''));
+    return items;
+  }
+  const each = async (items, fn, on) => { let k = 0; const r = await pool(items, async f => { try { return await fn(f); } finally { on && on(++k, items.length); } }, 4);
+    return { done: r.flatMap((x, i) => x.error ? [] : [{ before: items[i], after: x.value }]), failed: r.flatMap((x, i) => x.error ? [{ id: items[i].id, name: items[i].name, error: x.error.message }] : []) }; };
+  const shift = (f, to, properties) => drive.patch(f.id, properties ? { properties } : {}, f.parents[0] === to ? {} : { addParents: to, removeParents: f.parents.join(',') });
+  const clean = n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200);
+  const named = n => { const v = clean(n); if (!v) throw new DriveError('ใส่ชื่อก่อน'); return v; };
+
+  return {
+    guard, ready,
+    async move(ids, to, on) {
+      const g = guard(), ups = await g.target(to);
+      const items = await preflight(g, ids, { check: f => f.trashed ? 'อยู่ในถังขยะ' : f.id === to || ups.has(f.id) ? 'ย้ายเข้าไปในตัวเองไม่ได้' : '' });
+      return each(items, f => shift(f, to, { drivedeskFrom: null, drivedeskAt: null }), on);
+    },
+    async rename(id, name) { const v = named(name), g = guard(), [f] = await preflight(g, [id], { moving: false }); return each([f], x => drive.patch(x.id, { name: v })); },
+    /** “ลบ” = คลังเก็บของแอป (จำที่เดิม) หรือถังขยะของ Drive ตามที่ตั้งไว้ */
+    async remove(ids, mode, on) {
+      if (mode !== 'archive' && mode !== 'trash') throw new DriveError('ไม่รู้จักวิธีเก็บแบบนี้');
+      const g = guard(), arc = g.c.sys.archive, items = await preflight(g, ids, { check: async f => f.trashed ? 'อยู่ในถังขยะอยู่แล้ว' : (await g.up(f)).has(arc) ? 'อยู่ในคลังอยู่แล้ว' : '' });
+      return each(items, f => mode === 'trash' ? drive.patch(f.id, { trashed: true }) : shift(f, arc, { drivedeskFrom: f.parents[0], drivedeskAt: String(Date.now()) }), on);
+    },
+    async restore(ids, on) {
+      const g = guard(), arc = g.c.sys.archive;
+      const items = await preflight(g, ids, { check: async f => f.trashed || (await g.up(f)).has(arc) ? '' : 'ไม่ได้อยู่ในคลังหรือถังขยะ' });
+      return each(items, async f => {
+        if (f.trashed) return drive.patch(f.id, { trashed: false });
+        let to = f.properties && f.properties.drivedeskFrom || rootId;
+        try { await g.target(to); } catch (e) { if (e.status === 401 || e.status === 0) throw e; to = rootId; } // ที่เดิมหายไปหรือถูกล็อก ส่งไปชั้นบนสุด
+        return shift(f, to, { drivedeskFrom: null, drivedeskAt: null });
+      }, on);
+    },
+    async make(name, mimeType, parent) { const v = named(name), g = guard(); await g.target(parent); return drive.create({ name: v, mimeType, parents: [parent] }); },
+    async copy(id) { const g = guard(), f = await g.read(id); let p = f.parents && f.parents[0] || rootId; try { await g.target(p); } catch (e) { if (e.status === 401 || e.status === 0) throw e; p = rootId; } return drive.copy(id, { name: 'สำเนาของ ' + f.name, parents: [p] }); },
+    async openUpload(file, parent) { const g = guard(); await g.target(parent); return drive.openUpload(file, clean(file.name) || 'ไฟล์ไม่มีชื่อ', parent); },
+    async share(id, email, role) { if (!['reader', 'commenter', 'writer'].includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: false }); return drive.addPermission(id, email, role); },
+    async unshare(id, pid) { const g = guard(); await preflight(g, [id], { moving: false }); return drive.dropPermission(id, pid); }
+  };
+}
+
+/** ค่าของแอป: ไฟล์ JSON เดียวใน Drive  update() ส่งเป็นคิว และรวมกับฉบับล่าสุดเสมอ เผื่ออีกเครื่องแก้ไปก่อน */
+function createConfig({ drive, onError }) {
+  let data = null, id = null, queue = [], busy = null;
+  const parse = t => { const d = JSON.parse(t); if (!d || d.app !== 'bellibus-drivedesk' || d.v !== 1) throw new DriveError('ไฟล์ค่าของแอปอ่านไม่ได้'); d.pins ||= []; d.fileCat ||= {}; d.main ||= {}; d.cats ||= []; d.log ||= []; d.rules ||= []; d.naming ||= []; d.deleteMode = d.deleteMode === 'trash' ? 'trash' : 'archive'; return Object.assign(d, { configId: id }); };
+  async function flush() {
+    while (queue.length) {
+      const now = queue; queue = [];
+      try { const fresh = parse(await drive.text(id)); now.forEach(fn => fn(fresh)); const { configId, ...out } = fresh; await drive.write(id, JSON.stringify(out)); queue.forEach(fn => fn(fresh)); data = fresh; }
+      catch (e) { queue = [...now, ...queue]; busy = null; onError && onError(e); return false; }
+    }
+    busy = null; return true;
+  }
+  return {
+    get data() { return data; }, get dirty() { return queue.length > 0 || !!busy; },
+    async load() {
+      const a = (await drive.listAll(`name = '${CONFIG_NAME}' and trashed = false and 'me' in owners`)).filter(f => f.ownedByMe);
+      if (!a.length) return null; if (a.length > 1) throw new DriveError(`พบไฟล์ ${CONFIG_NAME} มากกว่าหนึ่งไฟล์ เหลือไว้ไฟล์เดียวก่อน`);
+      id = a[0].id; return data = parse(await drive.text(id));
+    },
+    update(fn) { fn(data); queue.push(fn); return busy ||= flush(); },
+    retry: () => queue.length ? busy ||= flush() : Promise.resolve(true)
+  };
+}
+
+/** ทำพร้อมกันทีละ n รายการ ตัวที่ล้มไม่ทำให้ตัวอื่นหยุด */
+async function pool(a, fn, n) { const out = Array(a.length); let i = 0; await Promise.all(Array.from({ length: Math.min(n, a.length) }, async () => { while (i < a.length) { const k = i++; try { out[k] = { value: await fn(a[k], k) }; } catch (error) { out[k] = { error }; } } })); return out; }
+
+const T = { createDrive, createOps, createConfig, DriveError, pool, FOLDER, CONFIG_NAME, FIELDS };
+if (typeof module !== 'undefined') module.exports = T; else root.DriveKit = T;
+})(typeof window === 'undefined' ? globalThis : window);

@@ -1,0 +1,10 @@
+/* ส่วนที่เพิ่มจากต้นแบบ: เข้าสู่ระบบ กำลังโหลด ต่ออายุ ผลรายไฟล์ */
+#gate{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:var(--sky);overflow:auto}
+#gate .card{width:min(420px,100%);display:grid;justify-items:center;gap:14px;text-align:center;padding:34px 26px}
+#gate .star{width:128px;height:128px;display:block}#gate h1{font-size:25px}
+#renew{position:absolute;z-index:12;left:50%;translate:-50%;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px;background:var(--solid);border-radius:28px;padding:8px 8px 8px 20px;box-shadow:var(--float);width:max-content;max-width:calc(100% - 28px)}
+.spin{display:inline-block;width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;vertical-align:-3px;margin-inline-end:8px}
+@keyframes spin{to{transform:rotate(1turn)}}
+.moreb{width:100%;margin-top:10px}.load{padding:20px 4px}
+.pv img{width:100%;height:100%;object-fit:contain;place-self:center}
+#gate h1{grid-area:auto}
