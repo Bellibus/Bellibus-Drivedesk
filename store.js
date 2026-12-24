@@ -12,15 +12,16 @@ function kind(f) {
 }
 /** raw: Map ของไฟล์จาก Drive   คืนเฉพาะของที่ไล่จากชั้นบนสุดลงมาถึงได้ · ของในคลังเก็บชี้ p ไปที่เดิม */
 function build(raw, cfg, rootId) {
-  const c = cfg || {}, sys = c.sys || {}, locks = c.locks || {}, lockIds = new Set([...(locks.trees || []), ...(locks.items || [])]), pins = new Set(c.pins || []), main = c.main || {}, fileCat = c.fileCat || {};
+  const c = cfg || {}, sys = c.sys || {}, locks = c.locks || {}, lockIds = new Set([...(locks.trees || []), ...(locks.items || [])]), pins = new Set(c.pins || []), main = c.main || {}, fileCat = c.fileCat || {}, auto = c.auto || {};
   const ch = new Map(); raw.forEach(f => { if (f.trashed) return; const p = f.parents && f.parents[0]; if (p) ch.has(p) ? ch.get(p).push(f) : ch.set(p, [f]); });
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
-    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink, main: f.id in main };
-    if (arch) n.arch = arch; const cat = fileCat[f.id] || main[f.id] || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
+    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink };
+    if (arch) n.arch = arch; const au = p === 0 && !fileCat[f.id] && !main[f.id] && !lk && auto[f.id]; if (Array.isArray(au)) n.auto = String(au[1] || '');
+    const cat = fileCat[f.id] || main[f.id] || (n.auto != null && au[0]) || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
     nodes.push(n); map.set(f.id, n); kids.has(p) ? kids.get(p).push(n) : kids.set(p, [n]);
-    if (lockIds.has(f.id) || n.main) for (let x = map.get(p); x && !holds.has(x.id); x = map.get(x.p)) holds.add(x.id);
+    if (lockIds.has(f.id)) for (let x = map.get(p); x && !holds.has(x.id); x = map.get(x.p)) holds.add(x.id);
     return n;
   };
   const down = (id, up) => { const st = [[id, up]]; while (st.length) { const [i, u] = st.pop(); (ch.get(i) || []).forEach(f => { if (f.id === sys.home || map.has(f.id)) return; const n = add(f, i === rootId ? 0 : i, u); if (n.t === 'folder') st.push([f.id, n]); }); } };
@@ -49,7 +50,23 @@ function createIndex({ drive, store = cache }) {
     get raw() { return raw; }, get rootId() { return rootId; }, put: f => { put(f); }, save,
     async open(who) { const c = await store.get(); if (c && c.v === 2 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
     sync(on) { return busy ||= (async () => { try { if (!token) { await full(on); return true; } try { return await delta() > 0; } catch (e) { if (e.status !== 400 && e.status !== 410) throw e; await full(on); return true; } } finally { busy = null; } })(); },
+    /** เริ่มจากสำเนาใน Drive แทนการไล่อ่านทั้ง Drive แล้วค่อยขอเฉพาะที่เปลี่ยนหลังจากนั้น */
+    adopt(s) { if (!s || s.v !== 2 || s.rootId !== rootId || !s.token || !Array.isArray(s.files)) return false; token = s.token; raw = new Map(s.files.map(f => [f.id, f])); return true; },
+    dump: () => token && !busy ? { v: 2, rootId, token, files: [...raw.values()] } : null,
     reset() { token = null; }, async forget() { raw = new Map(); token = null; await store.clear(); }
+  };
+}
+
+/* ---------- สำเนารายการไฟล์ในโฟลเดอร์ระบบของแอปบน Drive: เครื่องใหม่ หรือเครื่องที่เบราว์เซอร์ล้างข้อมูลทิ้ง ไม่ต้องไล่อ่านทั้ง Drive ใหม่ ---------- */
+const SNAP = 'bellibus-drivedesk-index.json.gz', KEEP = 3 * 864e5;
+const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
+function createSnap({ drive, folder }) {
+  const find = async () => (await drive.listAll(`name = '${SNAP}' and '${folder()}' in parents and trashed = false`)).filter(f => f.ownedByMe).sort((a, b) => a.modifiedTime < b.modifiedTime ? 1 : -1)[0];
+  return {
+    async load() { const f = await find(); if (!f) return null; let b = new Uint8Array(await (await drive.blob(f.id)).arrayBuffer()); if (b[0] === 0x1f && b[1] === 0x8b) b = await pipe(b, DecompressionStream); return JSON.parse(new TextDecoder().decode(b)); },
+    /** เขียนใหม่เมื่อยังไม่มีหรือเก่าเกิน 3 วัน */
+    async keep(dump) { const f = await find(); if (f && Date.now() - Date.parse(f.modifiedTime) < KEEP) return false; const d = dump(); if (!d) return false; const b = await pipe(new TextEncoder().encode(JSON.stringify(d)), CompressionStream);
+      const id = f ? f.id : (await drive.create({ name: SNAP, mimeType: 'application/gzip', parents: [folder()] })).id; await drive.write(id, b, 'application/gzip'); return true; }
   };
 }
 
@@ -63,6 +80,6 @@ function view(cfg, icons) {
     rules: (cfg && cfg.rules || []).map(r => [re(r.re, r.flags), s(r.label), r.cat, r.to || null]).filter(r => r[0] && cats.some(c => c.id === r[2])),
     naming: (cfg && cfg.naming || []).map(r => [re(r.path), re(r.re), s(r.hint)]).filter(r => r[0] && r[1]) };
 }
-const X = { build, kind, createIndex, view, cache };
+const X = { build, kind, createIndex, createSnap, view, cache, SNAP };
 if (typeof module !== 'undefined') module.exports = X; else root.DeskStore = X;
 })(typeof window === 'undefined' ? globalThis : window);

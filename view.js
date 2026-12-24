@@ -76,7 +76,7 @@ const zip = () => script('vendor/office/jszip.min.js');
 const pdfjs = () => once.pdf ||= import(base + 'vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = base + 'vendor/pdfjs/pdf.worker.min.mjs'; return m; }, e => { delete once.pdf; throw new Error('โหลดตัวอ่าน PDF ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); });
 
 function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
-  let job = null;
+  let job = null, find = '';
   const $ = s => dlg.querySelector(s);
   async function read(f, p, j, label = 'กำลังเปิดไฟล์') {
     const r = await drive.media(f.id, { as: p.as, signal: j.stop.signal }), total = p.as ? 0 : +f.size || 0; if (!r.body) return r.arrayBuffer();
@@ -108,9 +108,16 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
     const size1 = () => { box.style.setProperty('--w', fit() + 'px'); }; put(j, box); size1(); pages.forEach(g => io.observe(g.d));
     const no = el('span', 'num'), b = $('.vb'), where = () => { const m = b.getBoundingClientRect().top + b.clientHeight / 3; let k = pages.findIndex(g => g.d.getBoundingClientRect().bottom > m); if (k < 0) k = pages.length - 1; no.textContent = `${k + 1} / ${pages.length}`; };
     const set = z => { z = Math.min(4, Math.max(.5, z)); if (z === zoom) return; const y = (b.scrollTop + b.clientHeight / 2) / b.scrollHeight; zoom = z; size1(); b.scrollTop = y * b.scrollHeight - b.clientHeight / 2; pages.forEach(g => g.near && paint(g)); };
+    // เปิดจากผลค้นหาข้างในไฟล์: หาหน้าที่มีคำนั้น แล้วพาไปหน้าแรกที่พบ
+    const flat = s => s.normalize('NFKC').toLowerCase().replace(/[\s\u0000-\u001f\u200b]+/g, ''), hits = [];
+    // PDF ไทยจำนวนมากเก็บสระบนล่างและวรรณยุกต์เพี้ยน จึงเทียบแบบเหลือแต่ตัวอักษรหลักเมื่อไม่พบแบบตรงตัว
+    const bones = s => flat(s).replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, ''), near = []; let hn = 0, seek = null;
+    const go = k => { hn = k % hits.length; pages[hits[hn] - 1].d.scrollIntoView({ block: 'start' }); say(); }, say = end => { seek.textContent = hits.length ? `พบ ${hits.length} หน้า · ถัดไป` : end ? 'ไม่พบคำนี้ในตัวหนังสือ' : 'กำลังหาคำ'; seek.disabled = !hits.length; };
+    async function hunt() { const w = flat(j.find), wb = bones(j.find), y = b.scrollTop; seek = el('button', 'btn q seek'); seek.onclick = () => go(hn + 1); $('.vf').append(seek); say();
+      try { for (let n = 1; n <= doc.numPages && j === job; n++) { const t = await (await doc.getPage(n)).getTextContent(); if (j !== job) return; const s = t.items.map(i => i.str || '').join(''); if (!flat(s).includes(w)) { if (wb.length > 1 && bones(s).includes(wb)) near.push(n); continue; } hits.push(n); if (hits.length === 1 && Math.abs(b.scrollTop - y) < 40) go(0); else say(); } if (j !== job) return; if (!hits.length && near.length) { hits.push(...near); if (Math.abs(b.scrollTop - y) < 40) return go(0); } say(1); } catch (e) { if (j === job) { console.warn('หาคำในไฟล์ไม่ได้', e); seek.remove(); } } }
     const zb = (t, l, k) => { const x = el('button', 'icb', t); x.setAttribute('aria-label', l); x.onclick = () => set(zoom * k); return x; };
     b.onscroll = where; j.end.push(() => { b.onscroll = null; }); let w = b.clientWidth; const ro = new ResizeObserver(() => { if (b.clientWidth === w) return; w = b.clientWidth; size1(); pages.forEach(g => { g.done = 0; g.near && paint(g); }); }); ro.observe(b); j.end.push(() => ro.disconnect());
-    $('.vf').replaceChildren(zb('−', 'ย่อ', .8), no, zb('+', 'ขยาย', 1.25)); $('.vf').hidden = false; where();
+    $('.vf').replaceChildren(zb('−', 'ย่อ', .8), no, zb('+', 'ขยาย', 1.25)); $('.vf').hidden = false; where(); if (j.find) hunt();
   }
   const HOW = {
     pdf,
@@ -120,7 +127,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
       const b = await read(f, p, j); await zip(); await script('vendor/office/docx-preview.min.js'); if (j !== job) return; const host = el('div', 'vw'), sh = host.attachShadow({ mode: 'open' }), css = el('div'), body = el('div');
       try { await docx.renderAsync(b, body, css, { renderAltChunks: false, ignoreFonts: true, useBase64URL: true, renderComments: false }); } catch (e) { console.error(e); throw new Unviewable('อ่านไฟล์ Word นี้ไม่ได้ ไฟล์อาจเสียหรือใส่รหัสไว้'); }
       body.querySelectorAll('iframe,object,embed,script,form').forEach(x => x.remove()); body.querySelectorAll('a').forEach(a => { const h = a.getAttribute('href') || ''; if (/^https?:\/\//i.test(h)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } else a.removeAttribute('href'); });
-      const fix = el('style', '', ':host{display:block}.docx-wrapper{background:none!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:0 6px 24px #24508a26!important;margin:0 auto 16px!important;overflow:hidden}'); sh.append(css, fix, body); put(j, host);
+      const fix = el('style', '', ':host{display:block}.docx-wrapper{background:none!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:0 6px 24px #24508a26!important;margin:0 auto 16px!important;overflow:hidden}'); sh.append(css, fix, body); put(j, host); if (j.find) { const w = j.find.toLowerCase(), e = [...body.querySelectorAll('p')].find(x => x.textContent.toLowerCase().includes(w)); if (e) { e.style.background = '#ffe9a8'; setTimeout(() => e.scrollIntoView({ block: 'center' }), 60); } }
       // หน้ากระดาษกว้างกว่าจอ: ย่อทั้งหน้าให้พอดี
       const fit = () => { const s = body.querySelector('section.docx'); if (!s) return; body.style.zoom = 1; body.style.zoom = Math.min(1, (host.clientWidth - 8) / s.offsetWidth); }; fit(); const vb = $('.vb'); let w = vb.clientWidth; const ro = new ResizeObserver(() => { if (vb.clientWidth !== w) { w = vb.clientWidth; fit(); } }); ro.observe(vb); j.end.push(() => ro.disconnect());
     },
@@ -145,7 +152,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
   }
   function stop() { if (!job) return; const j = job; job = null; j.stop.abort(); j.end.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } }); }
   async function start(f, sure) {
-    stop(); const j = job = { stop: new AbortController(), end: [] }, p = plan(f), size = +f.size || 0; $('.vf').hidden = true;
+    stop(); const j = job = { stop: new AbortController(), end: [], find }, p = plan(f), size = +f.size || 0; $('.vf').hidden = true;
     if (!p) return msg(j, 'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้', 0, [['เปิดใน Drive', actions.ext]]);
     if (size > MAX && p.how !== 'pdf') return msg(j, 'ไฟล์ใหญ่เกินกว่าจะเปิดในแอป', 0, [['เปิดใน Drive', actions.ext]]);
     if (size > ASK && p.how !== 'pdf' && !sure) return msg(j, `ไฟล์นี้ ${Math.round(size / MB)} MB ต้องโหลดมาทั้งไฟล์ก่อนเปิด`, 0, [['โหลดแล้วเปิด', () => start(f, true)], ['เปิดใน Drive', actions.ext, 1]]);
@@ -158,7 +165,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions }) {
   // ปุ่มย้อนกลับของโทรศัพท์ปิดไฟล์ ไม่ใช่ออกจากแอป
   root.addEventListener('popstate', close);
   const api = {
-    open(f, note) { $('#vt').textContent = f.name; $('[data-v=ext] span').textContent = (f.mimeType || '').startsWith(G) ? 'แก้ไข' : 'Drive'; $('[data-v=ext]').setAttribute('aria-label', (f.mimeType || '').startsWith(G) ? 'เปิดแก้ไขใน Google' : 'เปิดใน Drive'); api.star(note); if (!dlg.open) { dlg.showModal(); history.pushState({ view: 1 }, ''); onOpen(); } start(f); },
+    open(f, note, word) { find = word || ''; $('#vt').textContent = f.name; $('[data-v=ext] span').textContent = (f.mimeType || '').startsWith(G) ? 'แก้ไข' : 'Drive'; $('[data-v=ext]').setAttribute('aria-label', (f.mimeType || '').startsWith(G) ? 'เปิดแก้ไขใน Google' : 'เปิดใน Drive'); api.star(note); if (!dlg.open) { dlg.showModal(); history.pushState({ view: 1 }, ''); onOpen(); } start(f); },
     close() { close(); if (history.state && history.state.view) history.back(); },
     star({ on, off }) { const b = $('[data-v=star]'); b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', on ? 'เอาดาวออก' : 'ติดดาว'); b.disabled = !!off; }
   };

@@ -47,6 +47,8 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
         out.push(...r.changes); t = r.nextPageToken; next = r.newStartPageToken || next; } while (t);
       return { changes: out, token: next };
     },
+    /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200 */
+    inside: async (q, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and fullText contains '${q.replace(/[\\']/g, '\\$&')}'`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
     patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
     create: body => json('POST', '/files', { body, query: { fields: FIELDS } }),
     copy: (id, body) => json('POST', '/files/' + encodeURIComponent(id) + '/copy', { body, query: { fields: FIELDS } }),
@@ -54,7 +56,7 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     /** เนื้อไฟล์สำหรับเปิดดู  as = ให้ Google แปลงก่อน (ไม่เกิน 10 MB)  range = เฉพาะช่วงไบต์ */
     media: (id, { as, range, signal } = {}) => call('GET', '/files/' + encodeURIComponent(id) + (as ? '/export' : ''), { query: as ? { mimeType: as } : { alt: 'media' }, headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal }),
     text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
-    write: (id, text) => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: text, headers: { 'Content-Type': 'application/json' }, query: { uploadType: 'media', fields: 'id' } }),
+    write: (id, body, type = 'application/json') => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: body, headers: { 'Content-Type': type }, query: { uploadType: 'media', fields: 'id' } }),
     permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName)' } })).permissions,
     addPermission: (id, emailAddress, role) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'user', role, emailAddress }, query: { sendNotificationEmail: true, fields: 'id' } }),
     dropPermission: (id, pid) => call('DELETE', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`),
@@ -76,7 +78,7 @@ function createOps({ drive, config, rootId }) {
       throw new DriveError('ยังไม่มีรายการล็อก จึงยังแก้ไขไฟล์ใน Drive ไม่ได้');
     return c;
   }
-  const protectedIds = c => new Set([rootId, c.sys.home, c.sys.archive, c.sys.system, c.configId, ...c.locks.trees, ...c.locks.items, ...Object.keys(c.main || {})].filter(Boolean));
+  const protectedIds = c => new Set([rootId, c.sys.home, c.sys.archive, c.sys.system, c.configId, ...c.locks.trees, ...c.locks.items].filter(Boolean));
 
   /** หนึ่งตัวต่อหนึ่งคำสั่ง จำเฉพาะสิ่งที่อ่านจาก Drive ในคำสั่งนั้น */
   function guard() {
@@ -101,12 +103,12 @@ function createOps({ drive, config, rootId }) {
     return {
       c, read, up, locked: (f, ups) => locked(f.id, ups) || c.locks.items.includes(f.id),
       async reason(f, moving) {
-        if (prot.has(f.id)) return 'เป็นโฟลเดอร์หลักหรือรายการที่ล็อกไว้';
+        if (prot.has(f.id)) return 'เป็นรายการที่ล็อกไว้';
         if (f.ownedByMe !== true) return 'เจ้าของเป็นคนอื่น';
         const ups = await up(f);
         if (locked(f.id, ups)) return 'อยู่ในโฟลเดอร์ที่ล็อกไว้';
         if (ups.has(c.sys.system)) return 'เป็นไฟล์ของแอป';
-        if (moving && f.mimeType === FOLDER && await holds(f.id)) return 'มีโฟลเดอร์หลักหรือรายการล็อกอยู่ข้างใน';
+        if (moving && f.mimeType === FOLDER && await holds(f.id)) return 'มีรายการล็อกอยู่ข้างใน';
         return '';
       },
       async target(id) {
@@ -194,7 +196,7 @@ function createOps({ drive, config, rootId }) {
 /** ค่าของแอป: ไฟล์ JSON เดียวใน Drive  update() ส่งเป็นคิว และรวมกับฉบับล่าสุดเสมอ เผื่ออีกเครื่องแก้ไปก่อน */
 function createConfig({ drive, onError }) {
   let data = null, id = null, queue = [], busy = null;
-  const parse = t => { const d = JSON.parse(t); if (!d || d.app !== 'bellibus-drivedesk' || d.v !== 1) throw new DriveError('ไฟล์ค่าของแอปอ่านไม่ได้'); d.pins ||= []; d.fileCat ||= {}; d.main ||= {}; d.cats ||= []; d.log ||= []; d.rules ||= []; d.naming ||= []; d.deleteMode = d.deleteMode === 'trash' ? 'trash' : 'archive'; return Object.assign(d, { configId: id }); };
+  const parse = t => { const d = JSON.parse(t); if (!d || d.app !== 'bellibus-drivedesk' || d.v !== 1) throw new DriveError('ไฟล์ค่าของแอปอ่านไม่ได้'); d.pins ||= []; d.fileCat ||= {}; d.auto ||= {}; d.main ||= {}; d.cats ||= []; d.log ||= []; d.rules ||= []; d.naming ||= []; d.deleteMode = d.deleteMode === 'trash' ? 'trash' : 'archive'; return Object.assign(d, { configId: id }); };
   async function flush() {
     while (queue.length) {
       const now = queue; queue = [];

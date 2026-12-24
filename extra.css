@@ -24,3 +24,8 @@
 .vt td,.vt th{border-right:1px solid #dbe6f3;border-bottom:1px solid #dbe6f3;padding:6px 10px;text-align:left;vertical-align:top;max-width:380px;overflow-wrap:break-word;white-space:pre-wrap}.vt td{min-width:64px}.vt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vt th{background:#eef5fd;color:#526c8e;font-weight:500;text-align:center;position:sticky;left:0}.vt thead th{top:0;z-index:1}.vt thead th:first-child{z-index:2}.vt .btn{margin:12px}
 @media(max-width:899px){.vh .btn span{display:none}.vh .btn{padding:0;width:44px;border-radius:50%}}
+/* ลบ และค้นข้างในไฟล์ */
+.btn.red{background:linear-gradient(180deg,#e2607f,#c13d5e);box-shadow:0 10px 22px -8px #c13d5e99,inset 0 1px 0 #ffffff59}
+.acts2 [data-do=del],.acts2 [data-do=del] .i,.acts [data-do=del]{color:var(--bad)}#inside{margin-top:18px}
+.seek{min-height:44px;padding:6px 16px;white-space:nowrap}
+.vf .num{white-space:nowrap}

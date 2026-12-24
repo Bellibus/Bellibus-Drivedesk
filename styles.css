@@ -13,7 +13,8 @@
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--head);color:var(--ink);font:400 15px/1.6 var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px} /* ต่ำกว่า 16px iPhone จะซูมทั้งหน้าเมื่อแตะช่องพิมพ์ แล้วขอบจอจะขาด */
 button{border:0;background:none;padding:0;cursor:pointer;text-align:start;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button:disabled{cursor:not-allowed;opacity:.45}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -155,7 +156,7 @@ mark{background:#bdf3ff;color:#1f3a5c;border-radius:6px}
 /* แถบเลือกหลายไฟล์ + แจ้งผล */
 #selbar,#toast{position:absolute;z-index:8;left:14px;right:14px;bottom:calc(98px + env(safe-area-inset-bottom));background:var(--solid);color:var(--ink);border-radius:30px;box-shadow:var(--float),inset 0 0 0 1.5px var(--edge)}
 #selbar{padding:10px 14px;display:grid;gap:4px}
-#selbar .acts{display:grid;grid-template-columns:repeat(4,1fr)}
+#selbar .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
 #selbar .acts button{display:grid;justify-items:center;gap:3px;font-size:13px;min-height:54px;align-content:center;border-radius:20px}#selbar .acts .i{color:var(--acc)}
 #selbar button:hover{background:var(--tint)}
 #toast{padding:10px 8px 10px 20px;display:flex;align-items:center;gap:8px;z-index:9;min-height:60px}
@@ -166,7 +167,7 @@ dialog{border:0;color:var(--ink);background:var(--solid);padding:0;width:100%;ma
 dialog::backdrop{background:color-mix(in srgb,var(--fill) 38%,#0f1f3a40);transition:opacity .24s}dialog.bye::backdrop{opacity:0}
 dialog[open]{display:flex;flex-direction:column}
 .grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto -6px;flex:none}.dh,.grab{touch-action:none}
-.dh{display:flex;align-items:center;gap:10px;padding:16px 14px 8px 24px}.dh h2{flex:1;overflow-wrap:anywhere;font-size:20px}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 14px 8px 24px}.dh h2:focus{outline:0}.dh h2{flex:1;overflow-wrap:anywhere;font-size:20px}
 .db{padding:6px 24px 24px;overflow-y:auto;display:grid;gap:14px}
 .df{display:flex;gap:10px;justify-content:flex-end;padding:12px 24px calc(18px + env(safe-area-inset-bottom))}
 .df .btn{flex:1}
