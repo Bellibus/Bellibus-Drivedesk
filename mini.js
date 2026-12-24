@@ -2,13 +2,14 @@
    เปิดเฉพาะตอนที่กดเอง ปิดแล้วห้องกลับมาอยู่ในหน้าเว็บ แท็บนี้ต้องเปิดค้างไว้ ห้องลอยจึงจะอยู่
    แท็บที่ถูกพับจะหยุดวาด จึงใช้จังหวะวาดของหน้าต่างเล็กแทน และจำกัดจำนวนภาพต่อวินาทีให้เบาเครื่อง */
 const Mini = (() => {
-  const KEY = 'bellibus-mini', SLOW = { sleep: 10, nap: 10, idle: 15, sit: 15, desk: 15, petcat: 15, think: 15, look: 15, shy: 15 }, view = () => ({ room: small ? { floor: .86, height: .56 } : { floor: .77, height: .5 }, decor: true });
+  const KEY = 'bellibus-mini', SLOW = { sleep: 10, nap: 10, idle: 15, sit: 15, desk: 15, petcat: 15, think: 15, look: 15, shy: 15, read: 15, tea: 15 }, view = () => ({ room: small ? { floor: .86, height: .56 } : { floor: .77, height: .5 }, decor: true });
   const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ICON = { down: svg('<path d="m6 9 6 6 6-6"/>'), float: svg('<path d="M20 11V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/>'), back: svg('<path d="M20 11V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1M16 13H9M12 10l-3 3 3 3"/>') };
   let o = null, win = null, stage = null, pet = null, raf = 0, last = 0, seen = 0, dpr = 0, tab = '', msg = '', frames = 0, full = null, small = false, busy = false;
   try { small = localStorage.getItem(KEY) === 'small'; } catch (_) { /* จำไม่ได้ เริ่มแบบเปิดเมนู */ }
   const can = 'documentPictureInPicture' in window, $ = s => win.document.querySelector(s);
   /* ขยับเมาส์หรือท่าที่เคลื่อนไหวมาก = 30 ภาพต่อวินาที ท่านิ่ง 15 หลับ 10 */
-  const rate = t => t - seen < 4000 || pet.held || pet.falling ? 30 : SLOW[pet.state] || 24;
+  const playing = () => { const b = pet.cat && pet.cat.busy; return !!b && (b.k === 'yarn' || b.k === 'fly'); }; // แมววิ่งไล่ของอยู่ แม้จิบินั่งนิ่ง
+  const rate = t => t - seen < 4000 || pet.held || pet.falling ? 30 : playing() ? 24 : Math.max(SLOW[pet.state] || 24, pet.sky && pet.sky.fxk ? 15 : 0); // ฝน หิมะ ดอกไม้ไฟนอกหน้าต่างไม่ต่ำกว่า 15
   function tick(t) {
     const gap = t - last; if (gap < 1000 / rate(t) - 4) return; last = t;
     const dt = Math.min(gap / 1000, .1), n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) pet.step(dt / n); if (pet.warmed === false) pet.warmStep(); pet.draw(); frames++;

@@ -11,8 +11,10 @@ const int = (x, hi = 1e9) => { const n = Math.floor(+x); return n > 0 ? Math.min
 function norm(f) {
   f = f && typeof f === 'object' ? f : {}; const arr = x => Array.isArray(x) ? x : [];
   const done = arr(f.done).filter(d => Array.isArray(d) && int(d[0], 1e14)).map(d => [int(d[0], 1e14), int(d[1], 180)]).slice(-400);
-  return { n: Math.max(int(f.n), done.length), min: int(f.min), done, todos: arr(f.todos).filter(t => t && ID.test(t.id) && typeof t.t === 'string' && t.t.trim()).slice(0, MAXTODO).map(t => ({ id: t.id, t: t.t.slice(0, MAXTX), ok: int(t.ok, 1e14), k: int(t.k) })) };
+  return { n: Math.max(int(f.n), done.length), min: int(f.min), done, hide: GIFTS.map(g => g.id).filter(i => arr(f.hide).includes(i)), todos: arr(f.todos).filter(t => t && ID.test(t.id) && typeof t.t === 'string' && t.t.trim()).slice(0, MAXTODO).map(t => ({ id: t.id, t: t.t.slice(0, MAXTX), ok: int(t.ok, 1e14), k: int(t.k) })) };
 }
+/** ของที่วางอยู่ในห้อง = ได้แล้วและไม่ได้กดเก็บไว้ */
+const placed = f => { f = norm(f); return unlocked(f).filter(i => !f.hide.includes(i)); };
 const unlocked = f => { const n = norm(f).n; return GIFTS.filter(g => n >= g.at).map(g => g.id); };
 /** นับรอบที่ทำครบ รอบเดิมส่งซ้ำได้ ไม่นับสองครั้ง   list = [[รหัสรอบ, นาที, รหัสงาน]] */
 function credit(c, list) {
@@ -30,7 +32,7 @@ function local(o) {
 /** x: ของที่ app.js ให้มา  esc icon toast · cfg can() signed() fresh() need() fail() · room() pet() calm() music() shown() */
 function createFocus(x) {
   const $ = s => document.querySelector(s), read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
-  let L = local(read()), timer = 0, sure = 0, draft = '', lock = null, noLock = false, ac = null, sending = null, title = '';
+  let L = local(read()), timer = 0, sure = 0, draft = '', lock = null, noLock = false, ac = null, sending = null, title = '', mine = '';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (_) { /* จำในเครื่องไม่ได้ เวลายังเดินต่อในแท็บนี้ */ } };
   const data = () => { const c = { focus: x.cfg.data && x.cfg.data.focus }; return credit(c, L.pend); };
   const left = () => { const r = L.run; return !r || r.p === 'won' ? 0 : r.left || r.end - Date.now(); }, going = () => !!L.run && L.run.p !== 'won' && !L.run.left, working = () => going() && L.run.p === 'work';
@@ -58,8 +60,14 @@ function createFocus(x) {
   function pose() {
     const P = x.pet(), k = working() ? 'work' : going() ? 'rest' : ''; if (!P) return;
     if (k !== posed) { posed = k; P.fps = k ? 24 : 0; P.auto = k !== 'work' && !x.calm(); if (k === 'rest' && P.decor) P.play('petcat'); }
-    if (k === 'work') { P.auto = false; if (P.decor && !P.seat && !P.held && !P.falling && !BUSY.test(P.state)) P.play('desk'); }
+    if (k === 'work') { P.auto = false; if (P.decor && !P.held && !P.falling && !BUSY.test(P.state)) P.seat && P.seat !== 'desk' ? P.go('hop') : P.play('desk'); }
     P.canvas.dataset.pose = P.state;
+  }
+  /* ของรางวัลในห้องตรงกับที่ได้เสมอ แม้หน้าจัดห้องจะโหลดห้องชุดเก่ามาทับ */
+  let placing = false;
+  function gifts() {
+    const P = x.pet(); if (!P || !P.setRoom || placing || !x.cfg.data && !L.pend.length) return; const want = placed(data()), now = P.roomSet && P.roomSet.gifts || [];
+    if ([...want].sort().join() === [...now].sort().join()) return; placing = true; Promise.resolve(P.setRoom({ gifts: want })).then(() => { P.canvas.dataset.gifts = (P.roomSet.gifts || []).join(); }).catch(e => console.warn('วางของรางวัลไม่ได้', e)).finally(() => { placing = false; });
   }
   const act = n => { const P = x.pet(); if (P && P.decor) P.go(n); };
 
@@ -81,7 +89,7 @@ function createFocus(x) {
     const r = L.run, on = !!r && r.p !== 'won', t = clock(on ? left() : r ? 0 : L.len * 6e4), b = $('#ftime'), c = $('#fclock b'); if (x.tell) x.tell(on ? `${r.p === 'rest' ? 'พัก' : 'โฟกัส'} ${t}` : '');
     if (b) { b.hidden = !on || x.shown(); if (!b.hidden) { b.lastElementChild.textContent = t; b.classList.toggle('rest', r.p === 'rest'); b.setAttribute('aria-label', `${r.p === 'rest' ? 'กำลังพัก' : 'กำลังโฟกัส'} เปิดหน้าโฟกัส`); } }
     if (c && c.textContent !== t) c.textContent = t; const bar = $('#fbar'); if (bar) bar.style.transform = `scaleX(${on ? Math.min(1, Math.max(0, 1 - left() / (r.min * 6e4))) : 0})`;
-    if (going()) { title ||= document.title; document.title = `${t} ${r.p === 'rest' ? 'พัก' : 'โฟกัส'}`; } else if (title) { document.title = title; title = ''; }
+    if (going()) { if (document.title !== mine) title = document.title; document.title = mine = `${t} ${r.p === 'rest' ? 'พัก' : 'โฟกัส'}`; } else if (mine) { if (document.title === mine) document.title = title; mine = ''; }
   }
 
   /* ---------- หน้าจอ ---------- */
@@ -90,7 +98,7 @@ function createFocus(x) {
     fclock() { const r = L.run, t = data().todos.find(t => t.id === L.cur && !t.ok), s = !r ? 'พร้อมเมื่อไรก็เริ่มเลย' : r.p === 'won' ? 'เก่งมาก ครบรอบแล้ว' : r.left ? 'หยุดไว้ก่อน' : r.p === 'rest' ? 'พักสายตาสักหน่อย' : t ? esc(t.t) : 'กำลังโฟกัส'; return `<b class="num" role="timer"></b><span class="ell">${s}</span>`; },
     fctl() {
       const r = L.run, b = (a, i, t, q = '') => `<button class="btn ${q}" data-act="${a}">${i ? ic(i) : ''}${t}</button>`;
-      if (r && r.p === 'won') { const g = gift(r.gift); return `<h2>ครบ ${r.min} นาทีแล้ว</h2>${g ? `<div class="fnew">${ic('gift')}<span>ได้ของแต่งห้องใหม่: <b>${g.name}</b></span></div>` : ''}<div class="fbtns">${b('frest', 'cup', `พัก ${r.rest} นาที`)}${b('fstart', '', 'ทำต่ออีกรอบ', 'q')}</div>`; }
+      if (r && r.p === 'won') { const g = gift(r.gift); return `<h2>ครบ ${r.min} นาทีแล้ว</h2>${g ? `<div class="fnew">${ic('gift')}<span>ได้<b>${g.name}</b> วางไว้ในห้องให้แล้ว</span></div>` : ''}<div class="fbtns">${b('frest', 'cup', `พัก ${r.rest} นาที`)}${b('fstart', '', 'ทำต่ออีกรอบ', 'q')}</div>`; }
       if (r) return `<div class="ftrack"><i id="fbar"></i></div><div class="fbtns">${r.left ? b('fgo', 'play', 'ทำต่อ') : b('fpause', 'pause', 'หยุดชั่วคราว')}${b('fstop', '', r.p === 'rest' ? 'เลิกพัก' : sure ? 'เลิกเลย รอบนี้ไม่นับ' : 'เลิกรอบนี้', 'q')}</div>${wake()}`;
       return `<div class="chips" role="group" aria-label="ความยาวรอบ">${LENS.map(l => `<button class="chip" data-act="flen" data-n="${l[0]}" aria-pressed="${L.len === l[0]}">${l[0]} นาที</button>`).join('')}</div><div class="fbtns">${b('fstart', 'play', 'เริ่มโฟกัส')}</div>${wake()}`;
     },
@@ -102,13 +110,13 @@ function createFocus(x) {
     },
     fgift() {
       const f = data(), got = unlocked(f), next = GIFTS.find(g => !got.includes(g.id)), d0 = new Date().setHours(0, 0, 0, 0), td = f.done.filter(d => d[0] >= d0);
-      return `<h2>ของแต่งห้องจากการโฟกัส</h2><p class="mute">วันนี้ ${td.length} รอบ ${td.reduce((s, d) => s + d[1], 0)} นาที · รวมทั้งหมด ${f.n} รอบ</p><p>${next ? `อีก ${next.at - f.n} รอบได้<b>${next.name}</b>` : 'ได้ครบทุกชิ้นแล้ว'}</p>
-      <div class="pieces fgifts">${GIFTS.map(g => { const h = got.includes(g.id); return `<div class="${h ? 'got' : ''}"><span class="fpic">${ic(h ? 'gift' : 'lock')}<img src="thumbs/gift-${g.id}.webp" alt="" loading="lazy"></span><span>${g.name}</span><small>${h ? 'ได้แล้ว' : `ครบ ${g.at} รอบ`}</small></div>`; }).join('')}</div>`;
+      return `<h2>ของแต่งห้องจากการโฟกัส</h2><p class="mute">วันนี้ ${td.length} รอบ ${td.reduce((s, d) => s + d[1], 0)} นาที · รวมทั้งหมด ${f.n} รอบ</p><p>${next ? `อีก ${next.at - f.n} รอบได้<b>${next.name}</b>` : 'ได้ครบทุกชิ้นแล้ว'}${got.length ? ' แตะชิ้นที่ได้แล้วเพื่อวางหรือเก็บ' : ''}</p>
+      <div class="pieces fgifts">${GIFTS.map(g => { const h = got.includes(g.id); const on = h && !f.hide.includes(g.id), tag = h ? 'button' : 'div'; return `<${tag} class="${h ? 'got' : ''}"${h ? ` data-act="fshow" data-n="${g.id}" aria-pressed="${on}"` : ''}><span class="fpic">${ic(h ? 'gift' : 'lock')}<img src="thumbs/gift-${g.id}.webp" alt="" loading="lazy"></span><span>${g.name}</span><small>${on ? 'อยู่ในห้อง' : h ? 'เก็บไว้' : `ครบ ${g.at} รอบ`}</small></${tag}>`; }).join('')}</div>`;
     }
   };
   const wake = () => navigator.wakeLock ? `<button class="tog" role="switch" aria-checked="${L.awake}" data-act="fawake">เปิดจอค้างไว้ระหว่างโฟกัส<i></i></button>` : '';
   const PARTS = ['fclock', 'fctl', 'ftodo', 'fgift'];
-  function draw() { if (!x.shown() || !$('#fctl')) return paint(); const f = document.activeElement, typing = f && f.id === 'fnew', key = f && f.dataset && f.dataset.act && `[data-act="${f.dataset.act}"]${f.dataset.n ? `[data-n="${f.dataset.n}"]` : ''}`; PARTS.forEach(k => { const e = $('#' + k), h = H[k](); if (e.was !== h) { e.innerHTML = h; e.was = h; } }); paint(); if (typing) $('#fnew').focus(); else if (key && !f.isConnected) { const b = $('.fpage ' + key) || $('#fctl .btn'); if (b) b.focus({ preventScroll: true }); } }
+  function draw() { gifts(); if (!x.shown() || !$('#fctl')) return paint(); const f = document.activeElement, typing = f && f.id === 'fnew', key = f && f.dataset && f.dataset.act && `[data-act="${f.dataset.act}"]${f.dataset.n ? `[data-n="${f.dataset.n}"]` : ''}`; PARTS.forEach(k => { const e = $('#' + k), h = H[k](); if (e.was !== h) { e.innerHTML = h; e.was = h; } }); paint(); if (typing) $('#fnew').focus(); else if (key && !f.isConnected) { const b = $('.fpage ' + key) || $('#fctl .btn'); if (b) b.focus({ preventScroll: true }); } }
   function page() {
     const f = document.activeElement; if (f && f.id === 'fnew') setTimeout(() => { const i = $('#fnew'); if (i) { i.focus(); i.setSelectionRange(draft.length, draft.length); } });
     setTimeout(() => { paint(); screen(); }); return `<div class="fpage"><div class="fstage">${x.room()}<div id="fclock">${H.fclock()}</div></div><section class="card" id="fctl">${H.fctl()}</section><section class="card" id="ftodo">${H.ftodo()}</section><section class="card" id="fgift">${H.fgift()}</section></div>`;
@@ -120,7 +128,7 @@ function createFocus(x) {
     fawake: () => { L.awake = !L.awake; save(); draw(); screen(true); },
     fcur: b => { L.cur = L.cur === b.dataset.n ? '' : b.dataset.n; save(); draw(); },
     ftick: b => { const id = b.dataset.n, t = data().todos.find(t => t.id === id), at = t && !t.ok ? Date.now() : 0; change(f => { const t = f.todos.find(t => t.id === id); if (t) t.ok = at; }); },
-    fdel: b => { const id = b.dataset.n; change(f => { f.todos = f.todos.filter(t => t.id !== id); }); }, fclean: () => change(f => { f.todos = f.todos.filter(t => !t.ok); })
+    fdel: b => { const id = b.dataset.n; change(f => { f.todos = f.todos.filter(t => t.id !== id); }); }, fshow: b => { const id = b.dataset.n, off = !data().hide.includes(id); change(f => { f.hide = f.hide.filter(i => i !== id); if (off) f.hide.push(id); }); }, fclean: () => change(f => { f.todos = f.todos.filter(t => !t.ok); })
   };
   document.addEventListener('input', e => { if (e.target.id === 'fnew') draft = e.target.value; });
   document.addEventListener('toggle', e => { if (e.target.closest && e.target.closest('#ftodo')) H.more = e.target.open; }, true);
@@ -131,12 +139,12 @@ function createFocus(x) {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); screen(true); } });
   addEventListener('storage', e => { if (e.key === KEY) { L = local(read()); tick(); draw(); } }); // อีกแท็บกดเริ่มหรือหยุด
-  setInterval(flush, 15000);
+  setInterval(() => { flush(); gifts(); }, 15000);
   const top = $('#mus'); if (top) top.insertAdjacentHTML('beforebegin', `<button id="ftime" data-act="go" data-v="focus" hidden>${ic('clock')}<span class="num"></span></button>`);
   return { page, acts, get dirty() { return L.pend.length > 0 && x.can(); }, button: () => `<button class="wear fopen" data-act="go" data-v="focus" aria-label="โหมดโฟกัส">${ic('clock')}</button>`,
     /** เรียกหลังโหลดไฟล์ค่าเสร็จ */
-    open() { tick(); draw(); flush(); }, moved: paint, clear() { L = local(null); draft = ''; tick(); try { localStorage.removeItem(KEY); } catch (_) { /* ไม่มีอะไรให้ลบ */ } } };
+    open() { tick(); draw(); flush(); }, moved() { paint(); gifts(); }, clear() { L = local(null); draft = ''; tick(); try { localStorage.removeItem(KEY); } catch (_) { /* ไม่มีอะไรให้ลบ */ } } };
 }
-const X = { GIFTS, LENS, unlocked, norm, credit, clock, local, createFocus };
+const X = { GIFTS, LENS, unlocked, placed, norm, credit, clock, local, createFocus };
 if (typeof module !== 'undefined') module.exports = X; else root.DeskFocus = X;
 })(typeof window === 'undefined' ? globalThis : window);

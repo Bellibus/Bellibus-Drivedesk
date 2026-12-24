@@ -175,11 +175,11 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242028'), import('./chibi-model.js?v=2612242028')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242110'), import('./chibi-model.js?v=2612242110')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
-    pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
+    pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); focus.moved(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
   } catch (e) { console.error(e); petErr = 'โหลดจิบิไม่สำเร็จ ลองรีเฟรชหน้านี้'; const m = $('#petmsg'); if (m) m.textContent = petErr; }
 }
 
