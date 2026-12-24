@@ -16,7 +16,7 @@ const Mini = (() => {
   }
   function loop(t) { raf = win.requestAnimationFrame(loop); tick(t); }
   function stop() { if (win) win.cancelAnimationFrame(raf); raf = 0; }
-  const tone = () => { const n = o.night(); win.document.documentElement.classList.toggle('night', n); if (pet) pet.dark = n ? 1 : 0; };
+  const tone = () => { const n = o.night(); win.document.documentElement.classList.toggle('night', n); if (pet) pet.dark = o.dark ? o.dark() : n ? 1 : 0; };
   /* ภาพเล็กใช้ขนชั้นน้อยกว่าก็ดูเหมือนเดิม จำของเดิมไว้คืนให้ตอนกลับหน้าเว็บ (คลาสจิบิลดได้อย่างเดียว) */
   function lighten() { full = { k: pet.thinK, cut: pet.cat && pet.cat.U.uCut.value, g: new Map() }; pet.scene.traverse(e => { if (e.geometry) full.g.set(e.geometry, e.geometry.drawRange.count); }); pet.thin(3); }
   function restore() { full.g.forEach((n, g) => g.setDrawRange(0, n)); if (pet.cat) pet.cat.U.uCut.value = full.cut; pet.thinK = full.k; full = null; }

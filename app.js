@@ -75,10 +75,10 @@ let ops = null; // สร้างใน boot() หลังรู้ชั้�
 const real = id => id || idx.rootId;
 const need = () => { $('#renew').hidden = false; };
 function fail(e, pre = '') { console.error(e); if (e.status === 401) { Auth.drop(); need(); } toast(pre + (e instanceof DriveError ? e.message : 'เกิดข้อผิดพลาด ' + e.message)); }
-function rebuild() { DB = DeskStore.build(idx.raw, cfg.data, idx.rootId); const v = DeskStore.view(cfg.data, I); CATS = v.cats; RULES = v.rules; NAMES = v.naming; ME = v.me; if (cfg.data && cfg.data.look && !lookT) { Look.apply(cfg.data.look); navIcons(); } S.sel = S.sel.filter(by); if (S.dir && !by(S.dir)) S.dir = 0; }
+function rebuild() { DB = DeskStore.build(idx.raw, cfg.data, idx.rootId); const v = DeskStore.view(cfg.data, I); CATS = v.cats; RULES = v.rules; NAMES = v.naming; ME = v.me; if (cfg.data) decor.sync(); if (cfg.data && cfg.data.look && !lookT) { Look.apply(cfg.data.look); navIcons(); } S.sel = S.sel.filter(by); if (S.dir && !by(S.dir)) S.dir = 0; }
 /* หน้าตา: เห็นผลทันที แล้วค่อยบันทึกลง Drive ครั้งเดียวหลังหยุดเลือก */
 let lookT = 0; const look = o => { const n = Look.apply({ ...Look.now, ...o }); if (cfg.data && !READONLY) { clearTimeout(lookT); lookT = setTimeout(keepLook, 900); } return n; };
-const keepLook = () => { if (!lookT) return; clearTimeout(lookT); lookT = 0; const v = Look.now; loading(cfg.update(c => { c.look = v; })); };
+const keepLook = () => { decor.save(); if (!lookT) return; clearTimeout(lookT); lookT = 0; const v = Look.now; loading(cfg.update(c => { c.look = v; })); };
 const navIcons = () => $$('#nav button').forEach(b => { const n = NAV.find(x => x[0] === b.dataset.v); b.querySelector('.dot').innerHTML = ic(Look.now.nav[n[0]] || n[1]); });
 const note = tx => cfg.data ? cfg.update(c => { c.log.unshift({ at: Date.now(), tx }); c.log.length = Math.min(c.log.length, 400); }) : Promise.resolve(false);
 
@@ -157,10 +157,11 @@ const empty = (i, h, t, b = '') => `<div class="empty">${star}<h2>${h}</h2><p cl
 const catTile = c => { const f = kids(0).filter(n => n.cat === c.id); return `<button class="cat" data-act="cat" data-cat="${c.id}" style="--c:${c.c}"><span class="ico">${ic(c.ic)}</span><span><b>${c.n}</b><span>${f.length} รายการ</span></span></button>`; };
 const tools = `<div class="bar"><button class="btn sun onlypc" data-act="new">${ic('plus')}เพิ่ม</button><button class="btn q" data-act="picking">${ic('ticks')}เลือก</button>`;
 
+const decor = DeskRoom.createRoom({ $, $$, esc, icon: ic, fail, calm: () => calm.matches, painted: () => painted(), can: () => !READONLY && !!cfg.data, night: () => isNight(), data: () => cfg.data, write: fn => loading(cfg.update(fn)) });
 /* จิบิ: ผืนวาดเดียวตลอดชีวิตแอป ย้ายไปอยู่ในห้องหรือในกล่องแต่งตัว และหยุดวาดเมื่อไม่อยู่ในจอ */
 let pet = null, petErr = '', petEye = null, wear = {}; try { wear = JSON.parse(localStorage.getItem('bellibus-chibi-outfit')) || {}; } catch (_) { /* อ่านค่าที่จำไว้ไม่ได้ ใช้ชุดเริ่มต้น */ }
-const PLAY = [['desk','นั่งคอม'],['petcat','ลูบแมว'],['playcat','เล่นกับแมว'],['chase','วิ่งไล่แมว'],['nap','นอนกับแมว']];
-const ACTS = [['wave','โบกมือ'],['dance','เต้น'],['game','เล่นเกม'],['sleep','นอนหลับ'],['sit','นั่งเล่น'],['stretch','บิดขี้เกียจ']];
+const PLAY = [['desk','นั่งคอม'],['petcat','ลูบแมว'],['playcat','เล่นกับแมว'],['chase','วิ่งไล่แมว'],['nap','นอนกับแมว'],['feed','ให้ขนมแมว'],['water','รดน้ำต้นไม้'],['tea','จิบชา'],['read','อ่านหนังสือ'],['guitar','เล่นกีตาร์'],['paint','วาดรูป']];
+const ACTS = [['wave','โบกมือ'],['dance','เต้น'],['game','เล่นเกม'],['sleep','นอนหลับ'],['sit','นั่งเล่น'],['stretch','บิดขี้เกียจ'],['wai','ไหว้'],['peace','ชูสองนิ้ว'],['clap','ปรบมือ'],['spin','หมุนตัว']];
 /* ของแต่งตัวมาจาก chibi.js (CATALOG, COLORS, DEFAULT_OUTFIT) เพิ่มชิ้นใหม่ที่นั่นแล้วหน้าจอตามเอง */
 const COL = { coat: ['#f4f6fb','#8fd9d5','#8fbdf0','#ffc2d1','#cdbbf5','#ffe08a','#a9d8a0','#e8705f','#3d4560'], pants: ['#58555c','#2f3a55','#c8b79c','#e9ecf3','#6e8fb8'], boots: ['#f1f3f9','#6fd0cb','#ffd35c','#ff9fae','#8a6248','#3a3f52'], hair: ['#fbfcff','#f6dfae','#c98d5a','#5b4438','#34343f','#f5b3c8','#a9c6f5'] };
 let CLO = [{ key: 'top', name: 'เสื้อ', color: 'coat', items: [] }, { key: 'bottom', name: 'กางเกง', color: 'pants', items: [] }, { key: 'shoes', name: 'รองเท้า', color: 'boots', items: [] }], WEAR0 = { coat: '#f4f6fb', pants: '#58555c', boots: '#f1f3f9', hair: '#fbfcff', hood: false, headphones: false }, slot = 'top';
@@ -170,15 +171,15 @@ function placePet() {
   if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || Mini.stage || $('#chibi-stage'); if (petEye) petEye.disconnect();
   if (el && el === Mini.stage) return Mini.run(pet); Mini.rest();
   if (!el) return pet.pause(); 
-  const done = pet.mount(el, d ? { room: { floor: .9, height: .78 } } : { room: { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.dark = isNight() ? 1 : 0; pet.resume();
+  const deco = !!d && d.dataset.m === 'room', done = pet.mount(el, deco ? { room: { floor: .8, height: .48 }, decor: true } : d ? { room: { floor: .9, height: .78 } } : { room: { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.arrange(deco); pet.dark = decor.dark(isNight()); pet.resume();
   petEye = new IntersectionObserver(e => e[e.length - 1].isIntersecting ? pet.resume() : pet.pause()); petEye.observe(el); return done;
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242110'), import('./chibi-model.js?v=2612242110')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612242153'), import('./chibi-model.js?v=2612242153')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
-    c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
+    decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
     pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); focus.moved(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
   } catch (e) { console.error(e); petErr = 'โหลดจิบิไม่สำเร็จ ลองรีเฟรชหน้านี้'; const m = $('#petmsg'); if (m) m.textContent = petErr; }
 }
@@ -186,8 +187,8 @@ async function wakePet() {
 /* ห้องพักผ่อน: ที่อยู่ของจิบิใน #chibi-stage ท้องฟ้าเปลี่ยนตามเวลาในเครื่อง + เพลงคลอ */
 const isNight = () => { const h = new Date().getHours(); return document.documentElement.dataset.tone === 'night' || h < 6 || h >= 18; };
 const saying = () => Look.now.say && Music.on ? 'ฟังเพลงด้วยกันนะ ♡' : Look.now.say;
-const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิ"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}<div class="player">${player()}</div></section>`;
-Mini.init({ music: Music, icon: ic, night: isNight, poses: [...PLAY, ...ACTS], fail: e => { console.warn(e); toast('เปิดห้องลอยไม่ได้ ลองกดอีกครั้ง'); }, change: () => { const r = $('#main .room'); if (r) r.outerHTML = room(); placePet(); } });
+const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิและจัดห้อง"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}<div class="player">${player()}</div></section>`;
+Mini.init({ music: Music, icon: ic, night: isNight, dark: () => decor.dark(isNight()), poses: [...PLAY, ...ACTS], fail: e => { console.warn(e); toast('เปิดห้องลอยไม่ได้ ลองกดอีกครั้ง'); }, change: () => { const r = $('#main .room'); if (r) r.outerHTML = room(); placePet(); } });
 const EQ = '<span class="eq on"><i></i><i></i><i></i></span>';
 /* รอให้จอวาดสถานะล่าสุดก่อนเริ่มงานหนัก */
 const painted = () => new Promise(ok => { const t = setTimeout(ok, 120); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); ok(); })); });
@@ -362,11 +363,12 @@ const B = {
   dress(t = slot) {
     slot = t; const pr = (a, b) => ` aria-pressed="${a === b}"`, c = CLO.find(x => x.key === t), ck = t === 'hair' ? 'hair' : c && c.color, bare = c && c.items.length && worn(t) === 'none';
     const tabs = [...CLO.map(x => [x.key, x.name]), ['hair', 'สีผม'], ['pose', 'ท่าทาง']], tog = (k, n) => `<button class="tog" role="switch" aria-checked="${!!worn(k)}" data-act="wear" data-k="${k}">${n}<i></i></button>`;
-    const body = t === 'pose' ? `<div class="chips">${ACTS.map(a => `<button class="chip" data-act="pose" data-p="${a[0]}">${a[1]}</button>`).join('')}</div><h3>ในห้องกับแมว</h3><div class="chips">${PLAY.map(a => `<button class="chip" data-act="play" data-p="${a[0]}">${a[1]}</button>`).join('')}</div>`
+    const body = t === 'pose' ? `<div class="chips">${ACTS.map(a => `<button class="chip" data-act="pose" data-p="${a[0]}">${a[1]}</button>`).join('')}</div><h3>ในห้อง</h3><div class="chips">${PLAY.map(a => `<button class="chip" data-act="play" data-p="${a[0]}">${a[1]}</button>`).join('')}</div>`
       : (c && c.items.length ? `<div class="pieces">${c.items.map(i => `<button data-act="wear" data-k="${c.key}" data-c="${esc(i.id)}"${pr(worn(c.key), i.id)}>${i.id === 'none' ? '' : `<img src="thumbs/${esc(c.key)}-${esc(i.id)}.webp" alt="">`}<span>${esc(i.name)}</span></button>`).join('')}</div>` : '')
       + (ck && COL[ck] && !bare ? `<div class="dots"><b>สี</b><div>${COL[ck].map((x, i) => `<button class="dot2" style="--c:${x}" data-act="wear" data-k="${ck}" data-c="${x}" aria-label="สีที่ ${i + 1}"${pr(worn(ck), x)}></button>`).join('')}</div></div>` : '') + (t === 'top' && hooded() ? tog('hood', 'ใส่ฮู้ด') : '') + (t === 'hat' || t === 'hair' ? tog('headphones', 'หูฟัง') : '');
-    if ($('#petdress')) { $('#dress').innerHTML = body; $$('.slots .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); return; }
-    dlg('แต่งตัวจิบิ', `<div class="petbox" id="petdress"></div><div class="slots">${tabs.map(x => `<button class="chip" data-act="slot" data-t="${x[0]}"${pr(t, x[0])}>${esc(x[1])}</button>`).join('')}</div><div id="dress" class="czp">${body}</div><div class="row wrap"><button class="btn q" data-act="wearany">${ic('dice')}สุ่มชุด</button><button class="btn q" data-act="wearno">ชุดเดิม</button></div>`, '', 'side'); },
+    if ($('#dress')) { $('#dress').innerHTML = body; $$('.slots .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); return; }
+    fitBox('fit', 'แต่งตัวจิบิ', `<div class="slots">${tabs.map(x => `<button class="chip" data-act="slot" data-t="${x[0]}"${pr(t, x[0])}>${esc(x[1])}</button>`).join('')}</div><div id="dress" class="czp">${body}</div><div class="row wrap"><button class="btn q" data-act="wearany">${ic('dice')}สุ่มชุด</button><button class="btn q" data-act="wearno">ชุดเดิม</button></div>`); },
+  room() { fitBox('room', 'จัดห้อง', decor.html()); },
   fold(ids) { const ns = ids.map(by).filter(n => n && n.t === 'folder'), n = ns[0]; if (!n) return; const y = $('#fold') ? $('#dlg .db').scrollTop : 0, o = foldOf(n), on = (a, b) => ` aria-pressed="${a === b}"`, cc = o.c || (catOf(n) || { c: TY.folder[2] }).c; ctx = { ids: ns.map(x => x.id), id: n.id };
     dlg('ไอคอนและสี', `<div id="fold" class="czp"><div class="row foldhd">${badge(n)}<div class="grow"><b>${ns.length > 1 ? ns.length + ' โฟลเดอร์' : esc(n.n)}</b><p class="mute sm">เปลี่ยนเฉพาะที่แสดงในแอป ชื่อและที่อยู่ใน Drive เหมือนเดิม</p></div></div><h3>สี</h3><div class="sws2">${Look.CCOL.map((x, i) => `<button class="dot2" style="--c:${x}" data-act="foldset" data-k="c" data-i="${x}"${on(o.c, x)} aria-label="สีที่ ${i + 1}"></button>`).join('')}<label class="dot2 any" style="--c:${cc}"${o.c && !Look.CCOL.includes(o.c) ? ' data-on' : ''}><input type="color" id="foldc" value="${cc}" aria-label="เลือกสีเอง">${ic('plus')}</label></div><h3>ไอคอน</h3><div class="icons" style="--c:${cc}">${Look.PICK.map(k => `<button data-act="foldset" data-k="ic" data-i="${k}"${on(o.ic || 'folder', k)} aria-label="ไอคอน ${k}">${ic(k)}</button>`).join('')}</div><button class="btn q" data-act="foldno"${o.c || o.ic ? '' : ' disabled'}>กลับไปใช้แบบของหมวด</button></div>`, '', 'side'); $('#dlg .db').scrollTop = y; },
   songs() { const row = t => `<button class="opt" data-act="song" data-t="${t.id}" aria-pressed="${Music.id === t.id}"><span class="fi" style="--c:var(--fill)">${Music.on && Music.id === t.id && !Music.busy ? EQ : ic('play')}</span><span class="grow">${t.n}</span></button>`, g = (h, a) => `<h3>${h}</h3><div>${a.map(row).join('')}</div>`; dlg('เลือกเพลง', g('อะคูสติก', Music.TR.filter(t => t.ac)) + g('เปียโนและเสียงธรรมชาติ', Music.TR.filter(t => !t.ac))); },
@@ -384,7 +386,7 @@ const B = {
     const d = D(), y = d.open && $('#cz') && $('#cz').dataset.p === t + CZ.cat ? $('#dlg .db').scrollTop : 0;
     dlg('ปรับแต่ง', `<div id="cz" data-p="${t + CZ.cat}"><div class="seg">${[['color','สี'],['icon','ไอคอน'],['home','หน้าแรก'],['cat','หมวด']].map(x => `<button data-act="cztab" data-t="${x[0]}"${on(t, x[0])}>${x[1]}</button>`).join('')}</div><div class="czp">${P[t]()}${t === 'cat' ? '' : '<button class="btn q" data-act="lookreset">กลับเป็นค่าเริ่มต้น</button>'}</div></div>`, '', 'side'); $('#dlg .db').scrollTop = y;
   },
-  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>`); }
+  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button><h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>`); }
 };
 function pk() {
   const at = by(ctx.at), q = ctx.f.trim().toLowerCase(), a = q ? live().filter(n => n.t === 'folder' && n.n.toLowerCase().includes(q)) : kids(ctx.at).filter(n => n.t === 'folder');
@@ -398,6 +400,14 @@ function saveWear() { try { localStorage.setItem('bellibus-chibi-outfit', JSON.s
 let fit1 = 0; async function dressUp() { const me = ++fit1, box = $('#petdress'), k = tapped && $(`#dress [data-k="${tapped.k}"][data-c="${tapped.c}"]`); if (box) box.classList.add('work'); if (k) k.classList.add('busy');
   await painted(); if (me !== fit1) return; try { await petWear(); } catch (e) { fail(e, 'เปลี่ยนชุดไม่สำเร็จ: '); } if (me !== fit1) return; tapped = null; if (box) box.classList.remove('work'); $$('#dress .busy').forEach(e => { e.classList.remove('busy'); an(e, [{ transform: 'scale(.92)' }, { transform: 'none' }], 480); }); }
 let tapped = null;
+/* แต่งตัวกับจัดห้องใช้กล่องเดียวกัน สลับหน้าแล้วจิบิอยู่ในผืนวาดเดิม */
+function fitBox(m, h, inner) {
+  const p = $('#petdress'), seg = `<div class="seg fitseg">${[['dress', 'fit', 'แต่งตัว'], ['room', 'room', 'จัดห้อง']].map(x => `<button data-act="${x[0]}" data-m="${x[1]}" aria-pressed="${x[1] === m}">${x[2]}</button>`).join('')}</div>`;
+  if (!p) return dlg(h, `${seg}<div class="petbox" id="petdress" data-m="${m}"></div><div id="fitp" class="czp">${inner}</div>`, '', 'side');
+  if (p.dataset.m === m) return; p.dataset.m = m; p.classList.add('wait'); $('#dt').textContent = h; $$('.fitseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('#fitp').innerHTML = inner; $('#dlg .db').scrollTop = 0;
+  an($('#fitp'), [{ transform: `translateX(${m === 'room' ? 24 : -24}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
+  painted().then(async () => { if (!p.isConnected || p.dataset.m !== m) return; await placePet(); p.classList.remove('wait'); const cv = p.querySelector('canvas'); if (cv) an(cv, [{ opacity: 0 }, { opacity: 1 }], 260, { easing: 'ease-out' }); });
+}
 /* จัดชื่อหลายไฟล์ (rename.js) เฉพาะไฟล์ของเราที่ไม่ล็อก ชื่อโฟลเดอร์ไม่แตะ */
 const under = (id, deep) => { const out = [], st = [id]; while (st.length) for (const n of kids(st.pop())) { if (n.t !== 'folder') out.push(n); else if (deep && !n.lk) st.push(n.id); } return out; };
 const namer = DeskNames.createNamer({ dlg, esc, icon: ic, cancel, title: d => by(d) ? path(by(d)).replace(/ · หมวด .*$/, '') + ' › ' + by(d).n : 'ไฟล์ทั้งหมดใน Drive', near: p => kids(p),
@@ -427,10 +437,10 @@ const CMDS = [
   { n: 'สร้างชุดงาน', k: 'เพิ่ม new set ใหม่', ic: 'stack', a: 'setnew', w: 1 }, { n: 'อัปโหลดไฟล์', k: 'upload เพิ่มไฟล์ ส่งไฟล์ อัพโหลด', ic: 'up', a: 'upload', w: 1, s: 'ไว้ที่ชั้นบนสุด' },
   ...[['folder','สร้างโฟลเดอร์','folder เพิ่มโฟลเดอร์ ใหม่ new'],['doc','สร้าง Google Docs','เอกสาร document word ใหม่ new'],['sheet','สร้าง Google Sheets','ชีต ตาราง excel ใหม่ new'],['slide','สร้าง Google Slides','สไลด์ นำเสนอ powerpoint ใหม่ new']].map(x => ({ n: x[1], k: x[2], ic: TY[x[0]][1], a: 'mk', d: { t: x[0] }, w: 1, s: 'ไว้ที่ชั้นบนสุด' })),
   ...[['clean','dup','ดูไฟล์ซ้ำ','duplicate ซ้ำ เก็บกวาด'],['clean','big','ดูไฟล์ใหญ่','large พื้นที่ เต็ม เก็บกวาด'],['clean','name','ดูไฟล์ชื่อไม่บอกเนื้อหา','ชื่อ กำกวม เก็บกวาด'],['clean','void','ดูโฟลเดอร์ว่าง','empty เก็บกวาด'],['archive','trash','เปิดถังขยะ','trash bin กู้คืน ลบ'],['archive','log','ดูประวัติ','history log ย้อนหลัง']].map(x => ({ n: x[2], k: x[3], ic: x[0] === 'clean' ? 'broom' : x[1] === 'log' ? 'list' : 'archive', a: 'totab', d: { v: x[0], t: x[1] } })),
-  { n: 'จัดชื่อไฟล์', k: 'rename เปลี่ยนชื่อ', ic: 'edit', a: 'names', d: { to: '0' }, w: 1 }, { n: 'เปิดหรือหยุดเพลง', k: 'music play pause ฟัง', ic: 'note', a: 'music' }, { n: 'เลือกเพลง', k: 'music song เปลี่ยนเพลง', ic: 'note', a: 'songs' }, { n: 'แต่งตัวจิบิ', k: 'ชุด เสื้อ หมวก ผม chibi', ic: 'shirt', a: 'dress' },
+  { n: 'จัดชื่อไฟล์', k: 'rename เปลี่ยนชื่อ', ic: 'edit', a: 'names', d: { to: '0' }, w: 1 }, { n: 'เปิดหรือหยุดเพลง', k: 'music play pause ฟัง', ic: 'note', a: 'music' }, { n: 'เลือกเพลง', k: 'music song เปลี่ยนเพลง', ic: 'note', a: 'songs' }, { n: 'แต่งตัวจิบิ', k: 'ชุด เสื้อ หมวก ผม chibi', ic: 'shirt', a: 'dress' }, { n: 'จัดห้องของจิบิ', k: 'ห้อง เตียง ผนัง พรม เฟอร์นิเจอร์ แต่งห้อง room decor', ic: 'home', a: 'room' },
   ...[['color','ปรับสีและพื้นหลัง','theme ธีม กลางคืน มืด dark ฟอนต์'],['icon','เปลี่ยนไอคอนเมนู','icon ฟอนต์ font'],['home','จัดหน้าแรก','ซ่อน การ์ด home'],['cat','จัดการหมวด','category เพิ่มหมวด']].map(x => ({ n: x[1], k: x[2] + ' ปรับแต่ง', ic: 'palette', a: 'cztab', d: { t: x[0] } })),
   { n: 'ซิงก์กับ Drive', k: 'sync refresh โหลดใหม่ อัปเดต', ic: 'back', a: 'resoft' }, { n: 'ตั้งค่า', k: 'setting บัญชี ออกจากระบบ logout ถังขยะ', ic: 'gear', a: 'set' }];
-let hits = []; const usable = () => CMDS.filter(c => !(c.w && READONLY) && !(c.a === 'dress' && !pet));
+let hits = []; const usable = () => CMDS.filter(c => !(c.w && READONLY) && !((c.a === 'dress' || c.a === 'room') && !pet));
 const quick = q => DeskFind.commands([...sets.sets().map(s => ({ n: s.n, k: 'ชุดงาน', ic: s.ic, c: s.c, a: 'set1', d: { set: s.id }, s: 'ชุดงาน ' + sets.here(s).length + ' รายการ' })), ...CATS.map(c => ({ n: c.n, k: 'หมวด', ic: c.ic, c: c.c, a: 'cat', d: { cat: c.id }, s: 'หมวด' })), ...usable()], q);
 const hitRow = (c, i) => `<button class="opt hit" data-act="hit" data-i="${i}"><span class="fi" style="--c:${c.c || 'var(--fill)'}">${ic(c.ic)}</span><span class="grow">${hl(c.n)}<br><span class="mute sm">${c.s || 'คำสั่ง'}</span></span>${ic('right')}</button>`;
 /* ยังไม่พิมพ์อะไร: ของที่เปิดล่าสุด ชุดงาน และคำสั่งที่ใช้บ่อย */
@@ -511,7 +521,7 @@ const A = {
   morerows: () => { S.lim += 200; render(); }, stopup: () => { stopUp = true; xhrs.forEach(x => x.abort()); }, updir: () => $('#folder').click(), upgo: () => { const t = ctx.tree; shut(); if (t) upload(t); }, reup: () => { shut(); if (again) again(); }, login: () => login(), renew: () => Auth.ask().then(() => { cfg.retry(); sync(); }, fail),
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
   resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); Auth.revoke(); location.reload(); },
-  dress: () => B.dress(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
+  dress: () => B.dress(), room: () => B.room(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; tapped = b.dataset.c ? { k, c: b.dataset.c } : null; wear[k] = b.dataset.c || !worn(k); saveWear(); },
   float: () => Mini.toggle(), music: () => Music.toggle(), songs: () => B.songs(), song: b => { Music.on && Music.id === b.dataset.t ? Music.toggle() : Music.pick(b.dataset.t); }, nextsong: () => Music.next(),
@@ -532,7 +542,7 @@ const A = {
   endq: () => { const f = S.from || { v: 'files' }; $('#q').blur(); go(f.v, { dir: f.dir || 0, cat: f.cat || null, set: f.set || null }); $('#main').scrollTop = f.y || 0; },
   hit: b => { const c = hits[b.dataset.i]; if (c) { $('#q').blur(); A[c.a]({ dataset: c.d || {} }); } }, totab: b => { const { v, t } = b.dataset; S.tab[v] = t; go(v, { dir: 0, cat: null }); }, resoft: () => { toast('กำลังเทียบกับ Drive', 0, 1); sync(true); }
 };
-Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
+Object.assign(A, decor.acts); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
 const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
@@ -609,6 +619,6 @@ async function boot() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); });
 setInterval(() => { if ($('#gate').hidden && Auth.left() <= 0) need(); }, 30000);
-addEventListener('beforeunload', e => { if (lookT) keepLook(); if (working || cfg.dirty) e.preventDefault(); });
+addEventListener('beforeunload', e => { keepLook(); if (working || cfg.dirty) e.preventDefault(); });
 render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else gate('Bellibus Drivedesk', 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn);
 }

@@ -1,7 +1,7 @@
-/* เปิดหน้าจอจริงใน Chromium กับ Drive จำลอง  SHOT=โฟลเดอร์ เพื่อเก็บภาพ  ONLY=0|1|2 คอม มือถือ ดูอย่างเดียว  FILES=1 เฉพาะเปิดไฟล์ ดาว และอัปโหลดโฟลเดอร์  SORT=1 เฉพาะจัดหมวดอัตโนมัติ  MAIL=1 เฉพาะเมล */
+/* เปิดหน้าจอจริงใน Chromium กับ Drive จำลอง  SHOT=โฟลเดอร์ เพื่อเก็บภาพ  ONLY=0|1|2 คอม มือถือ ดูอย่างเดียว  FILES=1 เฉพาะเปิดไฟล์ ดาว และอัปโหลดโฟลเดอร์  SORT=1 เฉพาะจัดหมวดอัตโนมัติ  MAIL=1 เฉพาะเมล  ROOM=1 เฉพาะจัดห้อง */
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), fake = require('./fake-drive'), gmail = require('./fake-gmail');
 const ROOT = path.join(__dirname, '..'), MT = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
-const srv = http.createServer((q, r) => { const p = path.join(ROOT, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!p.startsWith(ROOT) || !fs.existsSync(p)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MT[p.split('.').pop()] || 'text/plain' }); r.end(p.endsWith('config.js') ? "window.DRIVEDESK={clientId:'test'}" : fs.readFileSync(p)); });
+const srv = http.createServer((q, r) => { const p = path.join(ROOT, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!p.startsWith(ROOT) || !fs.existsSync(p)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': MT[p.split('.').pop()] || 'text/plain' }); r.end(p.endsWith('config.js') ? "window.DRIVEDESK={clientId:'test'}" : p.endsWith('/app.js') ? fs.readFileSync(p, 'utf8').replace('pet = c;', 'window.pet = pet = c;') : fs.readFileSync(p)); }); // เทสต์ต้องถามจิบิตรงๆ ว่าห้องเป็นอย่างไร
 let bad = 0; const SH = process.env.SHOT;
 async function run(b, k, vp, o = {}) {
   let n = 0, live = 'tok0', fault = null; const w = fake({ ...o, token: () => live, fault: (...a) => fault && fault(...a) }), er = [], G = { on: true, off: false, asked: [] }, gm = gmail({ token: () => live, off: () => G.off });
@@ -25,6 +25,7 @@ async function run(b, k, vp, o = {}) {
   const focus = () => require('./ui_focus')({ p, w, ok, shot, click, toast, setLive: v => { live = v; } }); if (process.env.FOCUS) { await focus(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const until = async f => { for (let i = 0; i < 40; i++) { if (f()) return true; await p.waitForTimeout(250); } return false; }; // รอผลที่บันทึกลง Drive
   const sorts = () => require('./ui_sort')({ p, w, ok, shot, click, until }); if (process.env.SORT) { await sorts(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
+  const rooms = () => require('./ui_room')({ p, w, k, ok, shot, click, until }); if (process.env.ROOM) { await rooms(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   await click('#rail [data-act=custom]'); await p.waitForTimeout(500); await shot('look'); const css = v => p.evaluate(v => getComputedStyle(document.documentElement).getPropertyValue(v), v), blue = await css('--fill');
   await click('[data-act=hue][data-h="5"]'); await shot('look-pink'); ok('เปลี่ยนสี', await css('--fill') !== blue); await click('[data-act=look][data-x=star]'); await click('[data-act=tone][data-t=night]'); await p.waitForTimeout(300); await shot('look-night'); await click('[data-act=tone][data-t=light]');
   await click('[data-act=cztab][data-t=icon]'); await click('[data-act=look][data-x=anuphan]'); await click('[data-act=cznav][data-n=files]'); await click('[data-act=navicon][data-i=heart]'); await shot('look-icon'); await click('[data-act=cztab][data-t=home]'); await click('[data-act=homesec][data-x=tidy]'); await p.fill('#say', 'สู้ๆ<b>'); await shot('look-home');
@@ -62,6 +63,7 @@ async function run(b, k, vp, o = {}) {
   await click('#nav [data-v=files]'); await click('#main .it[data-id=docs] .open'); await p.waitForTimeout(700); await shot('names-folder'); await click('#main [data-act=names]'); await p.waitForTimeout(500); ok('จัดชื่อ: รวมโฟลเดอร์ย่อย', !!(await find('TST-7-(ไข้ )')) && !(await find('สำเนาของ แผนงาน (1).pdf'))); await click('[data-act=namesub]'); await p.waitForTimeout(200); ok('จัดชื่อ: ไม่รวมโฟลเดอร์ย่อย', !(await find('TST-7-(ไข้ )'))); await click('#dlg [data-act=close]'); await p.waitForTimeout(400); ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].forEach(i => { delete w.N[i]; w.bump(i); });
   await files();
   await mails(); await setsT();
+  await rooms();
   await focus();
   // รอให้ประวัติของงานก่อนหน้าบันทึกเสร็จก่อน ไม่เช่นนั้นการบันทึกนั้นจะเจอ token ตาย แล้วการกดครั้งถัดไปต่ออายุให้เองโดยไม่ต้องขึ้นปุ่ม
   for (let last = -1, k = 0; k < 40; k++) { const now = Object.entries(w.hits).filter(x => !x[0].startsWith('GET')).reduce((s, x) => s + x[1], 0); if (now === last) break; last = now; await p.waitForTimeout(800); }
