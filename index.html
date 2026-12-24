@@ -6,11 +6,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#cbe4fc"><title>Bellibus Drivedesk</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=2612241637"><link rel="stylesheet" href="extra.css?v=2612241637">
+<link rel="stylesheet" href="styles.css?v=2612241651"><link rel="stylesheet" href="extra.css?v=2612241651"><link rel="stylesheet" href="customize.css?v=2612241651">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head><body>
 <div id="app" data-v="home">
   <svg id="sky" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter><radialGradient id="sun"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="980" cy="60" r="420" fill="url(#sun)" opacity=".55"/><g filter="url(#bl)" fill="currentColor"><g opacity=".85"><circle cx="1180" cy="210" r="62"/><circle cx="1260" cy="180" r="84"/><circle cx="1350" cy="215" r="70"/><rect x="1130" y="210" width="290" height="64" rx="32"/></g><g opacity=".7"><circle cx="560" cy="150" r="44"/><circle cx="625" cy="128" r="58"/><circle cx="695" cy="155" r="42"/><rect x="520" y="150" width="215" height="46" rx="23"/></g><g opacity=".9"><circle cx="60" cy="800" r="110"/><circle cx="210" cy="840" r="130"/><circle cx="400" cy="880" r="110"/><circle cx="600" cy="850" r="90"/><circle cx="780" cy="890" r="120"/><circle cx="980" cy="860" r="100"/><circle cx="1160" cy="840" r="130"/><circle cx="1350" cy="800" r="130"/></g></g></svg>
+    <circle cx="980" cy="60" r="420" fill="url(#sun)" opacity=".55"/><g filter="url(#bl)" fill="currentColor"><g opacity=".85"><circle cx="1180" cy="210" r="62"/><circle cx="1260" cy="180" r="84"/><circle cx="1350" cy="215" r="70"/><rect x="1130" y="210" width="290" height="64" rx="32"/></g><g opacity=".7"><circle cx="560" cy="150" r="44"/><circle cx="625" cy="128" r="58"/><circle cx="695" cy="155" r="42"/><rect x="520" y="150" width="215" height="46" rx="23"/></g><g opacity=".9"><circle cx="60" cy="800" r="110"/><circle cx="210" cy="840" r="130"/><circle cx="400" cy="880" r="110"/><circle cx="600" cy="850" r="90"/><circle cx="780" cy="890" r="120"/><circle cx="980" cy="860" r="100"/><circle cx="1160" cy="840" r="130"/><circle cx="1350" cy="800" r="130"/></g></g><g id="scene" fill="currentColor"></g></svg>
   <div id="body">
     <header id="top"><button id="me" data-act="set" aria-label="ตั้งค่า"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M0 0h46v46H0z" fill="#d6e9fe"/><path d="M8 46c0-14 30-14 30 0z" fill="#fff"/><circle cx="23" cy="23" r="12" fill="#ffe9df"/><path d="M10 24c-2-18 28-18 26 0-3-6-7-6-9-9-3 5-12 4-17 9z" fill="#fff" stroke="#c4d8ef"/><g fill="#1f3a5c"><circle cx="18.500" cy="25" r="1.700"/><circle cx="27.500" cy="25" r="1.700"/></g><g fill="#ffb3c6"><circle cx="15.500" cy="28.500" r="2"/><circle cx="30.500" cy="28.500" r="2"/></g></svg></button>
       <h1><span id="title"></span><span id="sub"></span></h1>
@@ -21,7 +21,7 @@
       <div id="tabs"></div></header>
     <main id="main" tabindex="-1"></main>
   </div>
-  <nav id="rail" aria-label="เมนูหลัก"><div class="logo">Bellibus<small>Drivedesk ♡</small></div><div id="nav"><div id="pill"></div></div><button class="set" data-act="set" data-ic="gear"><span>ตั้งค่า</span></button></nav>
+  <nav id="rail" aria-label="เมนูหลัก"><div class="logo">Bellibus<small>Drivedesk ♡</small></div><div id="nav"><div id="pill"></div></div><button class="set" data-act="custom" data-ic="palette"><span>ปรับแต่ง</span></button><button class="set" data-act="set" data-ic="gear"><span>ตั้งค่า</span></button></nav>
   <button id="fab" data-act="new" data-ic="plus" aria-label="เพิ่มไฟล์"></button>
   <div id="selbar" hidden></div><div id="toast" role="status" hidden></div>
   <div id="renew" role="status" hidden><span>หมดเวลาเข้าสู่ระบบ</span><button class="btn" data-act="renew">ต่ออายุ</button></div><div id="gate"></div>
@@ -29,5 +29,5 @@
 </div>
 <dialog id="dlg" aria-labelledby="dt"></dialog><dialog id="view" aria-labelledby="vt"></dialog><input type="file" id="file" multiple hidden><input type="file" id="folder" webkitdirectory hidden>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="config.js?v=2612241637"></script><script src="drive.js?v=2612241637"></script><script src="store.js?v=2612241637"></script><script src="music.js?v=2612241637"></script><script src="view.js?v=2612241637"></script><script src="app.js?v=2612241637"></script>
+<script src="config.js?v=2612241651"></script><script src="drive.js?v=2612241651"></script><script src="store.js?v=2612241651"></script><script src="music.js?v=2612241651"></script><script src="view.js?v=2612241651"></script><script src="customize.js?v=2612241651"></script><script src="app.js?v=2612241651"></script>
 </body></html>
