@@ -108,7 +108,7 @@ function createGarden(x) {
   async function vase() {
     const P = x.pet(), g = x.cfg.data ? G() : null; if (!P || !P.room3 || !g || busyVase) return; const b = g.made.find(b => b.id === g.show), key = b ? b.s.join() : ''; if (key === vased) return; busyVase = true;
     try {
-      if (key && !kit) kit = await import('./flora.js?v=2612250914'); const R = P.room3, old = R.g.getObjectByName('garden-vase'); if (old) { old.removeFromParent(); old.traverse(o => o.geometry && o.geometry.dispose()); }
+      if (key && !kit) kit = await import('./flora.js?v=2612251132'); const R = P.room3, old = R.g.getObjectByName('garden-vase'); if (old) { old.removeFromParent(); old.traverse(o => o.geometry && o.geometry.dispose()); }
       if (key) { const o = kit.vase(b.s.map(s => { const f = split(s); return [f.k.id, f.c[1]]; }), R.M); o.name = 'garden-vase'; o.position.set(-.40, .99, -1.36); o.scale.setScalar(.62); R.g.add(o); } vased = key; P.canvas.dataset.vase = key;
     } catch (e) { console.warn('วางแจกันไม่ได้', e); } finally { busyVase = false; }
   }
