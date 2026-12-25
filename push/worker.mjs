@@ -1,5 +1,5 @@
 /* ตัวเช็กไฟล์ใหม่ รันบน Cloudflare Workers ทุก 5 นาที แล้วส่งแจ้งเตือนไปยังเครื่องของเจ้าของแอป
-   ต้องตั้งใน Cloudflare: KV binding ชื่อ KV · secret ชื่อ GOOGLE_CLIENT_SECRET · cron ตามที่บอกใน push/README.md
+   ต้องตั้งใน Cloudflare: KV binding ชื่อ KV · secret ชื่อ GOOGLE_CLIENT_SECRET และ OWNER_EMAIL · cron ตามที่บอกใน push/README.md
    เก็บใน KV: สิทธิ์ดูรายชื่อไฟล์ (drive.metadata.readonly อ่านเนื้อไฟล์และแก้ไฟล์ไม่ได้) · เครื่องที่เปิดแจ้งเตือน · ตำแหน่งที่เช็กถึง
    ไม่เก็บชื่อไฟล์ และไม่เขียนชื่อไฟล์ลง log */
 const CLIENT_ID = '762172155928-cgrd8o26vru8jg6csi2euq4hvgg9a3ej.apps.googleusercontent.com';
@@ -46,7 +46,7 @@ async function push(dev, msg) {
 
 /* ---------- Google ---------- */
 const token = async form => { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams(form) }); return { status: r.status, ...await r.json().catch(() => ({})) }; };
-/** โครงการ Google Cloud เป็นแบบ Personal บัญชีอื่นขอ code ไม่ได้ การแลก code สำเร็จจึงเท่ากับยืนยันว่าเป็นเจ้าของแอป */
+/** แลก code แล้วถาม Google ว่าเป็นบัญชีไหน ต้องตรงกับ OWNER_EMAIL จึงเชื่อมได้ ไม่พึ่งการตั้งค่าโครงการใน Google Cloud อย่างเดียว */
 async function redeem(env, code) {
   let r; for (const redirect_uri of ['postmessage', ORIGIN]) { r = await token({ grant_type: 'authorization_code', code, client_id: CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri }); if (r.error !== 'redirect_uri_mismatch') break; }
   if (r.error === 'invalid_client') throw new Oops(500, 'รหัสลับของ Google ในเซิร์ฟเวอร์ไม่ถูกต้อง');
@@ -54,6 +54,8 @@ async function redeem(env, code) {
   const got = String(r.scope || '').split(' ');
   if (!got.includes(SCOPE)) throw new Oops(403, 'ยังไม่ได้ติ๊กอนุญาตให้ดูรายชื่อไฟล์');
   if (got.some(s => s !== SCOPE)) throw new Oops(403, 'Google ให้สิทธิ์มากเกินที่ต้องใช้ จึงยังไม่เปิดให้');
+  const me = ((await api(r.access_token, '/about', { fields: 'user(emailAddress)' })).user || {}).emailAddress;
+  if (!me || me.toLowerCase() !== String(env.OWNER_EMAIL).trim().toLowerCase()) throw new Oops(403, 'บัญชีนี้ไม่ใช่เจ้าของแอป');
   return r;
 }
 const api = async (at, path, query) => { const r = await fetch('https://www.googleapis.com/drive/v3' + path + '?' + new URLSearchParams(query), { headers: { Authorization: 'Bearer ' + at } }); if (!r.ok) throw new Oops(r.status, 'drive ' + r.status); return r.json(); };
@@ -111,7 +113,7 @@ async function handle(req, env) {
   let q; try { q = JSON.parse(raw); } catch (_) { throw new Oops(400, 'คำขอไม่ถูกต้อง'); } if (!q || !/^[\w-]{43}$/.test(q.key)) throw new Oops(401, 'ไม่รู้จักเครื่องนี้');
   const id = await hash(q.key);
   if (path === '/link') {
-    if (!env.KV || !env.GOOGLE_CLIENT_SECRET) throw new Oops(500, 'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ');
+    if (!env.KV || !env.GOOGLE_CLIENT_SECRET || !String(env.OWNER_EMAIL || '').trim()) throw new Oops(500, 'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ');
     const v = q.vapid || {}, dev = { sub: subOk(q.sub || {}), vapid: { x: v.x, y: v.y, d: v.d }, opts: opts(q.opts) }; if (![v.x, v.y, v.d].every(x => /^[\w-]{43}$/.test(x)) || !q.code) throw new Oops(400, 'ข้อมูลเครื่องไม่ครบ');
     const g = await redeem(env, String(q.code)), old = await load(env, 'auth'); if (!g.refresh_token && !old) throw new Oops(409, 'Google ไม่ได้ให้สิทธิ์ต่อเนื่อง ลองเชื่อมอีกครั้ง');
     if (g.refresh_token) await save(env, 'auth', old ? { ...old, refresh: g.refresh_token } : { refresh: g.refresh_token, at: Date.now(), page: (await api(g.access_token, '/changes/startPageToken', {})).startPageToken });
