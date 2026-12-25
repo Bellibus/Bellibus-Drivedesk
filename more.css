@@ -11,3 +11,5 @@ form[data-form=talk],form[data-form=info]{display:grid;gap:10px;justify-items:st
 .fbar{flex-wrap:wrap}.fbar select{flex:1 1 138px;max-width:220px}.fbar select.on{box-shadow:inset 0 0 0 2px var(--fill)}
 .ways{margin:0 0 16px}
 #inf{display:grid;gap:14px}#inf h3,#inf .kv{margin:0}
+/* แถบที่บอกว่าแปลประโยคค้นหาว่าอย่างไร (ask.js) */
+.askbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 14px}.askbar b{overflow-wrap:anywhere}.askbar .chip[aria-pressed=false]{text-decoration:line-through;opacity:.65}.askbar .lnk{min-height:42px;padding:0 6px;background:none;color:var(--mute,inherit);font:500 14px var(--font);text-decoration:underline;text-underline-offset:3px}

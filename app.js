@@ -191,7 +191,7 @@ const rot = DeskRot.createRot({ esc, ic, S, by, db: () => DB, cfg: () => cfg.dat
 /* หน้าตาโฟลเดอร์: ที่เลือกเองมาก่อน (cfg.folders) ไม่ได้เลือกสีใช้สีของหมวด ตรวจค่าทุกครั้งก่อนลงหน้าจอ */
 const foldOf = n => { const o = n.t === 'folder' && n.id && cfg.data && cfg.data.folders && cfg.data.folders[n.id] || {}; return { ic: Object.hasOwn(I, o.ic) ? o.ic : '', c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : '' }; };
 const badge = n => { const o = foldOf(n); return `<span class="fi" style="--c:${o.c || (n.t === 'folder' && n.id && catOf(n) ? catOf(n).c : (TY[n.tt] || TY[n.t])[2])}">${more.pic(n) || ic(o.ic || (TY[n.tt] || TY[n.t])[1])}${n.t === 'link' ? `<span class="lkm">${ic('linkto')}</span>` : ''}</span>`; };
-const hl = s => S.v === 'search' && S.q.trim() ? DeskFind.mark(s, S.q, esc) : esc(s);
+const hl = s => S.v === 'search' && S.q.trim() ? DeskFind.mark(s, asked.marks || S.q, esc) : esc(s);
 function item(n, o = {}) {
   const on = S.sel.includes(n.id), w = why(n), kid = n.t === 'folder' ? kids(n.id).length : 0;
   return `<div class="it${on ? ' sel' : ''}${doing.includes(n.id) ? ' busy' : ''}" data-id="${n.id}" draggable="${!w && wide.matches}">
@@ -230,7 +230,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612251947'), import('./chibi-model.js?v=2612251947')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612252038'), import('./chibi-model.js?v=2612252038')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -304,8 +304,8 @@ const V = {
   shared: () => `<nav class="crumb" aria-label="ตำแหน่ง"><button data-act="root">ไฟล์</button>${ic('right')}<b>แชร์กับฉัน</b></nav>` + (DB.shared.length ? browse(DB.shared, {}, 'shared') : empty('people', 'ยังไม่มีใครแชร์อะไรมา', 'ไฟล์ที่คนอื่นแชร์ให้คุณจะมาอยู่ตรงนี้')),
   search() {
     const q = S.q.trim(), fb = more.bar(), every = [...live(), ...DB.ext]; if (!q) { if (!more.filtering()) return fb + searchHome(); const a = more.sift(every); return fb + `<p class="mute" style="margin-bottom:10px">พบ ${a.length.toLocaleString('th-TH')} รายการตามตัวกรอง</p>` + (a.length ? browse(a, { path: 1 }, 'search') : ''); }
-    const r = more.sift(finder.files(every, q)), n = filt(r, 'search').length; hits = S.tab.search === 'all' && !more.filtering() ? quick(q) : [];
-    return fb + (hits.length ? `<div class="hits">${hits.map((c, i) => hitRow(c, i)).join('')}</div>` : '') + (n ? `<p class="mute" style="margin-bottom:10px">พบ ${n} รายการที่ตรงกับ “${esc(q)}”</p>` + browse(r, { path: 1 }, 'search') : `<p class="mute" style="padding:6px 4px">${r.length ? `ไม่มีชนิดนี้ แต่พบชนิดอื่น ${r.length} รายการ กดแถบ “ทั้งหมด”` : 'ไม่พบชื่อนี้ ลองพิมพ์สั้นลง หรือพิมพ์แค่บางคำ'}</p>`) + `<section id="inside">${deep()}</section>`;
+    const w = lookup(every, q), r = more.sift(w.list), n = filt(r, 'search').length, c = asked.k.c; hits = S.tab.search === 'all' && !more.filtering() ? quick(q) : [];
+    return fb + askBar() + (hits.length ? `<div class="hits">${hits.map((c, i) => hitRow(c, i)).join('')}</div>` : '') + (n ? `<p class="mute" style="margin-bottom:10px">${w.near ? `ไม่มีไฟล์ที่ตรงครบทุกคำ นี่คือที่ใกล้เคียง ${n} รายการ` : `พบ ${n} รายการที่ตรงกับ “${esc(q)}”`}${asked.on && (c.ys.length || c.m) ? '<br><span class="sm">ดูปีหรือเดือนจากชื่อไฟล์และโฟลเดอร์ก่อน ถ้าไม่ได้เขียนไว้ ดูจากวันที่สร้างหรือแก้ไข</span>' : ''}</p>` + browse(r, { path: 1 }, 'search') : `<p class="mute" style="padding:6px 4px">${r.length ? `ไม่มีชนิดนี้ แต่พบชนิดอื่น ${r.length} รายการ กดแถบ “ทั้งหมด”` : asked.on && asked.k.chips.some(x => !x.off) ? 'ไม่พบไฟล์ที่ตรงทุกข้อ ลองแตะเงื่อนไขด้านบนออกสักข้อ' : 'ไม่พบชื่อนี้ ลองพิมพ์สั้นลง หรือพิมพ์แค่บางคำ'}</p>`) + `<section id="inside">${deep()}</section>`;
   },
   inbox() {
     const g = new Map(), rest = [], all = inbox(); all.forEach(n => { const f = goal(n); f ? (g.has(f) ? g.get(f) : g.set(f, []).get(f)).push(n) : rest.push(n); });
@@ -334,15 +334,29 @@ const V = {
   }
 };
 /* คำข้างในไฟล์: ใช้ดัชนีของ Google เริ่มหาเองหลังหยุดพิมพ์ ไฟล์ที่ชื่อตรงอยู่แล้วไม่แสดงซ้ำ */
+/* ประโยคธรรมดา (ask.js): ผลที่ชื่อตรงกับที่พิมพ์มาก่อน แล้วต่อด้วยผลที่แปลจากประโยค  asked.off = เงื่อนไขที่แตะออก ล้างเมื่อพิมพ์ใหม่ */
+const asking = DeskAsk.createAsk({ path, made: n => { const f = rawOf(n.id); return f ? Date.parse(f.createdTime) || 0 : 0; } }); let asked = { q: '', off: [], on: false, marks: '', k: DeskAsk.read(''), ids: new Set() };
+function lookup(every, q) {
+  if (asked.q !== q) asked = { q, off: [] }; const exact = finder.files(every, q), k = asked.k = DeskAsk.read(q, { off: asked.off, owners: [...new Set(every.map(n => n.own))].filter(x => x !== 'me' && x !== 'คนอื่น') });
+  asked.on = !k.plain && !asked.off.includes('all'); let r = { list: [], near: false }; if (asked.on || !exact.length && !asked.off.includes('all')) r = asking.files(every, k);
+  if (r.near && exact.length) r = { list: [], near: false }; asked.marks = asked.on || r.list.length && !exact.length ? [...k.words, ...k.years].join(' ') : '';
+  const top = asked.on && k.c.fresh ? [] : exact, have = new Set(top.map(n => n.id)), list = [...top, ...r.list.filter(n => !have.has(n.id))]; if (!top.length && exact.length) { const h = new Set(list.map(n => n.id)); list.push(...exact.filter(n => !h.has(n.id))); } asked.ids = new Set(list.map(n => n.id)); return { list, near: r.near };
+}
+function askBar() {
+  const a = asked.k.chips; if (!a.length || asked.k.plain) return ''; const all = asked.off.includes('all'), say = asked.k.runs.map(g => g.map(r => r.s).join(' หรือ ')).join(' + ');
+  return `<div class="askbar">${all ? '<span class="mute">กำลังค้นตรงตัว</span>' : `<span class="mute">เข้าใจว่า</span>${say ? `<b>${esc(say)}</b>` : ''}${a.map(x => `<button class="chip" data-act="askoff" data-k="${x.k}" aria-pressed="${!x.off}">${esc(x.t)}</button>`).join('')}`}<button class="lnk" data-act="askoff" data-k="all">${all ? 'กลับไปแปลประโยค' : 'ค้นตรงตัวแทน'}</button></div>`;
+}
+/* คำที่ส่งให้ Google หาข้างในไฟล์: ถ้าแปลประโยคได้ ส่งเฉพาะคำค้น ส่วนปี ชนิด และเจ้าของ กรองในเครื่อง */
+const inWords = () => { const q = S.q.trim(); if (asked.q !== q) lookup([...live(), ...DB.ext], q); return asked.on ? asked.k.runs.map(g => g.map(r => r.s)) : q ? [[q]] : []; }, inKey = () => { const w = inWords(); return w.flat().join('').length < 2 ? '' : JSON.stringify(w); };
 let inT = 0, inStop = null, inside = { q: '' };
 function deep() {
-  const q = S.q.trim(), h = '<h2 class="sec">มีคำนี้อยู่ข้างในไฟล์</h2>'; if (q.length < 2) return ''; if (inside.q !== q || inside.busy) return h + '<p class="mute load"><i class="spin"></i>กำลังหาข้างในไฟล์</p>';
+  const q = inKey(), h = '<h2 class="sec">มีคำนี้อยู่ข้างในไฟล์</h2>'; if (!q) return ''; if (inside.q !== q || inside.busy) return h + '<p class="mute load"><i class="spin"></i>กำลังหาข้างในไฟล์</p>';
   if (inside.err) return h + `<p class="err">หาข้างในไฟล์ไม่ได้: ${esc(inside.err)}</p><button class="btn q" data-act="deepgo">ลองใหม่</button>`;
-  const named = new Set(finder.files([...live(), ...DB.ext], q).map(n => n.id)), a = filt(more.sift(inside.ids.map(by).filter(Boolean)).filter(n => n && !n.ia && !named.has(n.id)), 'search'); return h + (a.length ? list(a, { path: 1 }) : '<p class="mute">ไม่พบในเนื้อไฟล์</p>') + (inside.ids.length >= 200 ? '<p class="mute sm">Google ส่งผลมา 200 รายการแรก พิมพ์คำเพิ่มเพื่อให้แคบลง</p>' : '');
+  const a = filt(more.sift(inside.ids.map(by).filter(Boolean)).filter(n => n && !n.ia && !asked.ids.has(n.id) && (!asked.on || asking.pass(n, asked.k.c))), 'search'); return h + (a.length ? list(a, { path: 1 }) : '<p class="mute">ไม่พบในเนื้อไฟล์</p>') + (inside.ids.length >= 200 ? '<p class="mute sm">Google ส่งผลมา 200 รายการแรก พิมพ์คำเพิ่มเพื่อให้แคบลง</p>' : '');
 }
-function deepSoon(ms = 700) { clearTimeout(inT); if (inStop) inStop.abort(); const q = S.q.trim(); if (q.length < 2 || inside.q === q && !inside.err && !inside.busy) return;
+function deepSoon(ms = 700) { clearTimeout(inT); if (inStop) inStop.abort(); const q = inKey(); if (!q || inside.q === q && !inside.err && !inside.busy) return;
   inT = setTimeout(async () => { const st = inStop = new AbortController(), me = inside = { q, busy: true }, show = () => { const e = $('#inside'); if (inside === me && e && S.v === 'search') e.innerHTML = deep(); }; show();
-    try { me.ids = await drive.inside(q, st.signal); } catch (e) { if (st.signal.aborted) return; me.err = e.message; if (e.status === 401) { Auth.drop(); need(); } else console.warn(e); } me.busy = false; show(); }, ms); }
+    try { me.ids = await drive.inside(JSON.parse(q), st.signal); } catch (e) { if (st.signal.aborted) return; me.err = e.message; if (e.status === 401) { Auth.drop(); need(); } else console.warn(e); } me.busy = false; show(); }, ms); }
 V.mail = () => Mail.html();
 const filt = (a, v) => { const t = S.tab[v]; return a.filter(n => { const k = n.tt || n.t; return t === 'all' || t === k || t === 'docs' && /doc|word|slide/.test(k) || t === 'media' && /image|video/.test(k); }); };
 function browse(a, o, v = 'files') {
@@ -504,7 +518,7 @@ const hitRow = (c, i) => `<button class="opt hit" data-act="hit" data-i="${i}"><
 /* ยังไม่พิมพ์อะไร: ของที่เปิดล่าสุด ชุดงาน และคำสั่งที่ใช้บ่อย */
 function searchHome() {
   const a = recalled().map(by).filter(n => n && !n.ia).slice(0, 5), top = ['อัปโหลดไฟล์', 'สร้างโฟลเดอร์', 'สร้างชุดงาน', 'ดูไฟล์ซ้ำ', 'ปรับสีและพื้นหลัง', 'เลือกเพลง']; hits = usable().filter(c => top.includes(c.n)); const st = sets.sets();
-  return (a.length ? `<h2 class="sec first">เปิดล่าสุดในเครื่องนี้</h2>${list(a, { path: 1, plain: 1 })}` : '') + (st.length ? `<h2 class="sec${a.length ? '' : ' first'}">ชุดงาน</h2><div class="setrow">${st.map(sets.tile).join('')}</div>` : '') + `<h2 class="sec${a.length || st.length ? '' : ' first'}">สั่งงาน</h2><div class="chips">${hits.map((c, i) => `<button class="chip cmdc" data-act="hit" data-i="${i}">${ic(c.ic)}${c.n}</button>`).join('')}</div><p class="mute sm" style="margin-top:16px">พิมพ์ชื่อไฟล์ ชื่อโฟลเดอร์ หรือสิ่งที่อยากทำ เช่น “ถังขยะ” หลายคำเว้นวรรคได้ ไม่ต้องเรียงลำดับ</p>`;
+  return (a.length ? `<h2 class="sec first">เปิดล่าสุดในเครื่องนี้</h2>${list(a, { path: 1, plain: 1 })}` : '') + (st.length ? `<h2 class="sec${a.length ? '' : ' first'}">ชุดงาน</h2><div class="setrow">${st.map(sets.tile).join('')}</div>` : '') + `<h2 class="sec${a.length || st.length ? '' : ' first'}">พิมพ์เป็นประโยคก็ได้</h2><div class="chips">${['หาเอกสารประชุมปี ' + (new Date().getFullYear() + 543), 'สไลด์อบรมที่ฉันทำ', 'รูปเดือนที่แล้ว', 'PDF ที่ใหญ่กว่า 20 MB'].map(x => `<button class="chip" data-act="asktry">${x}</button>`).join('')}</div><h2 class="sec">สั่งงาน</h2><div class="chips">${hits.map((c, i) => `<button class="chip cmdc" data-act="hit" data-i="${i}">${ic(c.ic)}${c.n}</button>`).join('')}</div><p class="mute sm" style="margin-top:16px">พิมพ์ชื่อไฟล์ ชื่อโฟลเดอร์ หรือสิ่งที่อยากทำ เช่น “ถังขยะ” หลายคำเว้นวรรคได้ ไม่ต้องเรียงลำดับ</p>`;
 }
 /* เข้าโหมดค้นหาโดยจำหน้าที่อยู่ กดยกเลิกแล้วกลับไปที่เดิมตำแหน่งเดิม */
 const seek = () => { if (S.v === 'search') return; S.from = { v: S.v, dir: S.dir, cat: S.cat, set: S.set, y: $('#main').scrollTop }; S.f = DeskMore.FILTER(); Object.assign(S, { v: 'search', sel: [], pick: false, lim: 120 }); };
@@ -579,7 +593,7 @@ const back = from => { if (S.v === 'sets') return go(S.set && S.setUp ? 'sets' :
 const A = {
   go: b => { const i = b.querySelector('.dot'); go(b.dataset.v, { dir: 0, cat: null }); if (i) an(i, [{ transform: 'scale(.7)' }, { transform: 'none' }], 560); }, root: () => go('files', { dir: 0, cat: null }), cat: b => go('files', { cat: b.dataset.cat, dir: 0 }), dir: b => go('files', { dir: b.dataset.to, cat: null }),
   big: () => { S.tab.clean = 'big'; go('clean'); }, bell: () => go('inbox'), find: () => { seek(); render(true); $('#q').focus(); }, tostars: () => $('#stars') && $('#stars').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }), tab: b => { S.tab[S.v] = b.dataset.t; S.sel = []; S.lim = 120; render(true); if (b.dataset.t === 'trash') { S.trash = null; render(); loadTrash(); } }, range: b => { S.range = b.dataset.r; render(); }, mode: () => { S.mode = S.mode === 'list' ? 'grid' : 'list'; render(); },
-  open: (b, id) => { if (S.pick) return A.sel(b, id); const n = by(id); if (!n) return; if (n.t === 'link') return more.follow(n); if (n.t === 'folder') { recall(id); go('files', { dir: id, cat: null }); } else view(n, b.closest('#inside') ? S.q.trim() : ''); }, deepgo: () => { inside = { q: '' }; deepSoon(0); }, view: () => { const n = by(ctx.id); shut(); if (n) n.t === 'link' ? more.follow(n) : view(n); }, menu: (b, id) => B.menu(by(id)),
+  open: (b, id) => { if (S.pick) return A.sel(b, id); const n = by(id); if (!n) return; if (n.t === 'link') return more.follow(n); if (n.t === 'folder') { recall(id); go('files', { dir: id, cat: null }); } else view(n, b.closest('#inside') ? (inWords()[0] || [''])[0] : ''); }, deepgo: () => { inside = { q: '' }; deepSoon(0); }, view: () => { const n = by(ctx.id); shut(); if (n) n.t === 'link' ? more.follow(n) : view(n); }, menu: (b, id) => B.menu(by(id)),
   sel: (b, id) => { S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; $$(`#main .it[data-id="${id}"]`).forEach(e => { const on = S.sel.includes(id); e.classList.toggle('sel', on); const k = e.querySelector('.ck'); k.setAttribute('aria-checked', on); an(k, [{ transform: 'scale(.7)' }, { transform: 'none' }], 460); }); bar(); }, unsel: () => { S.sel = []; S.pick = false; render(); }, picking: () => { S.pick = !S.pick; S.sel = []; render(); },
   bulk: b => doIt(b.dataset.do, [...S.sel]), do: b => doIt(b.dataset.do, [ctx.id]), close: shut, undo, untoast: () => $('#toast').hidden = true,
   expand: b => { S.open[b.dataset.i] = !S.open[b.dataset.i]; render(); }, gcat: b => setCat(b.dataset.ids.split(','), b.dataset.cat), gmove: b => moveAsked(b.dataset.ids.split(',')), gnew: b => B.gnew(b.dataset.k), askgo: (b, id) => moveAsked([id]), askpick: (b, id) => B.move([id]), askkeep: (b, id) => { const e = cfg.data.ask[id]; setCfg(d => { d.ask[id] = { keep: 1 }; }, `ไว้ที่เดิม “${by(id).n}” ดูได้ในหน้าไฟล์`, d => { d.ask[id] = { ...e, old: 1 }; }); }, garch: b => archive(b.dataset.ids.split(',')),
@@ -607,6 +621,7 @@ const A = {
   tone: b => { S.tone = b.dataset.t; setTimeout(Mini.tone); try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
   names: b => namer.open(b.dataset.to === '0' ? 0 : b.dataset.to), namesub: () => namer.sub(), nameon: b => namer.toggle(+b.dataset.i), nameok: () => namer.ok(),
   ...Mail.actions, ...more.A,
+  asktry: b => { S.q = $('#q').value = b.textContent; $('#qx').hidden = false; S.lim = 120; render(true); deepSoon(0); }, askoff: b => { const k = b.dataset.k, o = asked.off; asked.off = o.includes(k) ? o.filter(x => x !== k) : [...o, k]; S.lim = 120; render(true); deepSoon(0); },
   clearq: () => { S.q = ''; $('#q').value = ''; $('#qx').hidden = true; seek(); render(true); $('#q').focus(); },
   endq: () => { const f = S.from || { v: 'files' }; $('#q').blur(); go(f.v, { dir: f.dir || 0, cat: f.cat || null, set: f.set || null }); $('#main').scrollTop = f.y || 0; },
   hit: b => { const c = hits[b.dataset.i]; if (c) { $('#q').blur(); A[c.a]({ dataset: c.d || {} }); } }, totab: b => { const { v, t } = b.dataset; S.tab[v] = t; go(v, { dir: 0, cat: null }); }, resoft: () => { toast('กำลังเทียบกับ Drive', 0, 1); sync(true); }

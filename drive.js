@@ -51,10 +51,10 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
         out.push(...r.changes); t = r.nextPageToken; next = r.newStartPageToken || next; } while (t);
       return { changes: out, token: next };
     },
-    /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200 */
     /** ไฟล์ที่เปิดดูหลังเวลานี้ การเปิดดูไม่ขึ้นในรายการที่เปลี่ยน (changes) จึงต้องถามแยก */
     viewed: since => listAll(`trashed = false and viewedByMeTime > '${new Date(since).toISOString()}'`),
-    inside: async (q, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and fullText contains '${q.replace(/[\\']/g, '\\$&')}'`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
+    /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200   ws = [[คำ, คำที่ใช้แทนได้], ...] ต้องมีครบทุกกลุ่ม */
+    inside: async (ws, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and ${ws.map(g => `(${g.map(w => `fullText contains '${w.replace(/[\\']/g, '\\$&')}'`).join(' or ')})`).join(' and ')}`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
     patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
     create: body => json('POST', '/files', { body: born(body), query: { fields: FIELDS } }),
     copy: (id, body) => json('POST', '/files/' + encodeURIComponent(id) + '/copy', { body: born(body), query: { fields: FIELDS } }),
