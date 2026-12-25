@@ -21,7 +21,7 @@ const DeskRoom = (() => {
   function createRoom(x) {
     const { $, esc, icon: ic } = x; let TIMES = [], WEATHERS = [], CAT = [], COL = {}, BASE = {}, pet = null, slot = 'wall', mine = {}, prev = null, timer = 0, going = null, hot = '';
     try { mine = clean(JSON.parse(localStorage.getItem(KEY))); } catch (_) { /* อ่านค่าที่จำไว้ไม่ได้ ใช้ห้องเริ่มต้น */ }
-    const want = () => ({ ...BASE, ...mine, pos: mine.pos || {} }), on = () => { const p = $('#petdress'); return !!p && p.dataset.m === 'room'; };
+    const want = () => ({ ...BASE, ...mine, pos: mine.pos || {} }), on = () => { const p = x.box(); return !!p && p.dataset.m === 'room'; };
     const local = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (_) { /* จำในเครื่องไม่ได้ ยังมีในไฟล์ค่า */ } };
 
     /* hour: null = มืดสว่างตามแอป */

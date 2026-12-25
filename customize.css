@@ -52,3 +52,4 @@ dialog:has(#cz)::backdrop{background:transparent}
 #songnow{display:flex;align-items:center;gap:6px}#songnow .grow{min-width:0;display:grid;margin-inline-start:8px}#songnow [data-act=prevsong] .i{transform:scaleX(-1)}#songnow b{font-weight:500;font-size:17px}
 .songlist{display:grid}.songlist [aria-pressed=true]{color:var(--acc);font-weight:500}
 .player{gap:8px}.player .plist{margin-inline-start:-6px}
+.fits{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.fits img{width:84px;height:84px}

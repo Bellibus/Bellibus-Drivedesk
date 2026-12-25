@@ -157,7 +157,7 @@ const empty = (i, h, t, b = '') => `<div class="empty">${star}<h2>${h}</h2><p cl
 const catTile = c => { const f = kids(0).filter(n => n.cat === c.id); return `<button class="cat" data-act="cat" data-cat="${c.id}" style="--c:${c.c}"><span class="ico">${ic(c.ic)}</span><span><b>${c.n}</b><span>${f.length} รายการ</span></span></button>`; };
 const tools = `<div class="bar"><button class="btn sun onlypc" data-act="new">${ic('plus')}เพิ่ม</button><button class="btn q" data-act="picking">${ic('ticks')}เลือก</button>`;
 
-const decor = DeskRoom.createRoom({ $, $$, esc, icon: ic, fail, calm: () => calm.matches, painted: () => painted(), can: () => !READONLY && !!cfg.data, night: () => isNight(), data: () => cfg.data, write: fn => loading(cfg.update(fn)) });
+const decor = DeskRoom.createRoom({ box: () => fitOn(), $, $$, esc, icon: ic, fail, calm: () => calm.matches, painted: () => painted(), can: () => !READONLY && !!cfg.data, night: () => isNight(), data: () => cfg.data, write: fn => loading(cfg.update(fn)) });
 /* จิบิ: ผืนวาดเดียวตลอดชีวิตแอป ย้ายไปอยู่ในห้องหรือในกล่องแต่งตัว และหยุดวาดเมื่อไม่อยู่ในจอ */
 let pet = null, petErr = '', petEye = null, wear = {}; try { wear = JSON.parse(localStorage.getItem('bellibus-chibi-outfit')) || {}; } catch (_) { /* อ่านค่าที่จำไว้ไม่ได้ ใช้ชุดเริ่มต้น */ }
 const PLAY = [['desk','นั่งคอม'],['petcat','ลูบแมว'],['playcat','เล่นกับแมว'],['chase','วิ่งไล่แมว'],['nap','นอนกับแมว'],['feed','ให้ขนมแมว'],['water','รดน้ำต้นไม้'],['tea','จิบชา'],['read','อ่านหนังสือ'],['guitar','เล่นกีตาร์'],['paint','วาดรูป']];
@@ -166,6 +166,9 @@ const ACTS = [['wave','โบกมือ'],['dance','เต้น'],['game','�
 const COL = { coat: ['#f4f6fb','#8fd9d5','#8fbdf0','#ffc2d1','#cdbbf5','#ffe08a','#a9d8a0','#e8705f','#3d4560'], pants: ['#58555c','#2f3a55','#c8b79c','#e9ecf3','#6e8fb8'], boots: ['#f1f3f9','#6fd0cb','#ffd35c','#ff9fae','#8a6248','#3a3f52'], hair: ['#fbfcff','#f6dfae','#c98d5a','#5b4438','#34343f','#f5b3c8','#a9c6f5'] };
 let CLO = [{ key: 'top', name: 'เสื้อ', color: 'coat', items: [] }, { key: 'bottom', name: 'กางเกง', color: 'pants', items: [] }, { key: 'shoes', name: 'รองเท้า', color: 'boots', items: [] }], WEAR0 = { coat: '#f4f6fb', pants: '#58555c', boots: '#f1f3f9', hair: '#fbfcff', hood: false, headphones: false }, slot = 'top';
 const worn = k => wear[k] ?? WEAR0[k], hooded = () => { const t = CLO.find(c => c.key === 'top'), i = t && t.items.find(i => i.id === worn('top')); return !t || !t.items.length || !!(i && i.hood); };
+/* ชุดสำเร็จจาก SETS ใน chibi.js: เปลี่ยนทั้งชุด แต่เก็บสีผม สีตา และหูฟังไว้ */
+let FITS = [], wearOld = null; const fitOf = s => { const o = { ...WEAR0, ...s.outfit }; ['hair', 'eyes', 'headphones'].forEach(k => { delete o[k]; if (k in wear) o[k] = wear[k]; }); return o; };
+const inFit = s => { const o = fitOf(s); return Object.keys(o).every(k => (wear[k] ?? WEAR0[k]) === o[k]); };
 const petWear = () => pet.setOutfit({ ...WEAR0, ...wear, hood: !!worn('hood') && hooded(), headphones: !!worn('headphones') || Music.on });
 function placePet() {
   if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || Mini.stage || $('#chibi-stage'); if (petEye) petEye.disconnect();
@@ -176,9 +179,9 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250348'), import('./chibi-model.js?v=2612250348')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250400'), import('./chibi-model.js?v=2612250400')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
-    if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
+    if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
     pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); focus.moved(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
   } catch (e) { console.error(e); petErr = 'โหลดจิบิไม่สำเร็จ ลองรีเฟรชหน้านี้'; const m = $('#petmsg'); if (m) m.textContent = petErr; }
@@ -363,11 +366,11 @@ const B = {
   mk(t) { ctx.t = t; dlg('สร้าง ' + TY[t][0], `<label>ชื่อ<input class="in" id="fname" data-focus autocomplete="off"></label><p class="err" id="err" role="alert"></p>`, cancel + '<button class="btn">สร้าง</button>', '', 'mk'); },
   dress(t = slot) {
     slot = t; const pr = (a, b) => ` aria-pressed="${a === b}"`, c = CLO.find(x => x.key === t), ck = t === 'hair' ? 'hair' : c && c.color, bare = c && c.items.length && worn(t) === 'none';
-    const tabs = [...CLO.map(x => [x.key, x.name]), ['hair', 'สีผม'], ['pose', 'ท่าทาง']], tog = (k, n) => `<button class="tog" role="switch" aria-checked="${!!worn(k)}" data-act="wear" data-k="${k}">${n}<i></i></button>`;
-    const body = t === 'pose' ? `<div class="chips">${ACTS.map(a => `<button class="chip" data-act="pose" data-p="${a[0]}">${a[1]}</button>`).join('')}</div><h3>ในห้อง</h3><div class="chips">${PLAY.map(a => `<button class="chip" data-act="play" data-p="${a[0]}">${a[1]}</button>`).join('')}</div>`
+    const tabs = [...(FITS.length ? [['set', 'ชุดสำเร็จ']] : []), ...CLO.map(x => [x.key, x.name]), ['hair', 'สีผม'], ['pose', 'ท่าทาง']], tog = (k, n) => `<button class="tog" role="switch" aria-checked="${!!worn(k)}" data-act="wear" data-k="${k}">${n}<i></i></button>`;
+    const body = t === 'set' ? `<div class="pieces fits">${FITS.map(s => `<button data-act="wearset" data-k="set" data-c="${esc(s.id)}" aria-pressed="${inFit(s)}"><img src="thumbs/set-${esc(s.id)}.webp" alt=""><span>${esc(s.name)}</span></button>`).join('')}</div>${wearOld ? `<button class="btn q" data-act="wearback">${ic('back')}กลับไปชุดก่อนหน้า</button>` : ''}` : t === 'pose' ? `<div class="chips">${ACTS.map(a => `<button class="chip" data-act="pose" data-p="${a[0]}">${a[1]}</button>`).join('')}</div><h3>ในห้อง</h3><div class="chips">${PLAY.map(a => `<button class="chip" data-act="play" data-p="${a[0]}">${a[1]}</button>`).join('')}</div>`
       : (c && c.items.length ? `<div class="pieces">${c.items.map(i => `<button data-act="wear" data-k="${c.key}" data-c="${esc(i.id)}"${pr(worn(c.key), i.id)}>${i.id === 'none' ? '' : `<img src="thumbs/${esc(c.key)}-${esc(i.id)}.webp" alt="">`}<span>${esc(i.name)}</span></button>`).join('')}</div>` : '')
       + (ck && COL[ck] && !bare ? `<div class="dots"><b>สี</b><div>${COL[ck].map((x, i) => `<button class="dot2" style="--c:${x}" data-act="wear" data-k="${ck}" data-c="${x}" aria-label="สีที่ ${i + 1}"${pr(worn(ck), x)}></button>`).join('')}</div></div>` : '') + (t === 'top' && hooded() ? tog('hood', 'ใส่ฮู้ด') : '') + (t === 'hat' || t === 'hair' ? tog('headphones', 'หูฟัง') : '');
-    if ($('#dress')) { $('#dress').innerHTML = body; $$('.slots .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); return; }
+    if (fitOn() && $('#dress')) { $('#dress').innerHTML = body; $$('.slots .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); return; }
     fitBox('fit', 'แต่งตัวจิบิ', `<div class="slots">${tabs.map(x => `<button class="chip" data-act="slot" data-t="${x[0]}"${pr(t, x[0])}>${esc(x[1])}</button>`).join('')}</div><div id="dress" class="czp">${body}</div><div class="row wrap"><button class="btn q" data-act="wearany">${ic('dice')}สุ่มชุด</button><button class="btn q" data-act="wearno">ชุดเดิม</button></div>`); },
   room() { fitBox('room', 'จัดห้อง', decor.html()); },
   fold(ids) { const ns = ids.map(by).filter(n => n && n.t === 'folder'), n = ns[0]; if (!n) return; const y = $('#fold') ? $('#dlg .db').scrollTop : 0, o = foldOf(n), on = (a, b) => ` aria-pressed="${a === b}"`, cc = o.c || (catOf(n) || { c: TY.folder[2] }).c; ctx = { ids: ns.map(x => x.id), id: n.id };
@@ -397,14 +400,16 @@ function pk() {
   const same = ctx.ids.every(i => by(i).p === ctx.at); $('#mvok').textContent = same ? 'อยู่ที่นี่อยู่แล้ว' : 'ย้ายมาที่ ' + (at ? (at.n.length > 22 ? at.n.slice(0, 22) + '…' : at.n) : 'ชั้นบนสุด'); $('#mvok').disabled = same;
 }
 function saveWear() { try { localStorage.setItem('bellibus-chibi-outfit', JSON.stringify(wear)); } catch (_) { /* จำชุดไม่ได้ แต่ยังใส่ได้ในรอบนี้ */ }
-  if ($('#petdress')) B.dress(); dressUp(); }
+  if (fitOn()) B.dress(); dressUp(); }
 /* กดชิ้นไหน ชิ้นนั้นขึ้นว่ากำลังใส่ทันที แล้วค่อยเปลี่ยนชุดจริง กดรัวๆ ใส่เฉพาะชุดล่าสุด */
 let fit1 = 0; async function dressUp() { const me = ++fit1, box = $('#petdress'), k = tapped && $(`#dress [data-k="${tapped.k}"][data-c="${tapped.c}"]`); if (box) box.classList.add('work'); if (k) k.classList.add('busy');
   await painted(); if (me !== fit1) return; try { await petWear(); } catch (e) { fail(e, 'เปลี่ยนชุดไม่สำเร็จ: '); } if (me !== fit1) return; tapped = null; if (box) box.classList.remove('work'); $$('#dress .busy').forEach(e => { e.classList.remove('busy'); an(e, [{ transform: 'scale(.92)' }, { transform: 'none' }], 480); }); }
 let tapped = null;
 /* แต่งตัวกับจัดห้องใช้กล่องเดียวกัน สลับหน้าแล้วจิบิอยู่ในผืนวาดเดิม */
+/* ปิดกล่องแล้วเนื้อหาเดิมยังค้างในหน้า ต้องถามว่ากล่องเปิดอยู่จริง ไม่อย่างนั้นกดรอบสองจะไม่เปิด */
+const fitOn = () => D().open && !closing && $('#petdress');
 function fitBox(m, h, inner) {
-  const p = $('#petdress'), seg = `<div class="seg fitseg">${[['dress', 'fit', 'แต่งตัว'], ['room', 'room', 'จัดห้อง']].map(x => `<button data-act="${x[0]}" data-m="${x[1]}" aria-pressed="${x[1] === m}">${x[2]}</button>`).join('')}</div>`;
+  const p = fitOn(), seg = `<div class="seg fitseg">${[['dress', 'fit', 'แต่งตัว'], ['room', 'room', 'จัดห้อง']].map(x => `<button data-act="${x[0]}" data-m="${x[1]}" aria-pressed="${x[1] === m}">${x[2]}</button>`).join('')}</div>`;
   if (!p) return dlg(h, `${seg}<div class="petbox" id="petdress" data-m="${m}"></div><div id="fitp" class="czp">${inner}</div>`, '', 'side');
   if (p.dataset.m === m) return; p.dataset.m = m; p.classList.add('wait'); $('#dt').textContent = h; $$('.fitseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('#fitp').innerHTML = inner; $('#dlg .db').scrollTop = 0;
   an($('#fitp'), [{ transform: `translateX(${m === 'room' ? 24 : -24}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 420);
@@ -529,6 +534,7 @@ const A = {
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
   resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); await Push.forget(); Auth.revoke(); location.reload(); },
   dress: () => B.dress(), room: () => B.room(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
+  wearset: b => { const s = FITS.find(s => s.id === b.dataset.c); if (!s || inFit(s)) return; if (!FITS.some(inFit)) wearOld = { ...wear }; tapped = { k: 'set', c: s.id }; wear = fitOf(s); saveWear(); }, wearback: () => { if (!wearOld) return; wear = wearOld; wearOld = null; saveWear(); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; tapped = b.dataset.c ? { k, c: b.dataset.c } : null; wear[k] = b.dataset.c || !worn(k); saveWear(); },
   float: () => Mini.toggle(), music: () => Music.toggle(), songs: () => B.songs(), song: b => { Music.on && Music.id === b.dataset.t ? Music.toggle() : Music.pick(b.dataset.t); }, nextsong: () => Music.next(), prevsong: () => Music.prev(), songmode: b => { Music.mode = b.dataset.t; },
