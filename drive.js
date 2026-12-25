@@ -6,6 +6,8 @@ const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-dri
 const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties';
 
 class DriveError extends Error { constructor(m, status, reason) { super(m); this.status = status; this.reason = reason; } }
+/** จดเวลาที่สร้างจากแอปนี้ไว้ที่ไฟล์ ตัวแจ้งเตือน (push/worker.mjs) จะได้ไม่เตือนไฟล์ที่เจ้าของเพิ่งส่งเอง */
+const born = b => ({ ...b, properties: { ...b.properties, drivedeskNew: String(Date.now()) } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** getToken() คืน token ที่ยังไม่หมดอายุ หรือโยน DriveError 401 */
@@ -50,8 +52,8 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200 */
     inside: async (q, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and fullText contains '${q.replace(/[\\']/g, '\\$&')}'`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
     patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
-    create: body => json('POST', '/files', { body, query: { fields: FIELDS } }),
-    copy: (id, body) => json('POST', '/files/' + encodeURIComponent(id) + '/copy', { body, query: { fields: FIELDS } }),
+    create: body => json('POST', '/files', { body: born(body), query: { fields: FIELDS } }),
+    copy: (id, body) => json('POST', '/files/' + encodeURIComponent(id) + '/copy', { body: born(body), query: { fields: FIELDS } }),
     blob: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).blob(),
     /** เนื้อไฟล์สำหรับเปิดดู  as = ให้ Google แปลงก่อน (ไม่เกิน 10 MB)  range = เฉพาะช่วงไบต์ */
     media: (id, { as, range, signal } = {}) => call('GET', '/files/' + encodeURIComponent(id) + (as ? '/export' : ''), { query: as ? { mimeType: as } : { alt: 'media' }, headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal }),
@@ -62,7 +64,7 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     dropPermission: (id, pid) => call('DELETE', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`),
     /** ส่งไฟล์แบบ resumable: เปิดช่องส่งก่อน แล้วส่งเนื้อไฟล์ตรงถึง Google */
     async openUpload(file, name, parent) {
-      const r = await call('POST', UP + '/files', { query: { uploadType: 'resumable', fields: FIELDS }, body: { name, parents: [parent] }, headers: { 'X-Upload-Content-Type': file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(file.size) } });
+      const r = await call('POST', UP + '/files', { query: { uploadType: 'resumable', fields: FIELDS }, body: born({ name, parents: [parent] }), headers: { 'X-Upload-Content-Type': file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(file.size) } });
       const loc = r.headers.get('Location'); if (!loc || new URL(loc).host !== 'www.googleapis.com') throw new DriveError('Google ไม่เปิดช่องส่งไฟล์'); return loc;
     }
   };

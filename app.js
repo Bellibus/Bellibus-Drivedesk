@@ -67,7 +67,7 @@ const Auth = (() => {
   }
   return { left, ask, drop, get mail() { return mail; }, get: () => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; },
     /** เรียกเป็นอย่างแรกในการกด เบราว์เซอร์จึงยอมให้เปิดหน้าต่างต่ออายุ */
-    fresh: () => left() > 240000 ? Promise.resolve() : ask(), revoke: () => { if (tok && window.google) google.accounts.oauth2.revoke(tok); drop(); } };
+    fresh: () => left() > 240000 ? Promise.resolve() : ask(), revoke: () => { /* การยกเลิกที่ Google ถอนสิทธิ์ทั้งแอป รวมของตัวแจ้งเตือนในเครื่องอื่นด้วย เมื่อเปิดใช้ตัวแจ้งเตือนจึงทิ้งแค่ token ของเครื่องนี้ */ if (tok && window.google && !window.DRIVEDESK.push) google.accounts.oauth2.revoke(tok); drop(); } };
 })();
 const drive = createDrive({ getToken: Auth.get }), idx = DeskStore.createIndex({ drive });
 const cfg = createConfig({ drive, onError: e => fail(e, 'ยังบันทึกหมวด ดาว หรือประวัติลง Drive ไม่ได้: ') });
@@ -176,7 +176,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250324'), import('./chibi-model.js?v=2612250324')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250329'), import('./chibi-model.js?v=2612250329')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -388,7 +388,7 @@ const B = {
     const d = D(), y = d.open && $('#cz') && $('#cz').dataset.p === t + CZ.cat ? $('#dlg .db').scrollTop : 0;
     dlg('ปรับแต่ง', `<div id="cz" data-p="${t + CZ.cat}"><div class="seg">${[['color','สี'],['icon','ไอคอน'],['home','หน้าแรก'],['cat','หมวด']].map(x => `<button data-act="cztab" data-t="${x[0]}"${on(t, x[0])}>${x[1]}</button>`).join('')}</div><div class="czp">${P[t]()}${t === 'cat' ? '' : '<button class="btn q" data-act="lookreset">กลับเป็นค่าเริ่มต้น</button>'}</div></div>`, '', 'side'); $('#dlg .db').scrollTop = y;
   },
-  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button><h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>`); }
+  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button>${Push.row()}<h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>`); }
 };
 function pk() {
   const at = by(ctx.at), q = ctx.f.trim().toLowerCase(), a = q ? live().filter(n => n.t === 'folder' && n.n.toLowerCase().includes(q)) : kids(ctx.at).filter(n => n.t === 'folder');
@@ -459,6 +459,11 @@ const viewer = DeskView.createViewer({ drive, dlg: $('#view'), icon: ic, onOpen:
 const view = (n, find) => { const f = idx.raw.get(n.id); if (!f) return toast('ไม่พบไฟล์นี้แล้ว'); seen = n.id; recall(n.id); viewer.open(f, starOf(), find); };
 /* เมล (mail.js) อ่านอย่างเดียว */
 const Mail = DeskMail.createMail({ call: drive.call, pool: DriveKit.pool, esc, icon: ic, when, empty, dlg, shut, toast, fail, render, kind: DeskStore.kind, look: t => [TY[t][1], TY[t][2]], open: () => D().open && !closing, on: () => Auth.mail, live: () => $('#gate').hidden && Auth.left() > 0, connect: () => Auth.ask(true), renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop(), shown: () => S.v === 'mail', tab: () => S.tab.mail, tabTo: t => { S.tab.mail = t; }, go: () => go('mail', { dir: 0, cat: null }), me: () => ACC ? ACC.user.emailAddress : '', project: String(CID || '').split('-')[0], pause: () => { if (pet) pet.pause(); }, resume: placePet });
+/* แจ้งเตือนตอนปิดแอป (push.js) */
+const Push = DeskPush.createPush({ url: window.DRIVEDESK && window.DRIVEDESK.push || '', clientId: CID, esc, icon: ic, dlg, toast, isOpen: () => D().open && !closing, show: async ids => {
+  if (ids.some(i => !by(i))) await sync(); const a = ids.map(by).filter(Boolean); if (!a.length) return toast('ไม่พบไฟล์จากแจ้งเตือน อาจถูกลบหรือเลิกแชร์แล้ว');
+  if (a.length === 1) return a[0].t === 'folder' ? go('files', { dir: a[0].id, cat: null }) : view(a[0]);
+  dlg('ไฟล์ใหม่', a.map(n => `<button class="opt" data-act="pushfile" data-id="${esc(n.id)}"><span class="fi" style="--c:${TY[n.t][2]}">${ic(TY[n.t][1])}</span><span class="grow">${esc(n.n)}</span></button>`).join('')); } });
 const make = (label, what, job, cat) => run(label, what, async () => { const f = await job(); return { done: [{ before: f, after: f }], failed: [] }; }, { done: r => { if (cat && r.done[0].after.parents[0] === idx.rootId) cfg.update(c => { c.fileCat[r.done[0].after.id] = cat; }); } });
 /* รูปย่อในแผ่นรายละเอียด */
 let shown = null; async function peek(n) { try { const b = await drive.blob(n.id); if (ctx.id !== n.id || !D().open) return; const p = $('#dlg .pv'); if (!p) return; if (shown) URL.revokeObjectURL(shown); shown = URL.createObjectURL(b); const i = new Image(); i.alt = n.n; i.onload = () => p.replaceChildren(i); i.src = shown; } catch (e) { console.warn('แสดงรูปไม่ได้', e); if (e.status === 401) fail(e); } }
@@ -522,7 +527,7 @@ const A = {
   keep: b => { S.keep[b.dataset.k] = b.dataset.id; render(); }, restore: b => run('กู้คืน', `“${b.closest('.it').querySelector('.nm').textContent}”`, t => ops.restore([b.dataset.id], t), { ids: [b.dataset.id], away: 1 }),
   morerows: () => { S.lim += 200; render(); }, stopup: () => { stopUp = true; xhrs.forEach(x => x.abort()); }, updir: () => $('#folder').click(), upgo: () => { const t = ctx.tree; shut(); if (t) upload(t); }, reup: () => { shut(); if (again) again(); }, login: () => login(), renew: () => Auth.ask().then(() => { cfg.retry(); sync(); }, fail),
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
-  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); Auth.revoke(); location.reload(); },
+  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); await Push.forget(); Auth.revoke(); location.reload(); },
   dress: () => B.dress(), room: () => B.room(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; tapped = b.dataset.c ? { k, c: b.dataset.c } : null; wear[k] = b.dataset.c || !worn(k); saveWear(); },
@@ -544,7 +549,7 @@ const A = {
   endq: () => { const f = S.from || { v: 'files' }; $('#q').blur(); go(f.v, { dir: f.dir || 0, cat: f.cat || null, set: f.set || null }); $('#main').scrollTop = f.y || 0; },
   hit: b => { const c = hits[b.dataset.i]; if (c) { $('#q').blur(); A[c.a]({ dataset: c.d || {} }); } }, totab: b => { const { v, t } = b.dataset; S.tab[v] = t; go(v, { dir: 0, cat: null }); }, resoft: () => { toast('กำลังเทียบกับ Drive', 0, 1); sync(true); }
 };
-Object.assign(A, decor.acts); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
+Object.assign(A, decor.acts, Push.acts, { pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
 const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
@@ -616,10 +621,11 @@ async function boot() {
     let fast = had; if (!had && !READONLY) { gate('กำลังเปิดโต๊ะทำงาน', 'กำลังดึงรายการไฟล์ที่จำไว้ใน Drive'); try { fast = idx.adopt(await snap.load()); } catch (e) { if (e.status === 401) throw e; console.warn('อ่านสำเนารายการไฟล์ไม่ได้', e); } }
     if (!fast) await idx.sync(n => gate('กำลังอ่านรายการไฟล์ทั้ง Drive', `พบแล้ว ${n.toLocaleString('th-TH')} รายการ เปิดหน้านี้ค้างไว้จนเสร็จ ครั้งต่อไปแอปจะจำรายการนี้ไว้ให้`)); S.at = fast ? 0 : Date.now();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); setTimeout(keepSnap, 6000);
-    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else autosort(); Mail.check(true); if (!pet && !petErr) setTimeout(wakePet, 250);
+    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else autosort(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250);
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); });
+Push.listen(() => $('#gate').hidden);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); else if ($('#gate').hidden) Push.take(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); });
 setInterval(() => { if ($('#gate').hidden && Auth.left() <= 0) need(); }, 30000);
 addEventListener('beforeunload', e => { keepLook(); if (working || cfg.dirty) e.preventDefault(); });
 render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else gate('Bellibus Drivedesk', 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn);
