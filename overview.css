@@ -1,0 +1,16 @@
+/* ภาพรวม Drive (overview.js)  สีของแถบพื้นที่คงที่ ไม่ตามสีที่ผู้ใช้เลือก เพราะแต่ละสีหมายถึงของคนละอย่าง ตรวจแล้วว่าคนตาบอดสีแยกออก */
+.ovg{display:grid;gap:14px}.ovc{display:grid;gap:12px;align-content:start;min-width:0}.ovc>.row{align-items:flex-start}.ovc .btn{padding:8px 16px;flex:none}
+.ovts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ovt{display:grid;gap:2px;align-content:start;padding:16px 18px;border-radius:26px;min-width:0}.ovt b{font-size:26px;line-height:1.25}
+.ovr{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:20px;min-height:62px}button.ovr:hover{background:var(--soft)}
+.ovl{display:flex;align-items:baseline;gap:12px}.ovl .nm{flex:1;min-width:0;font-weight:500;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ovl b{flex:none}
+.ovb{display:block;height:8px;border-radius:0 4px 4px 0;margin:5px 0 3px;background:var(--track)}.ovb i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--fill)}
+.ovm{display:block;overflow-wrap:anywhere;line-height:1.4}
+.ovs{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden}.ovs i{min-width:0}
+.ka{background:#4c8ff0}.kb{background:#cf8d1c}.kc{background:#8a6fd6}.kf{background:var(--track)}
+:root[data-tone=night] :is(.ka,.kb,.kc){filter:brightness(1.3)}
+.ovk{list-style:none;margin:0;padding:0;display:grid;gap:4px 28px}.ovk li{display:flex;align-items:center;gap:10px}.ovk i{width:12px;height:12px;border-radius:4px;flex:none}.ovk b{margin-inline-start:auto}
+.ovy{list-style:none;margin:0;padding:0;display:flex;align-items:flex-end;gap:2px}.ovy li{flex:1 1 0;display:grid;justify-items:center;gap:4px;font-size:13px;text-align:center;min-width:0}.ovy i{margin-bottom:-4px;width:min(24px,70%);border-radius:4px 4px 0 0;background:var(--fill)}.ovy span{border-top:1px solid var(--line);width:100%;padding-top:4px;line-height:1.3}
+.ovf{margin:18px 4px 0}.ovn{margin-top:12px}
+@container (min-width:700px){.ovts{grid-template-columns:repeat(4,1fr)}.ovk{grid-template-columns:1fr 1fr}}
+@container (min-width:900px){.ovg{grid-template-columns:1fr 1fr}.ovts,.ovts+.ovc{grid-column:1/-1}}

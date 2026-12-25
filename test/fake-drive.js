@@ -23,7 +23,7 @@ module.exports = function (o = {}) {
     if (o.token && headers.authorization !== 'Bearer ' + o.token()) return err(401, 'authError');
     const over = o.fault && o.fault(method, p, q); if (over) return over === 'net' ? 'net' : over;
     const up = p.startsWith('/upload'), id = (p.match(/\/files\/([^/]+)/) || [])[1], f = id && N[decodeURIComponent(id)];
-    if (p.endsWith('/about')) return { status: 200, body: { user: { displayName: 'T', emailAddress: 't@example.com' }, storageQuota: { limit: String(15 * 2 ** 30), usage: String(3 * 2 ** 30) } } };
+    if (p.endsWith('/about')) return { status: 200, body: { user: { displayName: 'T', emailAddress: 't@example.com' }, storageQuota: { limit: String(15 * 2 ** 30), usage: String(3 * 2 ** 30), usageInDrive: String(2 * 2 ** 30), usageInDriveTrash: String(2 ** 29) } } };
     if (p.endsWith('/startPageToken')) return { status: 200, body: { startPageToken: String(tok) } };
     if (p.endsWith('/changes')) { const ids = [...new Set(log.slice(+q.get('pageToken') - 1))]; return { status: 200, body: { newStartPageToken: String(tok), changes: ids.map(i => N[i] ? { fileId: i, removed: false, file: pub(N[i]) } : { fileId: i, removed: true }) } }; }
     if (id && !f) return err(404, 'notFound');

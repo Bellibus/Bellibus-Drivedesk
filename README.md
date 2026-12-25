@@ -12,6 +12,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `mail.js` reads Gmail, read only, nothing from a mail is stored on the device
 - `find.js` ranks search results, `sets.js` groups files from many folders on one page (ids only, files stay where they are)
 - `sort.js` puts new top-level items into categories (app settings only, files are not moved)
+- `overview.js` storage, file types and folder usage, worked out on the device from the local index
 - `focus.js` work and break timer, to-do list, room items earned by finished rounds
 - `mini.js` the room in a small always-on-top window (Chrome and Edge on a computer)
 - `push.js`, `sw.js` notifications for new files, `push/` the small checker behind them (Cloudflare Workers, see `push/README.md`)

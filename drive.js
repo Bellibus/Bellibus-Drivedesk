@@ -44,7 +44,7 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
   }
   return {
     call, json, get, listAll,
-    about: () => json('GET', '/about', { query: { fields: 'user(displayName,emailAddress),storageQuota(limit,usage)' } }),
+    about: () => json('GET', '/about', { query: { fields: 'user(displayName,emailAddress),storageQuota(limit,usage,usageInDrive,usageInDriveTrash)' } }),
     startToken: async () => (await json('GET', '/changes/startPageToken')).startPageToken,
     async changes(token) {
       const out = []; let t = token, next;
