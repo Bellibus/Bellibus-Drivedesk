@@ -48,3 +48,7 @@ dialog:has(#cz)::backdrop{background:transparent}
 .dots3{display:flex;gap:8px;justify-content:center;padding:4px}.dots3 i{width:9px;height:9px;border-radius:50%;background:var(--fill);animation:hop .7s ease-in-out infinite alternate}.dots3 i:nth-child(2){animation-delay:.16s}.dots3 i:nth-child(3){animation-delay:.32s}@keyframes hop{to{transform:translateY(-8px);opacity:.5}}
 /* ปิดการเคลื่อนไหวไว้: ยังต้องเห็นว่ากำลังทำงาน จึงเหลือการจางเข้าออก */
 @media(prefers-reduced-motion:reduce){:is(.busy::after,.it.busy .fi::after,.spin,#work.on i,.dots3 i){animation:breath 1.2s ease-in-out infinite alternate!important}#work.on i{width:100%}}
+/* รายการเพลง */
+#songnow{display:flex;align-items:center;gap:6px}#songnow .grow{min-width:0;display:grid;margin-inline-start:8px}#songnow [data-act=prevsong] .i{transform:scaleX(-1)}#songnow b{font-weight:500;font-size:17px}
+.songlist{display:grid}.songlist [aria-pressed=true]{color:var(--acc);font-weight:500}
+.player{gap:8px}.player .plist{margin-inline-start:-6px}

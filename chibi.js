@@ -2750,7 +2750,7 @@ function wallTex(id) {
   const S = 512, [c, g] = canvas(S, S);
   g.fillStyle = "#fff";
   g.fillRect(0, 0, S, S);
-  const d = "#e3ebf8", two = (f) => {
+  const d = "#e3ebf8", two2 = (f) => {
     for (const [x, y] of [[128, 128], [384, 384]]) {
       g.save();
       g.translate(x, y);
@@ -2796,7 +2796,7 @@ function wallTex(id) {
       g.fill();
     }
   }
-  if (id === "flower") two(() => {
+  if (id === "flower") two2(() => {
     for (let i = 0; i < 6; i++) {
       const a = i * PI / 3;
       g.beginPath();
@@ -2814,7 +2814,7 @@ function wallTex(id) {
       g.fill();
     }
   });
-  if (id === "cloud") two(() => {
+  if (id === "cloud") two2(() => {
     for (const [x, y, r] of [[-44, 12, 25], [-14, -8, 34], [26, 0, 28], [54, 15, 20], [5, 18, 27]]) {
       g.beginPath();
       g.arc(x, y, r, 0, 7);
@@ -2999,8 +2999,8 @@ var FURN2 = ["bed", "desk", "plant", "lamp", "rug", "shelf", "deco", "side", "ho
 var COLORED = { rug: "rugColor", bed: "bedColor", chair: "chairColor", pet: "petColor" };
 var Room = class {
   constructor(lights, cfg = {}) {
-    const g = this.g = new THREE9.Group(), std = (o) => new THREE9.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6, sheenColor: "#ffffff", ...o }), two = { side: 2, shadowSide: THREE9.BackSide };
-    const M = this.M = { matte: std({}), gloss: std({ roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.5 }), leaf: std({ roughness: 0.7, ...two }), glow: new THREE9.MeshBasicMaterial({ vertexColors: true }), curtain: std({ ...two, transparent: true, opacity: 0.8, forceSinglePass: true }) };
+    const g = this.g = new THREE9.Group(), std = (o) => new THREE9.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6, sheenColor: "#ffffff", ...o }), two2 = { side: 2, shadowSide: THREE9.BackSide };
+    const M = this.M = { matte: std({}), gloss: std({ roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.5 }), leaf: std({ roughness: 0.7, ...two2 }), glow: new THREE9.MeshBasicMaterial({ vertexColors: true }), curtain: std({ ...two2, transparent: true, opacity: 0.8, forceSinglePass: true }) };
     const fur = () => {
       const m = new THREE9.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, depthWrite: true });
       m.onBeforeCompile = FUR;
@@ -3859,9 +3859,9 @@ import * as THREE10 from "three";
 import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry as RoundedBoxGeometry3 } from "three/addons/geometries/RoundedBoxGeometry.js";
 var CATALOG = [
-  { key: "top", name: "เสื้อ", color: "coat", items: [{ id: "hoodie", name: "ฮู้ดขนนุ่ม", hood: true }, { id: "sweater", name: "ไหมพรมลายเปีย" }, { id: "tee", name: "เสื้อยืด" }, { id: "raincoat", name: "เสื้อกันฝน", hood: true }] },
-  { key: "bottom", name: "กางเกง", color: "pants", items: [{ id: "long", name: "ขายาว" }, { id: "shorts", name: "ขาสั้น" }, { id: "overalls", name: "เอี๊ยม" }] },
-  { key: "shoes", name: "รองเท้า", color: "boots", items: [{ id: "boots", name: "บูต" }, { id: "sneakers", name: "ผ้าใบ" }] },
+  { key: "top", name: "เสื้อ", color: "coat", items: [{ id: "hoodie", name: "ฮู้ดขนนุ่ม", hood: true }, { id: "sweater", name: "ไหมพรมลายเปีย" }, { id: "tee", name: "เสื้อยืด" }, { id: "raincoat", name: "เสื้อกันฝน", hood: true }, { id: "suit", name: "สูทผูกไท" }, { id: "cardigan", name: "คาร์ดิแกน" }, { id: "varsity", name: "แจ็กเก็ตวาร์ซิตี้" }, { id: "shirt", name: "เชิ้ตโอเวอร์ไซซ์" }, { id: "trench", name: "โค้ตยาว" }, { id: "hanbok", name: "เสื้อฮันบก" }] },
+  { key: "bottom", name: "ท่อนล่าง", color: "pants", items: [{ id: "long", name: "ขายาว" }, { id: "shorts", name: "ขาสั้น" }, { id: "overalls", name: "เอี๊ยม" }, { id: "slacks", name: "สแล็ค" }, { id: "wide", name: "ขากว้าง" }, { id: "pleated", name: "กระโปรงพลีต" }, { id: "chima", name: "กระโปรงฮันบก" }] },
+  { key: "shoes", name: "รองเท้า", color: "boots", items: [{ id: "boots", name: "บูต" }, { id: "sneakers", name: "ผ้าใบ" }, { id: "slides", name: "แตะสวม" }, { id: "flipflops", name: "แตะหูคีบ" }, { id: "slippers", name: "สลิปเปอร์กระต่าย" }, { id: "loafers", name: "โลฟเฟอร์" }, { id: "hightops", name: "ผ้าใบหุ้มข้อ" }] },
   { key: "hat", name: "หมวก", color: "hatColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "beanie", name: "ไหมพรมมีปอม" }, { id: "bucket", name: "บักเก็ต" }, { id: "cap", name: "แก๊ป" }, { id: "beret", name: "เบเรต์" }, { id: "straw", name: "หมวกสาน" }, { id: "santa", name: "ซานต้า" }, { id: "bunny", name: "หูกระต่าย" }, { id: "flower", name: "มงกุฎดอกไม้" }, { id: "crown", name: "มงกุฎ" }] },
   { key: "glasses", name: "แว่น", color: "glassColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "round", name: "กลม" }, { id: "square", name: "เหลี่ยม" }, { id: "sun", name: "กันแดด" }] },
   { key: "neck", name: "คอ", color: "neckColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "scarf", name: "ผ้าพันคอ" }, { id: "bow", name: "โบว์" }] },
@@ -3869,9 +3869,9 @@ var CATALOG = [
   { key: "pattern", name: "ลายเสื้อ", color: "patternColor", items: [{ id: "none", name: "ไม่มีลาย" }, { id: "stripe", name: "ริ้ว" }, { id: "dot", name: "จุด" }, { id: "check", name: "ตาราง" }, { id: "star", name: "ดาว" }, { id: "heart", name: "หัวใจ" }, { id: "cloud", name: "เมฆ" }] }
 ];
 var COLORS = {
-  coat: ["#f4f6fb", "#fdf1dc", "#8fd9d5", "#8fbdf0", "#ffc2d1", "#cdbbf5", "#ffe08a", "#a9d8a0", "#e8705f", "#3d4560"],
-  pants: ["#58555c", "#2f3a55", "#c8b79c", "#e9ecf3", "#6e8fb8", "#7a5a4a", "#8fbdf0", "#ffc2d1"],
-  boots: ["#f1f3f9", "#6fd0cb", "#ffd35c", "#ff9fae", "#8a6248", "#3a3f52", "#7fb0f0"],
+  coat: ["#f4f6fb", "#fdf1dc", "#8fd9d5", "#8fbdf0", "#ffc2d1", "#cdbbf5", "#ffe08a", "#a9d8a0", "#e8705f", "#3d4560", "#2b2d36", "#8b909e", "#c9a27a", "#7a3f4a"],
+  pants: ["#58555c", "#2f3a55", "#c8b79c", "#e9ecf3", "#6e8fb8", "#7a5a4a", "#8fbdf0", "#ffc2d1", "#2b2d36", "#d9607a", "#8b909e"],
+  boots: ["#f1f3f9", "#6fd0cb", "#ffd35c", "#ff9fae", "#8a6248", "#3a3f52", "#7fb0f0", "#24252c", "#ffc2d1"],
   hair: ["#fbfcff", "#f6dfae", "#c98d5a", "#5b4438", "#34343f", "#f5b3c8", "#a9c6f5", "#bfe5cf"],
   eyes: ["#7a6a66", "#4a7fc0", "#3fa59a", "#8a62c4", "#b9762f", "#c0505e"],
   hatColor: ["#8fbdf0", "#ffffff", "#ffc2d1", "#ffe08a", "#e8544f", "#a9d8a0", "#cdbbf5", "#c9a27a", "#3d4560"],
@@ -3882,6 +3882,32 @@ var COLORS = {
 };
 var DEFAULT_OUTFIT = { top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
 var HOODED = new Set(CATALOG[0].items.filter((i) => i.hood).map((i) => i.id));
+var two = (...a) => a.flatMap((k) => [k + "L", k + "R"]);
+var TOPS = {
+  hoodie: { coat: ["coat", "collar", ...two("sleeve"), "metal", "string"], thick: 1, hood: 1, out: 0.395 },
+  raincoat: { coat: ["coat", "collar", ...two("sleeve"), "metal", "string"], thick: 1, hood: 1, out: 0.395 },
+  sweater: { coat: ["sweater", ...two("swSlv")], tuck: 0.024 },
+  tee: { coat: ["tee", ...two("teeSlv")], skin: two("arm"), tuck: 6e-3 },
+  shirt: { coat: ["shirt", ...two("shSlv")], tuck: 0.016 },
+  suit: { coat: ["blazer", ...two("jkSlv")], inner: ["shirt"], trim: ["tie"], thick: 1, out: 0.395 },
+  cardigan: { coat: ["cardi", ...two("swSlv")], inner: ["tee"], thick: 1, out: 0.425 },
+  varsity: { coat: ["varsity"], inner: two("jkSlv"), trim: ["vaRib"], thick: 1, out: 0.415 },
+  trench: { coat: ["trench", ...two("jkSlv")], inner: ["shirt"], thick: 1, out: 0.255 },
+  hanbok: { coat: ["jeogori", ...two("jeoSlv")], inner: ["dong"], trim: ["goreum"], under: "tee", tuck: 0 }
+};
+var BOTTOMS = { long: ["pants"], shorts: ["shorts"], overalls: ["overall"], slacks: ["slacks"], wide: ["wide"], pleated: ["pleat"], chima: ["chima"] };
+var LEGGY = /* @__PURE__ */ new Set(["shorts", "pleated", "chima"]);
+var SHOES = { boots: two("boot"), sneakers: two("sneak"), slides: two("slide", "foot"), flipflops: two("flip", "foot"), slippers: two("slip", "foot"), loafers: two("loafer"), hightops: two("high") };
+var SETS = [
+  { id: "suit", name: "สูทเข้ม", outfit: { top: "suit", coat: "#2b2d36", bottom: "slacks", pants: "#2b2d36", shoes: "loafers", boots: "#24252c" } },
+  { id: "school", name: "นักเรียนเกาหลี", outfit: { top: "suit", coat: "#2f3a55", bottom: "pleated", pants: "#8b909e", shoes: "loafers", boots: "#24252c" } },
+  { id: "hanbok", name: "ฮันบก", outfit: { top: "hanbok", coat: "#fdf1dc", bottom: "chima", pants: "#d9607a", shoes: "flipflops", boots: "#ffc2d1", hat: "flower", hatColor: "#ffc2d1" } },
+  { id: "cafe", name: "คาเฟ่โซล", outfit: { top: "cardigan", coat: "#8fbdf0", bottom: "wide", pants: "#e9ecf3", shoes: "hightops", boots: "#3a3f52", hat: "beret", hatColor: "#c9a27a" } },
+  { id: "varsity", name: "วาร์ซิตี้", outfit: { top: "varsity", coat: "#2f5a4a", bottom: "wide", pants: "#58555c", shoes: "sneakers", boots: "#f1f3f9", hat: "cap", hatColor: "#3d4560" } },
+  { id: "winter", name: "โค้ตหน้าหนาว", outfit: { top: "trench", coat: "#c9a27a", bottom: "slacks", pants: "#58555c", shoes: "loafers", boots: "#8a6248", neck: "scarf", neckColor: "#f4f6fb" } },
+  { id: "home", name: "อยู่บ้าน", outfit: { top: "shirt", coat: "#cdbbf5", pattern: "stripe", patternColor: "#ffffff", bottom: "shorts", pants: "#e9ecf3", shoes: "slippers", boots: "#ffc2d1" } },
+  { id: "beach", name: "ไปทะเล", outfit: { top: "tee", coat: "#8fd9d5", pattern: "cloud", patternColor: "#ffffff", bottom: "shorts", pants: "#c8b79c", shoes: "flipflops", boots: "#ffd35c", hat: "straw", hatColor: "#e8705f", glasses: "sun" } }
+];
 var tidy = (o) => {
   for (const s of CATALOG) if (!s.items.some((i) => i.id === o[s.key])) o[s.key] = DEFAULT_OUTFIT[s.key];
   return o;
@@ -4773,6 +4799,8 @@ function patch(mat, o = {}) {
     uHood: o.hood ?? { value: 0 },
     uSoft: { value: o.soft ?? 0.13 },
     ...o.two ? { uTwo: { value: new THREE11.Color(o.two) } } : {},
+    ...o.long ? { uSit: { value: 0 } } : {},
+    ...o.skirt || o.under ? { uTuck: { value: 9 } } : {},
     ...o.pat ? { uPat: { value: null }, uPatC: { value: new THREE11.Color() }, uPatK: { value: 0 }, uCut: { value: 0 }, uIn: { value: 0 } } : {},
     ...o.sway ? { uHat: o.hat ?? { value: new THREE11.Vector4(0, 1, 0, 0) } } : {},
     ...o.fur ? { uFur: { value: furTex() }, uLen: { value: o.fur.len } } : {},
@@ -4781,20 +4809,22 @@ function patch(mat, o = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, mat.userData.u);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
-      vBake=aBake; vRest=position; ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
+      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.skirt || o.under ? "uniform float uTuck;" : ""} ${o.long ? "uniform float uSit;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
+      vBake=aBake; vRest=position; ${o.under ? "if(aBake.g<.5){ transformed.xz*=mix(.86,1.,smoothstep(.58,.92,position.y)); transformed.y=max(transformed.y,uTuck); }" : ""} ${o.skirt ? "transformed.xz*=mix(1.,.66,smoothstep(uTuck-.035,uTuck+.05,position.y));" : ""} ${o.long ? "if(uSit>0.&&aBake.g<.5){ float q=uSit*smoothstep(.50,.28,position.y); transformed.z*=mix(1.,.42,q*smoothstep(-.02,.10,position.z)); }" : ""} ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
       ${o.sway ? "float sw=smoothstep(.30,.60,distance(position,vec3(0.,1.5,-.02)))*smoothstep(2.0,1.35,position.y); transformed+=uSway*sw*(.7+.3*sin(position.x*23.+position.z*17.)); if(uHat.w>0.){ float hk=smoothstep(-.16,-.05,uHat.x*position.y+uHat.y*position.z-uHat.z)*uHat.w; vec3 hc=vec3(0.,1.55,-.03), hd=transformed-hc; float hl=length(hd/vec3(.432,.40,.425)); transformed=mix(transformed,hc+hd/max(hl,1.),hk); }" : ""}`);
+    if (o.long) s.vertexShader = s.vertexShader.replace("#include <skinning_vertex>", `#include <skinning_vertex>
+      if(uSit>0.){ float a=atan(position.x,position.z), fl=.012+.010*(.5+.5*sin(a*16.)), dn=max(fl-transformed.y,0.)*uSit; transformed.y+=dn; vec2 r=vec2(transformed.x,transformed.z+.02); transformed.xz+=r/max(length(r),.05)*min(dn,.16)*.55; }`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec4 vBake; varying vec3 vRest; uniform vec3 uShade; uniform vec3 uTint; uniform float uRim; uniform float uCloth; uniform float uStrand; uniform float uHood; uniform float uSoft; ${o.two ? "uniform vec3 uTwo;" : ""} ${o.pat ? "uniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatK; uniform float uCut;" : ""} ${o.fur ? "varying float vS; varying vec3 vR;" : ""} ${o.fur || o.lock ? "uniform highp sampler3D uFur;" : ""}
       float weave(vec3 p){ vec3 q=p*430.; return sin(q.x+sin(q.y*.5)*1.5)*sin(q.y)*.5+sin(q.z)*sin(q.y+1.57)*.5; }`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
       ${o.hood ? `if(uHood>.5){ vec3 e=(vRest-vec3(0.,1.50,-.045))/vec3(.415,.405,.395); float fc=.215-.10*smoothstep(1.55,1.95,vRest.y); if(vRest.z<fc-.015 && dot(e,e)>1.) discard; }` : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
       ${o.fur ? `${o.fur.useB ? "if(vBake.b<.05) discard;" : ""} ${o.lock ? HAIR_FRAG : FUR_FRAG(o.fur.freq)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS)+.12*(rn-.5));` : ""}
       ${o.pat ? `if(vBake.g<.5&&vRest.y<uCut) discard; if(uPatK>0.){ bool sl=vBake.g>.5; float cx=sl?sign(vRest.x)*.39:0.; vec2 pu=vec2(atan(vRest.x-cx,vRest.z-(sl?.012:0.))*(sl?.955:1.592),vRest.y*6.37+(sl?.18:0.)); float pl=log2(max(length(fwidth(vRest))*1630.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,uPatC*${o.fur ? "mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS))" : "vec3(1.)"},textureLod(uPat,pu,pl).r*uPatK); }` : ""}
-      diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); ${o.lock ? HAIR_COL : ""} if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat || o.lock ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); ${o.lock ? HAIR_COL : ""} if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat || o.lock || o.under ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       { float px=length(fwidth(vRest)); float k=uCloth*.55*smoothstep(.0055,.0014,px); if(k>0.){ float h=weave(vRest); vec3 vp=-vViewPosition; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-k*.00036*gr); } }`).replace("#include <opaque_fragment>", `${o.lock ? HAIR_GLOW : ""} { float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*vec3(.86,.94,1.)*f*uRim*(.35+.65*vBake.r); float lu=dot(outgoingLight,vec3(.33)); float ba=max(dot(diffuseColor.rgb,vec3(.33)),.02); outgoingLight+=diffuseColor.rgb*vec3(.80,.90,1.)*uSoft*(1.-smoothstep(.25,1.,lu/ba)); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => "b" + !!o.sway + !!o.hood + !!o.two + !!o.pat + !!o.br + !!o.lock + JSON.stringify(o.fur || 0);
+  mat.customProgramCacheKey = () => "b" + !!o.sway + !!o.hood + !!o.two + !!o.skirt + !!o.long + !!o.under + !!o.pat + !!o.br + !!o.lock + JSON.stringify(o.fur || 0);
   return mat;
 }
 var FW = 1200;
@@ -5477,11 +5507,13 @@ var Chibi = class {
     this.uBr = { value: new THREE11.Vector4(0, 0, 0, 0) };
     const cloth = (o = {}) => patch(new THREE11.MeshPhysicalMaterial({ roughness: 0.86, sheen: 0.35, sheenRoughness: 0.6, sheenColor: "#ffffff" }), { cloth: 1, rim: 0.34, ...o });
     const mats = this.mat = {
-      coat: cloth({ pat: 1, br: this.uBr }),
+      coat: cloth({ pat: 1, br: this.uBr, long: 1 }),
       hoodD: cloth({ pop: [0, 1.05, -0.1] }),
       hoodU: cloth({ pop: [0, 1.15, -0.1] }),
-      pants: cloth({ rim: 0.22, shade: "#6a6a80", two: "#ffd98a" }),
+      pants: cloth({ rim: 0.22, shade: "#6a6a80", two: "#ffd98a", skirt: 1, long: 1 }),
       sneak: cloth({ two: "#fdfdff" }),
+      inner: cloth({ under: 1 }),
+      trim: cloth(),
       string: cloth(),
       boots: patch(new THREE11.MeshPhysicalMaterial({ roughness: 0.52, clearcoat: 0.22, clearcoatRoughness: 0.45 }), { rim: 0.3 }),
       skin: patch(new THREE11.MeshPhysicalMaterial({ color: "#fff0e6", emissive: "#ff9d80", emissiveIntensity: 0.13, roughness: 0.58, sheen: 0.4, sheenRoughness: 0.5, sheenColor: "#ffc4b4" }), { shade: "#f2b3a4", rim: 0.26 }),
@@ -5491,13 +5523,15 @@ var Chibi = class {
       metal: patch(new THREE11.MeshStandardMaterial({ color: "#eef1f8", roughness: 0.32, metalness: 0.35 }), { rim: 0.1 }),
       face: patch(new THREE11.MeshPhysicalMaterial({ map: this.face.tex, transparent: true, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2 }), { shade: "#e9b3ac", rim: 0 })
     };
-    for (const [k, o] of [["coat", { pat: 1, br: this.uBr }], ["hoodD", {}], ["hoodU", {}]]) {
+    for (const [k, o] of [["coat", { pat: 1, br: this.uBr, long: 1 }], ["hoodD", {}], ["hoodU", {}]]) {
       const q = patch(new THREE11.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.22, sheen: 0.35, sheenRoughness: 0.6, sheenColor: "#ffffff" }), { rim: 0.34, ...o });
       q.userData.u = { ...mats[k].userData.u, uCloth: { value: 0 } };
       q.color = mats[k].color;
       mats[k + "R"] = q;
     }
-    const by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", skin: "skin", handL: "limb", handR: "limb", bootL: "boots", bootR: "boots", sweater: "coat", swSlvL: "coat", swSlvR: "coat", tee: "coat", teeSlvL: "coat", teeSlvR: "coat", armL: "limb", armR: "limb", legs: "limb", shorts: "pants", overall: "pants", sneakL: "sneak", sneakR: "sneak" };
+    const by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", skin: "skin", handL: "limb", handR: "limb", bootL: "boots", bootR: "boots", sweater: "coat", swSlvL: "coat", swSlvR: "coat", tee: "coat", teeSlvL: "coat", teeSlvR: "coat", armL: "limb", armR: "limb", legs: "limb", shorts: "pants", overall: "pants", sneakL: "sneak", sneakR: "sneak", shorts: "pants", slacks: "pants", wide: "pants", pleat: "pants", chima: "pants" };
+    for (const T2 of Object.values(TOPS)) for (const k of ["trim", "inner", "coat"]) for (const n of T2[k] || []) by[n] ??= k;
+    for (const n of Object.values(SHOES).flat()) by[n] ??= /^foot/.test(n) ? "limb" : "sneak";
     mats.skin.envMap = mats.face.envMap = this.scene.environment;
     mats.skin.envMapIntensity = 0.86;
     mats.face.envMapIntensity = 0.86;
@@ -5509,7 +5543,7 @@ var Chibi = class {
         const g = o.geometry;
         g.setAttribute("aBake", g.attributes.color);
         g.deleteAttribute("color");
-        if (/^(sleeve|swSlv|teeSlv)/.test(n)) {
+        if (/^(sleeve|swSlv|teeSlv|shSlv|jkSlv|jeoSlv)/.test(n)) {
           const k = g.attributes.aBake;
           for (let i = 0; i < k.count; i++) k.setY(i, 1);
         }
@@ -5546,7 +5580,8 @@ var Chibi = class {
       }
     };
     const cf = { len: 0.026, freq: 138, n: this.big ? 7 : 6, useB: true };
-    fur(["coat", "collar", "sleeveL", "sleeveR", "sweater", "swSlvL", "swSlvR"], this.mat.coat, cf, { pat: 1, br: this.uBr });
+    fur(["coat", "collar", "sleeveL", "sleeveR", "sweater", "swSlvL", "swSlvR", "cardi"], this.mat.coat, cf, { pat: 1, br: this.uBr });
+    fur(["slipL", "slipR"], this.mat.sneak, cf);
     fur(["hoodDown"], this.mat.hoodD, cf);
     fur(["hoodUp"], this.mat.hoodU, cf);
     fur(["hair"], this.mat.hair, { len: 0.01, freq: 140, n: this.big ? 5 : 4, useB: false }, { lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat });
@@ -5966,12 +6001,17 @@ var Chibi = class {
       set("boots", f.boots);
       set("sneak", f.boots);
     }
+    if (any("top", "coat", "pants")) {
+      const c = m.coat.color, lt = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b > 0.38;
+      set("inner", "#fbfaf7");
+      set("trim", f.top === "hanbok" ? f.pants : f.top === "varsity" ? lt ? "#3d4a6e" : "#f6f1e4" : lt ? "#3d4a6e" : "#b04a5a");
+    }
     if (any("hair")) {
       set("hair", f.hair);
       set("ahoge", f.hair);
     }
     if (any("accent2")) this.phoneMat.color.set(f.accent2 || "#5bbfd6");
-    if (any("coat", "boots", "pants")) for (const k of ["coat", "hoodD", "hoodU", "boots", "sneak", "pants"]) {
+    if (any("coat", "boots", "pants", "top")) for (const k of ["coat", "hoodD", "hoodU", "boots", "sneak", "pants", "inner", "trim"]) {
       const c = m[k].color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
       m[k].userData.u.uShade.value.set(k === "pants" ? "#8a8fae" : "#a3aed2").lerp(c.clone().lerp(new THREE11.Color("#5a5f92"), 0.45), ss(0.75, 0.25, l) * 0.5);
     }
@@ -5981,8 +6021,13 @@ var Chibi = class {
       if (f.pattern !== "none") u.uPat.value = patternTex(f.pattern);
       else u.uPat.value ??= patternTex("dot");
       u.uPatC.value.set(f.patternColor);
-      u.uCut.value = f.bottom === "overalls" && !HOODED.has(f.top) ? 0.565 : 0;
-      u.uIn.value = u.uCut.value ? f.top === "sweater" ? 0.024 : 6e-3 : 0;
+      const T2 = TOPS[f.top], sk = f.bottom === "chima" || f.bottom === "pleated" || f.bottom === "overalls" && T2.thick && !T2.hood;
+      u.uCut.value = !T2.tuck ? 0 : f.bottom === "overalls" ? 0.565 : f.bottom === "pleated" ? 0.59 : 0;
+      u.uIn.value = u.uCut.value ? T2.tuck : 0;
+      const tk = sk && !u.uCut.value && f.top !== "hanbok";
+      m.pants.userData.u.uTuck.value = tk ? T2.out ?? 0.425 : 9;
+      m.inner.userData.u.uTuck.value = T2.thick ? 0.56 : 0;
+      this.tk = tk;
       this.rain(f.top === "raincoat");
     }
     const M = this.wearM;
@@ -6020,7 +6065,7 @@ var Chibi = class {
   }
   // สวมของ: ชิ้นที่ยังไม่พร้อมจะแทรกคิวเตรียมก่อน ระหว่างนั้นใส่ของเดิมไว้ ตัวละครขยับต่อได้
   dress() {
-    const f = this.outfit, thick = HOODED.has(f.top) ? 1 : 0, W2 = this.worn, S = this.shown ??= {};
+    const f = this.outfit, thick = TOPS[f.top].thick ? 1 : 0, W2 = this.worn, S = this.shown ??= {};
     this.wants.clear();
     for (const k of ["hat", "glasses", "neck", "back"]) {
       const id = f[k], big = k === "neck" || k === "back" ? thick : 0, key = id === "none" ? null : `${k}:${id}${big}`;
@@ -6066,18 +6111,12 @@ var Chibi = class {
     });
   }
   wear() {
-    const s = this.sp, m = this.m, u = s.hood, f = this.outfit, big = HOODED.has(f.top), sn = f.shoes === "sneakers", vis = (on, ...n) => {
-      for (const k of n) m[k].visible = on;
-    };
-    vis(big, "coat", "collar", "sleeveL", "sleeveR", "metal", "string");
-    vis(f.top === "sweater", "sweater", "swSlvL", "swSlvR");
-    vis(f.top === "tee", "tee", "teeSlvL", "teeSlvR", "armL", "armR");
-    vis(f.bottom === "long", "pants");
-    vis(f.bottom === "shorts", "shorts");
-    vis(f.bottom === "overalls", "overall");
-    vis(f.bottom === "shorts" || sn, "legs");
-    vis(!sn, "bootL", "bootR");
-    vis(sn, "sneakL", "sneakR");
+    const s = this.sp, m = this.m, u = s.hood, f = this.outfit, big = HOODED.has(f.top), T2 = TOPS[f.top], on = /* @__PURE__ */ new Set([...T2.coat, ...T2.inner || [], ...T2.trim || [], ...T2.skin || [], ...BOTTOMS[f.bottom], ...SHOES[f.shoes]]);
+    if (LEGGY.has(f.bottom) || f.shoes !== "boots" && f.bottom !== "slacks" && f.bottom !== "wide") on.add("legs");
+    if (T2.under) on.add(T2.under);
+    for (const n of this.wardrobe ??= /* @__PURE__ */ new Set([...Object.values(TOPS).flatMap((t) => [...t.coat, ...t.inner || [], ...t.trim || [], ...t.skin || []]), ...Object.values(BOTTOMS).flat(), ...Object.values(SHOES).flat(), "legs"])) m[n].visible = on.has(n);
+    const A = this.mat;
+    for (const n of ["shirt", "tee", "jkSlvL", "jkSlvR"]) m[n].material = T2.coat.includes(n) ? A.coat : A.inner;
     m.hoodUp.visible = u > 0.04;
     m.hoodDown.visible = big && u < 0.5;
     this.mat.hoodU.userData.u.uPop.value = clamp(u, 0.05, 1.12);
@@ -6721,6 +6760,14 @@ var Chibi = class {
     b.footR.rotation.set(c.rft, 0, c.rgz);
     this.ik("L", c.lx, c.ly, c.lz, c.lex, c.ley, c.lez, c.lhx, c.lhy, c.lhz, c.lsh);
     this.ik("R", c.rx_, c.ry_, c.rz_, c.rex, c.rey, c.rez, c.rhx, c.rhy, c.rhz, c.rsh);
+    {
+      const f = this.outfit, q = ss(0.55, 1.15, -(c.lgx + c.rgx) / 2), sk = f.bottom === "chima" || f.bottom === "pleated", u = this.mat;
+      u.pants.userData.u.uSit.value = sk ? q : 0;
+      u.coat.userData.u.uSit.value = f.top === "trench" ? q : 0;
+      this.m.pleat.castShadow = this.m.chima.castShadow = !this.tk && q < 0.3;
+      this.m.overall.castShadow = !this.tk;
+      this.m.trench.castShadow = q < 0.3;
+    }
     const m = this.m;
     this.fingers("L", c.lopen, c.lgrip, c.lpt);
     this.fingers("R", c.ropen, c.rgrip, c.rpt);
@@ -7218,6 +7265,7 @@ export {
   ROOM_COLORS,
   Room,
   SEASONS,
+  SETS,
   THREE11 as THREE,
   TIMES,
   WEATHERS,
