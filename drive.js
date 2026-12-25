@@ -4,6 +4,7 @@
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 100;
 const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,viewedByMeTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
+const SHARE = 'id,name,mimeType,parents,webViewLink,shared,permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view)';
 const G = 'application/vnd.google-apps.', LINK = G + 'shortcut', MORE = 'id,name,mimeType,description,createdTime,viewedByMeTime,ownedByMe,trashed,lastModifyingUser(displayName),sharingUser(displayName),contentRestrictions(readOnly,systemRestricted),copyRequiresWriterPermission,writersCanShare,capabilities(canEdit,canComment,canCopy,canShare)';
 
 const ROLES = ['reader', 'commenter', 'writer'], CONV = ['document', 'spreadsheet', 'presentation'].map(x => G + x);
@@ -53,6 +54,8 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     },
     /** ไฟล์ที่เปิดดูหลังเวลานี้ การเปิดดูไม่ขึ้นในรายการที่เปลี่ยน (changes) จึงต้องถามแยก */
     viewed: since => listAll(`trashed = false and viewedByMeTime > '${new Date(since).toISOString()}'`),
+    /** ไฟล์ของเราทั้งหมดพร้อมสิทธิ์ อ่านสดทุกครั้ง ห้ามเก็บลงดัชนี เพราะมีอีเมลของคนอื่น */
+    sharing: on => listAll("'me' in owners and trashed = false", on, SHARE),
     /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200   ws = [[คำ, คำที่ใช้แทนได้], ...] ต้องมีครบทุกกลุ่ม */
     inside: async (ws, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and ${ws.map(g => `(${g.map(w => `fullText contains '${w.replace(/[\\']/g, '\\$&')}'`).join(' or ')})`).join(' and ')}`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
     patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
@@ -63,7 +66,7 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     media: (id, { as, range, signal } = {}) => call('GET', '/files/' + encodeURIComponent(id) + (as ? '/export' : ''), { query: as ? { mimeType: as } : { alt: 'media' }, headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal }),
     text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
     write: (id, body, type = 'application/json') => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: body, headers: { 'Content-Type': type }, query: { uploadType: 'media', fields: 'id' } }),
-    permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName)' } })).permissions,
+    permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view)' } })).permissions,
     addPermission: (id, emailAddress, role, { quiet, message } = {}) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'user', role, emailAddress }, query: { sendNotificationEmail: !quiet, emailMessage: !quiet && message || undefined, fields: 'id' } }),
     addLink: (id, role) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'anyone', role, allowFileDiscovery: false }, query: { fields: 'id' } }),
     setPermission: (id, pid, role) => json('PATCH', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`, { body: { role }, query: { fields: 'id,role' } }),

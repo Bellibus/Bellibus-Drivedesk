@@ -14,10 +14,10 @@ const TY = { folder:['โฟลเดอร์','folder','#4c8ff0'],doc:['Google
 const TAB = {
   home: [], sets: [], files: [['all','ทั้งหมด'],['folder','โฟลเดอร์'],['docs','เอกสาร'],['sheet','ชีต'],['pdf','PDF'],['media','รูปและวิดีโอ']],
   inbox: [], mail: DeskMail.TABS, clean: [['tip','น่าลบ'],['rot','ไฟล์บูด'],['dup','ไฟล์ซ้ำ'],['big','ไฟล์ใหญ่'],['name','ชื่อไม่บอกเนื้อหา'],['void','โฟลเดอร์ว่าง']], archive: [['arch','ของที่เก็บ'],['trash','ถังขยะ Drive'],['log','ประวัติ']], search: [] };
-TAB.search = TAB.shared = TAB.files;
+TAB.search = TAB.shared = TAB.files; TAB.out = [['pub','สาธารณะ'],['ppl','แชร์ให้บางคน'],['who','ดูตามคน']];
 const NAV = [['home','home','หน้าแรก'],['files','folder','ไฟล์'],['inbox','inbox','รอจัด'],['mail','mail','เมล'],['clean','broom','เก็บกวาด'],['archive','archive','คลังเก็บ']];
-const TITLE = { shared:'แชร์กับฉัน', sets:'ชุดงาน', files:'ไฟล์ทั้งหมด', inbox:'รอจัด', mail:'เมล', clean:'เก็บกวาด', archive:'คลังเก็บ', search:'ค้นหา' };
-const SUB = { shared:'ของที่คนอื่นแชร์มาให้คุณ', sets:'ไฟล์จากหลายที่ รวมไว้หน้าเดียว', files:'ทุกอย่างอยู่ตรงนี้', inbox:'ค่อยๆ จัดทีละกลุ่ม', mail:'อ่านอย่างเดียว จาก Gmail', clean:'ทำให้ Drive โล่งขึ้น', archive:'เก็บไว้ กู้คืนได้เสมอ', search:'ชื่อ ข้างในไฟล์ และคำสั่ง' };
+const TITLE = { shared:'แชร์กับฉัน', out:'แชร์ออกไป', sets:'ชุดงาน', files:'ไฟล์ทั้งหมด', inbox:'รอจัด', mail:'เมล', clean:'เก็บกวาด', archive:'คลังเก็บ', search:'ค้นหา' };
+const SUB = { shared:'ของที่คนอื่นแชร์มาให้คุณ', out:'ใครเปิดไฟล์ของคุณได้บ้าง', sets:'ไฟล์จากหลายที่ รวมไว้หน้าเดียว', files:'ทุกอย่างอยู่ตรงนี้', inbox:'ค่อยๆ จัดทีละกลุ่ม', mail:'อ่านอย่างเดียว จาก Gmail', clean:'ทำให้ Drive โล่งขึ้น', archive:'เก็บไว้ กู้คืนได้เสมอ', search:'ชื่อ ข้างในไฟล์ และคำสั่ง' };
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'ดึกแล้ว พักบ้างนะ' : h < 11 ? 'สวัสดีตอนเช้า' : h < 16 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'; };
 
 Object.assign(I, DeskRot.ICONS, DeskMore.ICONS, Look.ICONS, { stack:'<path d="m12 3 9 5-9 5-9-5zM4.500 12 12 16.200 19.500 12M4.500 16 12 20.200 19.500 16"/>' });
@@ -35,7 +35,7 @@ const wide = matchMedia('(min-width:900px)');
 /* ---------- ข้อมูล + สถานะ ---------- */
 /* DB = ภาพของ Drive ที่จำไว้ในเครื่อง สร้างใหม่ทุกครั้งที่ข้อมูลเปลี่ยน (store.js) */
 let DB = DeskStore.build(new Map(), null, 'root'), CATS = [], RULES = [], NAMES = [], ME = '', ACC = null, READONLY = '';
-let S = { v:'home', cat:null, dir:0, tab:{ files:'all', mail:'all', clean:'tip', archive:'arch', search:'all', shared:'all', garden:'grow' }, f: DeskMore.FILTER(), sort:'new', fsort:'best', set:null, from:null, mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
+let S = { v:'home', cat:null, dir:0, tab:{ files:'all', mail:'all', clean:'tip', archive:'arch', search:'all', shared:'all', out:'pub', garden:'grow' }, f: DeskMore.FILTER(), sort:'new', fsort:'best', set:null, from:null, mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
 try { const t = localStorage.getItem('bellibus-tone'); if (/^(light|night|clock)$/.test(t)) S.tone = t; } catch (_) { /* จำโทนสีไม่ได้ ใช้ค่าเริ่มต้น */ }
 Look.apply(Look.saved());
 const by = id => DB.map.get(id), live = () => DB.live;
@@ -182,7 +182,10 @@ let tt; function toast(m, canUndo, stay) { const t = $('#toast'); if (stay === 2
 /* แชร์ ทางลัด เวอร์ชัน ความคิดเห็น รายละเอียด (more.js) */
 const rawOf = id => idx.raw.get(id) || more.extra.get(id);
 const more = DeskMore.createMore({ $, $$, esc, ic, by, raw: rawOf, S, chain, catOf, path, why, many, when, toast, run, fail, note, drive, real, fresh: () => Auth.fresh(), left: () => Auth.left(), ops: () => ops, cats: () => CATS, off: () => READONLY, put: f => { idx.put(f); idx.save(); }, rebuild: () => rebuild(), render: (...a) => render(...a), go: (...a) => go(...a), view: n => view(n), move: (...a) => B.move(...a), make: (...a) => make(...a), badge: n => badge(n),
-  dlg: (...a) => dlg(...a), shut: () => shut(), cancel: '<button type="button" class="btn q" data-act="close">ยกเลิก</button>', isOpen: () => D().open && !closing, ctx: o => o ? (ctx = o) : ctx, send: (...a) => send(...a) });
+  dlg: (...a) => dlg(...a), shut: () => shut(), cancel: '<button type="button" class="btn q" data-act="close">ยกเลิก</button>', isOpen: () => D().open && !closing, ctx: o => o ? (ctx = o) : ctx, send: (...a) => send(...a), shared: ids => { outs.changed(ids); } });
+
+/* ไฟล์ของเราที่แชร์อยู่ (share.js) */
+const outs = DeskShare.createShare({ $, esc, ic, S, by, drive, why, blocked, run, fail, raw: id => idx.raw.get(id), kind: DeskStore.kind, ops: () => ops, fresh: () => Auth.fresh(), share: id => doIt('share', [id]), item: (...a) => item(...a), rest: a => rest(a), badge: n => badge(n), render: (...a) => render(...a) });
 
 /* ไฟล์บูดและไฟล์น่าลบ (rot.js) */
 const rot = DeskRot.createRot({ esc, ic, S, by, db: () => DB, cfg: () => cfg.data, off: () => READONLY, path, many, size, toast, item: (...a) => item(...a), list: (...a) => list(...a), rest: a => rest(a), empty: (...a) => empty(...a), render: (...a) => render(...a), save: (...a) => setCfg(...a), quiet: fn => { cfg.update(fn); }, reset: () => B.set(), del: ids => blocked(ids) || B.del(ids), archive: ids => archive(ids) });
@@ -230,7 +233,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612252038'), import('./chibi-model.js?v=2612252038')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612252039'), import('./chibi-model.js?v=2612252039')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -295,13 +298,14 @@ const V = {
   },
   files() {
     const d = by(S.dir), c = CATS.find(x => x.id === S.cat);
-    if (!d && !c) return `<div class="chips ways"><button class="chip cmdc" data-act="shared">${ic('people')}แชร์กับฉัน ${DB.shared.length ? DB.shared.length.toLocaleString('th-TH') : ''}</button></div><div class="cats">${CATS.map(catTile).join('')}</div><h2 class="sec">โฟลเดอร์ชั้นบนสุดทั้งหมด</h2>${browse(kids(0).filter(n => n.t === 'folder' || n.cat || askOf(n).keep))}`;
+    if (!d && !c) return `<div class="chips ways"><button class="chip cmdc" data-act="shared">${ic('people')}แชร์กับฉัน ${DB.shared.length ? DB.shared.length.toLocaleString('th-TH') : ''}</button><button class="chip cmdc" data-act="totab" data-v="out" data-t="pub">${ic('share')}แชร์ออกไป</button></div><div class="cats">${CATS.map(catTile).join('')}</div><h2 class="sec">โฟลเดอร์ชั้นบนสุดทั้งหมด</h2>${browse(kids(0).filter(n => n.t === 'folder' || n.cat || askOf(n).keep))}`;
     if (d) more.thumbs(d.id); const up = d ? chain(d) : [], cc = d ? catOf(d) : c;
     return `<nav class="crumb" aria-label="ตำแหน่ง"><button data-act="root">ไฟล์</button>${ic('right')}${d && d.x ? `<button data-act="shared">แชร์กับฉัน</button>${ic('right')}` : ''}${cc ? (d ? `<button data-act="cat" data-cat="${cc.id}">${cc.n}</button>` : `<b>${cc.n}</b>`) : ''}${up.map((x, i) => (cc || i ? ic('right') : '') + (x === d ? `<b>${esc(x.n)}</b>` : `<button data-act="dir" data-to="${x.id}">${esc(x.n)}</button>`)).join('')}${d ? `<button class="icb foldb" data-act="foldlook" data-f="${d.id}" aria-label="เปลี่ยนไอคอนและสีของโฟลเดอร์นี้"${READONLY ? ' disabled' : ''}>${badge(d)}</button>` : ''}</nav>
     ${(d && d.lk) || S.cat === 'sys' && !d ? '<p class="note">ส่วนนี้เป็นที่เก็บของแอปที่ใช้งานจริง เปิดดูได้ แต่ย้าย เปลี่ยนชื่อ หรือเก็บเข้าคลังไม่ได้</p>' : ''}${d && more.pending(d) || browse(d ? kids(d.id) : kids(0).filter(n => n.cat === c.id))}`;
   },
   sets: () => sets.page(),
   shared: () => `<nav class="crumb" aria-label="ตำแหน่ง"><button data-act="root">ไฟล์</button>${ic('right')}<b>แชร์กับฉัน</b></nav>` + (DB.shared.length ? browse(DB.shared, {}, 'shared') : empty('people', 'ยังไม่มีใครแชร์อะไรมา', 'ไฟล์ที่คนอื่นแชร์ให้คุณจะมาอยู่ตรงนี้')),
+  out: () => outs.page(),
   search() {
     const q = S.q.trim(), fb = more.bar(), every = [...live(), ...DB.ext]; if (!q) { if (!more.filtering()) return fb + searchHome(); const a = more.sift(every); return fb + `<p class="mute" style="margin-bottom:10px">พบ ${a.length.toLocaleString('th-TH')} รายการตามตัวกรอง</p>` + (a.length ? browse(a, { path: 1 }, 'search') : ''); }
     const w = lookup(every, q), r = more.sift(w.list), n = filt(r, 'search').length, c = asked.k.c; hits = S.tab.search === 'all' && !more.filtering() ? quick(q) : [];
@@ -368,7 +372,7 @@ function browse(a, o, v = 'files') {
 let calmNext = true;
 function render(top, dir, from) {
   const play = slide(dir, from), old = top || calmNext ? null : spots();
-  const nav = S.v === 'search' ? 'files' : S.v === 'sets' || S.v === 'focus' || S.v === 'garden' ? 'home' : S.v === 'shared' ? 'files' : S.v, h = new Date().getHours();
+  const nav = S.v === 'search' ? 'files' : S.v === 'sets' || S.v === 'focus' || S.v === 'garden' ? 'home' : S.v === 'shared' || S.v === 'out' ? 'files' : S.v, h = new Date().getHours();
   document.documentElement.dataset.tone = S.tone === 'night' || S.tone === 'clock' && (h < 6 || h >= 18) ? 'night' : 'light'; $('#app').dataset.v = S.v;
   $$('#nav button').forEach(b => b.dataset.v === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const nb = inbox().length; $('#nav .bdg').textContent = nb; $('#nav .bdg').hidden = !nb; $('.bell b').hidden = !nb;
@@ -511,7 +515,7 @@ const CMDS = [
   ...[['clean','tip','ดูไฟล์น่าลบ','แนะนำ ลบ พื้นที่ เต็ม เก็บกวาด'],['clean','rot','ดูไฟล์บูด','เก่า ไม่ได้แตะ stale ของดอง เก็บกวาด'],['clean','dup','ดูไฟล์ซ้ำ','duplicate ซ้ำ เก็บกวาด'],['clean','big','ดูไฟล์ใหญ่','large พื้นที่ เต็ม เก็บกวาด'],['clean','name','ดูไฟล์ชื่อไม่บอกเนื้อหา','ชื่อ กำกวม เก็บกวาด'],['clean','void','ดูโฟลเดอร์ว่าง','empty เก็บกวาด'],['archive','trash','เปิดถังขยะ','trash bin กู้คืน ลบ'],['archive','log','ดูประวัติ','history log ย้อนหลัง']].map(x => ({ n: x[2], k: x[3], ic: x[0] === 'clean' ? 'broom' : x[1] === 'log' ? 'list' : 'archive', a: 'totab', d: { v: x[0], t: x[1] } })),
   { n: 'จัดชื่อไฟล์', k: 'rename เปลี่ยนชื่อ', ic: 'edit', a: 'names', d: { to: '0' }, w: 1 }, { n: 'เปิดหรือหยุดเพลง', k: 'music play pause ฟัง', ic: 'note', a: 'music' }, { n: 'รายการเพลง', k: 'music song playlist เลือกเพลง เปลี่ยนเพลง', ic: 'note', a: 'songs' }, { n: 'แต่งตัวจิบิ', k: 'ชุด เสื้อ หมวก ผม chibi', ic: 'shirt', a: 'dress' }, { n: 'สวนของจิบิ', k: 'garden ปลูกดอกไม้ รดน้ำ จัดช่อ เกม game ให้อาหารแมว', ic: 'flower', a: 'garden' }, { n: 'จัดห้องของจิบิ', k: 'ห้อง เตียง ผนัง พรม เฟอร์นิเจอร์ แต่งห้อง room decor', ic: 'home', a: 'room' },
   ...[['color','ปรับสีและพื้นหลัง','theme ธีม กลางคืน มืด dark ฟอนต์'],['icon','เปลี่ยนไอคอนเมนู','icon ฟอนต์ font'],['home','จัดหน้าแรก','ซ่อน การ์ด home'],['cat','จัดการหมวด','category เพิ่มหมวด']].map(x => ({ n: x[1], k: x[2] + ' ปรับแต่ง', ic: 'palette', a: 'cztab', d: { t: x[0] } })),
-  { n: 'แชร์กับฉัน', k: 'shared with me คนอื่นแชร์ เพื่อนแชร์', ic: 'people', a: 'shared' }, { n: 'ซิงก์กับ Drive', k: 'sync refresh โหลดใหม่ อัปเดต', ic: 'back', a: 'resoft' }, { n: 'ตั้งค่า', k: 'setting บัญชี ออกจากระบบ logout ถังขยะ', ic: 'gear', a: 'set' }];
+  { n: 'แชร์กับฉัน', k: 'shared with me คนอื่นแชร์ เพื่อนแชร์', ic: 'people', a: 'shared' }, { n: 'ดูไฟล์ที่เปิดสาธารณะ', k: 'public share link แชร์ออกไป สาธารณะ ลิงก์ ปลอดภัย security สิทธิ์', ic: 'share', a: 'totab', d: { v: 'out', t: 'pub' } }, { n: 'ดูว่าแชร์ไฟล์ให้ใครบ้าง', k: 'share people แชร์ออกไป คน อีเมล สิทธิ์ permission', ic: 'people', a: 'totab', d: { v: 'out', t: 'who' } }, { n: 'ซิงก์กับ Drive', k: 'sync refresh โหลดใหม่ อัปเดต', ic: 'back', a: 'resoft' }, { n: 'ตั้งค่า', k: 'setting บัญชี ออกจากระบบ logout ถังขยะ', ic: 'gear', a: 'set' }];
 let hits = []; const usable = () => CMDS.filter(c => !(c.w && READONLY) && !((c.a === 'dress' || c.a === 'room') && !pet));
 const quick = q => DeskFind.commands([...sets.sets().map(s => ({ n: s.n, k: 'ชุดงาน', ic: s.ic, c: s.c, a: 'set1', d: { set: s.id }, s: 'ชุดงาน ' + sets.here(s).length + ' รายการ' })), ...CATS.map(c => ({ n: c.n, k: 'หมวด', ic: c.ic, c: c.c, a: 'cat', d: { cat: c.id }, s: 'หมวด' })), ...usable()], q);
 const hitRow = (c, i) => `<button class="opt hit" data-act="hit" data-i="${i}"><span class="fi" style="--c:${c.c || 'var(--fill)'}">${ic(c.ic)}</span><span class="grow">${hl(c.n)}<br><span class="mute sm">${c.s || 'คำสั่ง'}</span></span>${ic('right')}</button>`;
@@ -580,14 +584,14 @@ function upload(tree, old) {
     if (r.failed.length) again = () => upload(left, at);
     return r; }, { done: r => { const top = r.done.filter(x => x.after.parents && x.after.parents[0] === idx.rootId); if (cat && top.length) cfg.update(c => top.forEach(x => { c.fileCat[x.after.id] = cat; })); } });
 }
-const depth = () => S.v === 'shared' ? 1 : S.v === 'sets' ? S.set ? 2 : 1 : S.dir ? 2 + chain(by(S.dir)).length : S.cat ? 1 : 0;
+const depth = () => S.v === 'shared' || S.v === 'out' ? 1 : S.v === 'sets' ? S.set ? 2 : 1 : S.dir ? 2 + chain(by(S.dir)).length : S.cat ? 1 : 0;
 const go = (v, o, from) => {
   const ov = S.v, od = depth(); Object.assign(S, { v, sel: [], pick: false, lim: 120 }, o); if (v === 'archive' && S.tab.archive === 'trash') { S.trash = null; loadTrash(); } if (v !== 'search') { S.q = ''; $('#q').value = ''; $('#qx').hidden = true; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }
   const ix = x => NAV.findIndex(n => n[0] === x), nd = depth();
   render(true, ov !== v ? (nd ? 'in' : ov === 'sets' && v === 'home' ? 'out' : ix(v) > ix(ov) ? 'down' : 'up') : nd > od ? 'in' : nd < od ? 'out' : '', from);
 };
 /* ย้อนกลับหนึ่งชั้น ใช้กับการปัดขวาและปุ่ม Esc */
-const back = from => { if (S.v === 'sets') return go(S.set && S.setUp ? 'sets' : 'home', { set: null, dir: 0, cat: null }, from); const d = by(S.dir); if (S.v === 'shared') return go('files', { dir: 0, cat: null }, from); if (d && d.x && !d.p) return go('shared', { dir: 0, cat: null }, from); if (d && d.p) go('files', { dir: d.p, cat: null }, from); else if (d && catOf(d)) go('files', { dir: 0, cat: catOf(d).id }, from); else go('files', { dir: 0, cat: null }, from); };
+const back = from => { if (S.v === 'sets') return go(S.set && S.setUp ? 'sets' : 'home', { set: null, dir: 0, cat: null }, from); const d = by(S.dir); if (S.v === 'out' && S.tab.out === 'who' && S.who) { S.who = ''; return render(true, 'out', from); } if (S.v === 'shared' || S.v === 'out') return go('files', { dir: 0, cat: null }, from); if (d && d.x && !d.p) return go('shared', { dir: 0, cat: null }, from); if (d && d.p) go('files', { dir: d.p, cat: null }, from); else if (d && catOf(d)) go('files', { dir: 0, cat: catOf(d).id }, from); else go('files', { dir: 0, cat: null }, from); };
 
 /* ---------- เหตุการณ์ ---------- */
 const A = {
@@ -602,7 +606,7 @@ const A = {
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
   resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, outall: () => dlg('ออกจากระบบทุกเครื่อง', '<p>ใช้เมื่อมือถือหาย หรือสงสัยว่ามีคนอื่นเข้าได้</p><p>ทุกเครื่องรวมเครื่องนี้ต้องล็อกอินใหม่ และแจ้งเตือนไฟล์ใหม่จะปิดทุกเครื่อง เปิดใหม่ได้ในตั้งค่า ไฟล์ใน Drive ไม่เปลี่ยน</p><div class="chips"><button class="btn" data-act="outallok">ออกทุกเครื่อง</button><button class="btn q" data-act="close">ยกเลิก</button></div>'),
   outallok: async b => { if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); b.disabled = true; toast('กำลังออกจากระบบทุกเครื่อง', 0, 1); try { await Auth.keep.all(); } catch (e) { b.disabled = false; return toast('ยังไม่ได้ออก: ' + e.message); } A.logout(); },
-  logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); await Push.forget(); await Auth.keep.out().catch(e => console.warn('ล้างการล็อกอินที่จำไว้ไม่ได้', e)); Auth.revoke(); location.reload(); },
+  logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); outs.forget(); focus.clear(); await Push.forget(); await Auth.keep.out().catch(e => console.warn('ล้างการล็อกอินที่จำไว้ไม่ได้', e)); Auth.revoke(); location.reload(); },
   dress: () => B.dress(), room: () => B.room(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearset: b => { const s = FITS.find(s => s.id === b.dataset.c); if (!s || inFit(s)) return; if (!FITS.some(inFit)) wearOld = { ...wear }; tapped = { k: 'set', c: s.id }; wear = fitOf(s); saveWear(); }, wearback: () => { if (!wearOld) return; wear = wearOld; wearOld = null; saveWear(); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
@@ -626,7 +630,7 @@ const A = {
   endq: () => { const f = S.from || { v: 'files' }; $('#q').blur(); go(f.v, { dir: f.dir || 0, cat: f.cat || null, set: f.set || null }); $('#main').scrollTop = f.y || 0; },
   hit: b => { const c = hits[b.dataset.i]; if (c) { $('#q').blur(); A[c.a]({ dataset: c.d || {} }); } }, totab: b => { const { v, t } = b.dataset; S.tab[v] = t; go(v, { dir: 0, cat: null }); }, resoft: () => { toast('กำลังเทียบกับ Drive', 0, 1); sync(true); }
 };
-Object.assign(A, rot.acts, decor.acts, Push.acts, down.acts, { downdir: b => doIt('down', [b.dataset.to]), pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
+Object.assign(A, rot.acts, outs.acts, decor.acts, Push.acts, down.acts, { downdir: b => doIt('down', [b.dataset.to]), pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
 const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
@@ -661,7 +665,7 @@ document.addEventListener('drop', e => { e.preventDefault(); $('#dropmsg').hidde
 /* นิ้ว: ปัดขวาในโฟลเดอร์ = ย้อนกลับ หน้าจอตามนิ้ว · ลากแผ่นลง = ปิด */
 let g = null;
 document.addEventListener('touchstart', e => { const t = e.touches[0], hd = e.target.closest('#dlg .grab,#dlg .dh'), m = e.target.closest('#main'); g = null;
-  if (e.touches.length > 1 || wide.matches) return; if (hd) g = { k: 'sheet', el: D() }; else if (m && /^(files|sets|shared)$/.test(S.v) && depth()) g = { k: 'back', el: m }; if (g) Object.assign(g, { x: t.clientX, y: t.clientY, d: 0, lt: e.timeStamp, v: 0 }); }, { passive: true });
+  if (e.touches.length > 1 || wide.matches) return; if (hd) g = { k: 'sheet', el: D() }; else if (m && /^(files|sets|shared|out)$/.test(S.v) && depth()) g = { k: 'back', el: m }; if (g) Object.assign(g, { x: t.clientX, y: t.clientY, d: 0, lt: e.timeStamp, v: 0 }); }, { passive: true });
 document.addEventListener('touchmove', e => { if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
   if (!g.on) { if (Math.hypot(dx, dy) < 9) return; if (g.k === 'back' ? dx < Math.abs(dy) * 1.4 : dy < 0) return g = null; g.on = true; g.el.style.willChange = 'transform'; }
   const d = Math.max(0, g.k === 'back' ? dx : dy); g.v = (d - g.d) / Math.max(1, e.timeStamp - g.lt); g.d = d; g.lt = e.timeStamp; if (e.cancelable) e.preventDefault(); g.el.style.transform = g.k === 'back' ? `translate3d(${d}px,0,0)` : `translate3d(0,${d}px,0)`; }, { passive: false });
@@ -673,7 +677,7 @@ $('#dlg').addEventListener('cancel', e => { e.preventDefault(); shut(); });
 document.addEventListener('keydown', e => {
   const open = $('dialog[open]') || !$('#gate').hidden, inq = e.target.id === 'q'; if (open || e.isComposing) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' || e.key === '/' && !e.target.closest('input,textarea,select')) { e.preventDefault(); return A.find(); }
-  if (e.key === 'Escape') return S.v === 'search' ? A.endq() : !e.target.closest('input') && /^(files|sets|shared)$/.test(S.v) && depth() ? back() : 0;
+  if (e.key === 'Escape') return S.v === 'search' ? A.endq() : !e.target.closest('input') && /^(files|sets|shared|out)$/.test(S.v) && depth() ? back() : 0;
   if (S.v !== 'search') return; const rows = $$('#main :is(.hit,.it .open)'), at = rows.indexOf(document.activeElement);
   if (inq && e.key === 'Enter') { if (!wide.matches) e.target.blur(); else if (S.q.trim() && rows[0]) rows[0].click(); }
   if (/^Arrow(Up|Down)$/.test(e.key) && (inq || at >= 0)) { e.preventDefault(); const k = at + (e.key === 'ArrowDown' ? 1 : -1); (k < 0 ? $('#q') : rows[Math.min(k, rows.length - 1)] || $('#q')).focus(); } });

@@ -49,12 +49,12 @@ function createMore(o) {
     catch (e) { if (here(n.id) && $('#perms')) { $('#perms').innerHTML = `<p class="err">ดูรายชื่อที่แชร์ไม่ได้: ${esc(e.message)}</p>`; $('#plink').innerHTML = ''; } if (e.status === 401) fail(e); }
   }
   /** ทำกับสิทธิ์ แล้วอ่านรายชื่อจริงกลับมาแสดง */
-  async function perm(b, fn, log) { const n = by(ctx().id); b.disabled = true; $('#err').textContent = ''; try { await fresh(); await fn(n); note(log(n)); } catch (e) { oops(e); } if (here(n.id)) await showPerms(n); }
+  async function perm(b, fn, log) { const n = by(ctx().id); b.disabled = true; $('#err').textContent = ''; try { await fresh(); await fn(n); note(log(n)); o.shared([n.id]); } catch (e) { oops(e); } if (here(n.id)) await showPerms(n); }
   async function submitShare(form) {
     const { ids } = ctx(), m = emails($('#fmail').value), role = $('#frole').value, b = form.querySelector('.df .btn:last-child'), er = $('#err'); if (b.disabled) return;
     if (m.bad.length) return er.textContent = `อีเมลนี้ไม่ถูกต้อง: ${m.bad.slice(0, 3).join(', ')}`; if (!m.ok.length) return er.textContent = 'ใส่อีเมลก่อน';
     b.disabled = true; er.textContent = ''; const who = m.ok.length > 1 ? m.ok.length + ' คน' : m.ok[0], what = many(ids), opt = { quiet: $('#fnote').getAttribute('aria-checked') !== 'true', message: $('#fmsg').value.trim() };
-    try { await fresh(); const r = await ops().shareMany(ids, m.ok, role, opt); if (r.done.length) note(`แชร์ ${what} กับ ${m.ok.join(', ')}`); if (r.failed.length) { b.disabled = false; er.textContent = r.failed.slice(0, 3).map(x => `“${x.name}” ${x.error}`).join(' · '); return; } shut(); toast(`แชร์ ${what} กับ ${who} แล้ว`); }
+    try { await fresh(); const r = await ops().shareMany(ids, m.ok, role, opt); if (r.done.length) note(`แชร์ ${what} กับ ${m.ok.join(', ')}`); o.shared(ids); if (r.failed.length) { b.disabled = false; er.textContent = r.failed.slice(0, 3).map(x => `“${x.name}” ${x.error}`).join(' · '); return; } shut(); toast(`แชร์ ${what} กับ ${who} แล้ว`); }
     catch (e) { b.disabled = false; oops(e); }
   }
   async function copyUrl(ids) { const u = ids.map(i => by(i).url).filter(u => /^https:\/\/([\w-]+\.)*google\.com\//.test(u || '')); if (!u.length) return toast('ไฟล์นี้ไม่มีลิงก์'); try { await navigator.clipboard.writeText(u.join('\n')); toast('คัดลอกลิงก์แล้ว คนที่ยังไม่มีสิทธิ์จะเปิดไม่ได้จนกว่าจะแชร์'); } catch (e) { console.warn(e); dlg('ลิงก์', `<p class="mute">เบราว์เซอร์ไม่ให้คัดลอกเอง แตะค้างที่ลิงก์เพื่อคัดลอก</p><textarea class="in" rows="${Math.min(6, u.length + 1)}" readonly aria-label="ลิงก์">${esc(u.join('\n'))}</textarea>`); } }
