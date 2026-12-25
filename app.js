@@ -50,26 +50,39 @@ const why = n => READONLY || (n.lk ? 'เป็นโฟลเดอร์หร
 const vague = n => DeskNames.vague(n.n);
 const NAMING = n => { const p = chain(n).slice(0, -1).map(x => x.n).join('/'), r = NAMES.find(r => r[0].test(p)); return r ? [r[1], r[2]] : null; };
 
-/* ---------- เข้าสู่ระบบ: token อยู่ได้ราว 1 ชั่วโมง เก็บเฉพาะในแท็บนี้ (sessionStorage) ---------- */
+/* ---------- เข้าสู่ระบบ: token ของ Google อยู่ได้ราว 1 ชั่วโมง เก็บเฉพาะในแท็บนี้ (sessionStorage)
+   ถ้าเซิร์ฟเวอร์จำการล็อกอินให้ (session.js) แอปขอ token ใหม่เองเงียบๆ ได้ 30 วัน ไม่อย่างนั้นใช้หน้าต่างของ Google แบบเดิม ---------- */
 const { createDrive, createOps, createConfig, DriveError } = DriveKit, CID = window.DRIVEDESK && window.DRIVEDESK.clientId, SCOPE = 'https://www.googleapis.com/auth/drive';
 const Auth = (() => {
-  let tok = null, exp = 0, mail = false, client, wait, who = ''; try { ({ tok, exp, mail } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0, mail: false }); } catch (_) { /* ไม่มี token เก่า */ }
+  let tok = null, exp = 0, mail = false, client, wait, who = '', plain = false, quietly = null, rest = 0, last = 0; try { ({ tok, exp, mail } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0, mail: false }); } catch (_) { /* ไม่มี token เก่า */ }
+  const keep = DeskSession.createSession({ url: window.DRIVEDESK && window.DRIVEDESK.push });
   const left = () => tok ? exp - Date.now() : 0, drop = () => { tok = null; exp = 0; sessionStorage.removeItem('dd-token'); };
   const end = (e, v) => { const w = wait; wait = null; if (w) e ? w.no(e) : w.ok(v); };
+  /** รับ token ใหม่ คืนข้อความผิดพลาดถ้าใช้ไม่ได้ */
+  const take = r => { const got = String(r.scope || '').split(' '); if (!got.includes(SCOPE)) return 'ยังไม่ได้ติ๊กอนุญาตให้ใช้ Google Drive ลองเข้าสู่ระบบอีกครั้ง';
+    tok = r.access_token; exp = Date.now() + r.expires_in * 1000 - 60000; mail = got.includes(DeskMail.SCOPE); sessionStorage.setItem('dd-token', JSON.stringify({ tok, exp, mail })); $('#renew').hidden = true; return ''; };
+  /** ขอ token ใหม่จากการล็อกอินที่จำไว้ ไม่เปิดหน้าต่าง คืน true/false  rest = พักก่อนลองอีก ได้มาสองครั้งในหนึ่งนาทีแปลว่า Google ไม่รับ token ที่เพิ่งให้ กันวนไม่จบ */
+  const quiet = now => quietly ||= (async () => {
+    await keep.opened; if (!keep.on || !now && Date.now() < rest) return false;
+    try { const bad = take(await keep.token()); const t = Date.now(); rest = t - last < 60000 ? t + 60000 : 0; last = t; plain = false; if (bad) throw new Error(bad); return true; } catch (e) { console.warn('ต่ออายุเองไม่ได้:', e.message); rest = Date.now() + 15000; if (now && e.status !== 401) plain = true; return false; }
+  })().finally(() => { quietly = null; });
   /** more = ขอสิทธิ์อ่าน Gmail ด้วย  ไม่ให้ก็ยังใช้ Drive ได้ */
   function ask(more) {
     if (wait) return wait.p;
+    if (keep.on && !plain && more !== true) return quiet(true).then(ok => { if (!ok) throw new DriveError('ต่ออายุเองไม่ได้ กดอีกครั้งเพื่อเข้าสู่ระบบกับ Google', 401); return true; });
     if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new DriveError('หน้าเข้าสู่ระบบของ Google ยังโหลดไม่เสร็จ ลองอีกครั้ง'));
-    client ||= google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
-      callback: r => { if (r.error) return end(new DriveError('เข้าสู่ระบบไม่สำเร็จ: ' + r.error)); if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return end(new DriveError('ยังไม่ได้ติ๊กอนุญาตให้ใช้ Google Drive ลองเข้าสู่ระบบอีกครั้ง'));
-        tok = r.access_token; exp = Date.now() + r.expires_in * 1000 - 60000; mail = google.accounts.oauth2.hasGrantedAllScopes(r, DeskMail.SCOPE); sessionStorage.setItem('dd-token', JSON.stringify({ tok, exp, mail })); $('#renew').hidden = true; end(null, true); },
-      error_callback: e => end(new DriveError(e.type === 'popup_failed_to_open' ? 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปแล้วลองใหม่' : 'ปิดหน้าต่างเข้าสู่ระบบไปก่อน')) });
-    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w; const hint = ACC ? ACC.user.emailAddress : who;
-    client.requestAccessToken({ prompt: '', scope: more === true || Mail.wanted ? SCOPE + ' ' + DeskMail.SCOPE : SCOPE, ...(hint ? { login_hint: hint } : {}) }); return w.p;
+    const hint = ACC ? ACC.user.emailAddress : who, base = { client_id: CID, scope: more === true || Mail.wanted ? SCOPE + ' ' + DeskMail.SCOPE : SCOPE, ...(hint ? { login_hint: hint } : {}) };
+    const fin = r => { const bad = take(r); end(bad ? new DriveError(bad) : null, true); };
+    const error_callback = e => end(new DriveError(e.type === 'popup_failed_to_open' ? 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปแล้วลองใหม่' : 'ปิดหน้าต่างเข้าสู่ระบบไปก่อน'));
+    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w;
+    if (keep.can && !plain) google.accounts.oauth2.initCodeClient({ ...base, include_granted_scopes: false, ux_mode: 'popup', error_callback, callback: r => { if (!r.code) return end(new DriveError('เข้าสู่ระบบไม่สำเร็จ: ' + (r.error || 'ไม่ได้รับคำตอบ')));
+      keep.login(r.code).then(t => { if (!t.kept) { plain = true; setTimeout(() => toast('เครื่องนี้ยังจำการล็อกอินไม่ได้ ใช้ได้ราว 1 ชั่วโมง'), 1500); } fin(t); }, e => { plain = e.status === 0 || e.status >= 500; end(new DriveError(e.message)); }); } }).requestCode();
+    else { client ||= google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE, error_callback, callback: r => { if (r.error) return end(new DriveError('เข้าสู่ระบบไม่สำเร็จ: ' + r.error)); fin(r); } }); const { client_id, ...o } = base; client.requestAccessToken({ prompt: '', ...o }); }
+    return w.p;
   }
   /* บอก Google ว่าบัญชีไหน จะได้ไม่ต้องเลือกบัญชีซ้ำ ใช้ชื่อบัญชีที่ติดกับดัชนีในเครื่อง ออกจากระบบแล้วหายไปพร้อมกัน */
   if (left() <= 0) DeskStore.cache.get().then(c => { who = c && c.email || ''; }).catch(() => { /* อ่านไม่ได้ ก็แค่ต้องเลือกบัญชีเอง */ });
-  return { left, ask, drop, get mail() { return mail; }, get: () => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; },
+  return { left, ask, drop, quiet, keep, get mail() { return mail; }, get: () => { if (left() > 0) return tok; return quiet().then(() => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; }); },
     /** เรียกเป็นอย่างแรกในการกด เบราว์เซอร์จึงยอมให้เปิดหน้าต่างต่ออายุ */
     fresh: () => left() > 240000 ? Promise.resolve() : ask(), revoke: () => { /* การยกเลิกที่ Google ถอนสิทธิ์ทั้งแอป รวมของตัวแจ้งเตือนในเครื่องอื่นด้วย เมื่อเปิดใช้ตัวแจ้งเตือนจึงทิ้งแค่ token ของเครื่องนี้ */ if (tok && window.google && !window.DRIVEDESK.push) google.accounts.oauth2.revoke(tok); drop(); } };
 })();
@@ -77,7 +90,8 @@ const drive = createDrive({ getToken: Auth.get }), idx = DeskStore.createIndex({
 const cfg = createConfig({ drive, onError: e => fail(e, 'ยังบันทึกหมวด ดาว หรือประวัติลง Drive ไม่ได้: ') });
 let ops = null; // สร้างใน boot() หลังรู้ชั้นบนสุดของ Drive
 const real = id => id || idx.rootId;
-const need = () => { $('#renew').hidden = false; };
+/* token หมด: ลองต่ออายุเองก่อน ไม่ได้จึงขึ้นปุ่ม */
+let needing = false; const need = () => { if (needing) return; needing = true; Auth.quiet().then(ok => { needing = false; if (ok) { cfg.retry(); sync(); } else if (Auth.left() <= 0) $('#renew').hidden = false; }); };
 function fail(e, pre = '') { console.error(e); if (e.status === 401) { Auth.drop(); need(); } toast(pre + (e instanceof DriveError ? e.message : 'เกิดข้อผิดพลาด ' + e.message)); }
 function rebuild() { DB = DeskStore.build(idx.raw, cfg.data, idx.rootId, more.extra); const v = DeskStore.view(cfg.data, I); CATS = v.cats; RULES = v.rules; NAMES = v.naming; ME = v.me; if (cfg.data) decor.sync(); if (cfg.data && cfg.data.look && !lookT) { Look.apply(cfg.data.look); navIcons(); } S.sel = S.sel.filter(by); if (S.dir && !by(S.dir)) S.dir = 0; }
 /* หน้าตา: เห็นผลทันที แล้วค่อยบันทึกลง Drive ครั้งเดียวหลังหยุดเลือก */
@@ -188,7 +202,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250717'), import('./chibi-model.js?v=2612250717')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250820'), import('./chibi-model.js?v=2612250820')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -398,7 +412,7 @@ const B = {
     const d = D(), y = d.open && $('#cz') && $('#cz').dataset.p === t + CZ.cat ? $('#dlg .db').scrollTop : 0;
     dlg('ปรับแต่ง', `<div id="cz" data-p="${t + CZ.cat}"><div class="seg">${[['color','สี'],['icon','ไอคอน'],['home','หน้าแรก'],['cat','หมวด']].map(x => `<button data-act="cztab" data-t="${x[0]}"${on(t, x[0])}>${x[1]}</button>`).join('')}</div><div class="czp">${P[t]()}${t === 'cat' ? '' : '<button class="btn q" data-act="lookreset">กลับเป็นค่าเริ่มต้น</button>'}</div></div>`, '', 'side'); $('#dlg .db').scrollTop = y;
   },
-  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button>${Push.row()}<h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>`); }
+  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button>${Push.row()}<h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>${Auth.keep.on ? `<h3>การล็อกอิน</h3><p>เครื่องนี้จำการล็อกอินถึง ${new Date(Auth.keep.until).toLocaleDateString('th-TH', { day: 'numeric', month: 'long' })}</p><div class="chips"><button class="btn q" data-act="outall">ออกจากระบบทุกเครื่อง</button></div>` : ''}`); }
 };
 function pk() {
   const at = by(ctx.at), q = ctx.f.trim().toLowerCase(), a = q ? live().filter(n => n.t === 'folder' && n.n.toLowerCase().includes(q)) : kids(ctx.at).filter(n => n.t === 'folder');
@@ -496,7 +510,7 @@ async function dropped(dt) {
 }
 const send = (url, file, on) => new Promise((ok, no) => { const x = new XMLHttpRequest(), end = fn => v => { xhrs.delete(x); fn(v); }; xhrs.add(x); ok = end(ok); no = end(no); x.open('PUT', url); x.upload.onprogress = e => on(e.loaded); x.onload = () => { let j; try { j = JSON.parse(x.responseText); } catch (_) { /* ตรวจจากสถานะด้านล่าง */ } x.status < 300 && j && j.id ? ok(j) : no(new DriveError(x.status === 403 ? 'Google ไม่รับไฟล์ พื้นที่อาจเต็ม' : 'ส่งไม่สำเร็จ (' + x.status + ')', x.status)); }; x.onerror = () => no(new DriveError('อินเทอร์เน็ตหลุดระหว่างส่ง')); x.onabort = () => no(new DriveError('หยุดส่งแล้ว')); x.send(file); });
 /* token หมดระหว่างส่งชุดใหญ่: รอให้กดต่ออายุ แล้วส่งต่อจากเดิม */
-async function alive() { while (Auth.left() < 60000 && !stopUp) { need(); toast('หมดเวลาเข้าสู่ระบบ กด “ต่ออายุ” ด้านบนเพื่อส่งต่อ', 0, 2); await new Promise(r => setTimeout(r, 400)); } }
+async function alive() { while (Auth.left() < 60000 && !stopUp) { if (await Auth.quiet()) continue; need(); toast('หมดเวลาเข้าสู่ระบบ กด “ต่ออายุ” ด้านบนเพื่อส่งต่อ', 0, 2); await new Promise(r => setTimeout(r, 400)); } }
 function upload(tree, old) {
   const l = S.v === 'files' && by(S.dir), at = old || { to: real(l ? l.id : 0), cat: !l && S.v === 'files' ? S.cat : null, ids: { } }; if (READONLY) return toast('ยังไม่ได้อัปโหลด: ' + READONLY); if (!old && (l && l.lk || at.cat === 'sys')) return toast('ยังไม่ได้อัปโหลด: โฟลเดอร์นี้ล็อกไว้');
   const { dirs, files } = tree, { ids, to, cat } = at, sum = files.reduce((a, x) => a + x.f.size, 0) || 1, tops = dirs.filter(d => !d.includes('/')); stopUp = false; ids[''] = to;
@@ -542,7 +556,9 @@ const A = {
   keep: b => { S.keep[b.dataset.k] = b.dataset.id; render(); }, restore: b => run('กู้คืน', `“${b.closest('.it').querySelector('.nm').textContent}”`, t => ops.restore([b.dataset.id], t), { ids: [b.dataset.id], away: 1 }),
   morerows: () => { S.lim += 200; render(); }, stopup: () => { stopUp = true; xhrs.forEach(x => x.abort()); }, updir: () => $('#folder').click(), upgo: () => { const t = ctx.tree; shut(); if (t) upload(t); }, reup: () => { shut(); if (again) again(); }, login: () => login(), renew: () => Auth.ask().then(() => { cfg.retry(); sync(); }, fail),
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
-  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); await Push.forget(); Auth.revoke(); location.reload(); },
+  resync: () => { shut(); idx.reset(); toast('กำลังโหลดรายการใหม่', 0, 1); sync(true); }, outall: () => dlg('ออกจากระบบทุกเครื่อง', '<p>ใช้เมื่อมือถือหาย หรือสงสัยว่ามีคนอื่นเข้าได้</p><p>ทุกเครื่องรวมเครื่องนี้ต้องล็อกอินใหม่ และแจ้งเตือนไฟล์ใหม่จะปิดทุกเครื่อง เปิดใหม่ได้ในตั้งค่า ไฟล์ใน Drive ไม่เปลี่ยน</p><div class="chips"><button class="btn" data-act="outallok">ออกทุกเครื่อง</button><button class="btn q" data-act="close">ยกเลิก</button></div>'),
+  outallok: async b => { if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); b.disabled = true; toast('กำลังออกจากระบบทุกเครื่อง', 0, 1); try { await Auth.keep.all(); } catch (e) { b.disabled = false; return toast('ยังไม่ได้ออก: ' + e.message); } A.logout(); },
+  logout: async () => { keepLook(); if (working || cfg.dirty || focus.dirty) return toast('ยังบันทึกไม่เสร็จ รอสักครู่แล้วออกใหม่'); try { localStorage.removeItem(SEEN); await idx.forget(); } catch (e) { return fail(e, 'ล้างรายการในเครื่องไม่ได้: '); } Mail.forget(); focus.clear(); await Push.forget(); await Auth.keep.out().catch(e => console.warn('ล้างการล็อกอินที่จำไว้ไม่ได้', e)); Auth.revoke(); location.reload(); },
   dress: () => B.dress(), room: () => B.room(), pose: b => pet.go(b.dataset.p), play: b => { shut(); setTimeout(() => pet.go(b.dataset.p), 420); }, wearno: () => { wear = {}; saveWear(); }, slot: b => { B.dress(b.dataset.t); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   wearset: b => { const s = FITS.find(s => s.id === b.dataset.c); if (!s || inFit(s)) return; if (!FITS.some(inFit)) wearOld = { ...wear }; tapped = { k: 'set', c: s.id }; wear = fitOf(s); saveWear(); }, wearback: () => { if (!wearOld) return; wear = wearOld; wearOld = null; saveWear(); },
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
@@ -643,8 +659,8 @@ async function boot() {
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
 Push.listen(() => $('#gate').hidden);
-document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); else if ($('#gate').hidden) Push.take(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); });
-setInterval(() => { if ($('#gate').hidden && Auth.left() <= 0) need(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); else if ($('#gate').hidden) Push.take(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); else if (!document.hidden && $('#gate').hidden && Auth.left() <= 0) need(); });
+setInterval(() => { if (!$('#gate').hidden) return; if (Auth.left() <= 0) need(); else if (Auth.left() < 3e5) Auth.quiet(); }, 30000);
 addEventListener('beforeunload', e => { keepLook(); if (working || cfg.dirty) e.preventDefault(); });
-render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else gate('Bellibus Drivedesk', 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn);
+render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else { const hi = () => gate('Bellibus Drivedesk', 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn); hi(); Auth.keep.opened.then(async () => { if (!Auth.keep.on) return; gate('กำลังเข้าสู่ระบบ', 'เครื่องนี้จำการล็อกอินไว้แล้ว'); if (await Auth.quiet(true)) boot(); else hi(); }); }
 }

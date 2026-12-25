@@ -1,14 +1,15 @@
-/* ตัวเช็กไฟล์ใหม่ รันบน Cloudflare Workers ทุก 5 นาที แล้วส่งแจ้งเตือนไปยังเครื่องของเจ้าของแอป
+/* สองงานในไฟล์เดียว: เช็กไฟล์ใหม่ทุก 5 นาทีแล้วส่งแจ้งเตือน และจำการล็อกอินให้เครื่องของเจ้าของแอป (/s/…)
    ต้องตั้งใน Cloudflare: KV binding ชื่อ KV · secret ชื่อ GOOGLE_CLIENT_SECRET และ OWNER_EMAIL · cron ตามที่บอกใน push/README.md
    เก็บใน KV: สิทธิ์ดูรายชื่อไฟล์ (drive.metadata.readonly อ่านเนื้อไฟล์และแก้ไฟล์ไม่ได้) · เครื่องที่เปิดแจ้งเตือน · ตำแหน่งที่เช็กถึง
-   ไม่เก็บชื่อไฟล์ และไม่เขียนชื่อไฟล์ลง log */
+   การล็อกอินที่จำไว้ (s:…) 30 วันต่อเครื่อง: สิทธิ์แก้ Drive และอ่านเมลถ้าเปิดใช้ เข้ารหัสด้วยกุญแจที่อยู่ในเครื่องนั้นที่เดียว
+   ไม่เก็บชื่อไฟล์ และไม่เขียนชื่อไฟล์หรือสิทธิ์ใดๆ ลง log */
 const CLIENT_ID = '762172155928-cgrd8o26vru8jg6csi2euq4hvgg9a3ej.apps.googleusercontent.com';
 const ORIGIN = 'https://bellibus.github.io', SCOPE = 'https://www.googleapis.com/auth/drive.metadata.readonly';
 const DAY = 864e5, MAX_DEV = 8, MAX_PAGES = 3, FOLDER = 'application/vnd.google-apps.folder', SHORTCUT = 'application/vnd.google-apps.shortcut';
 const PUSH_HOST = /^(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.notify\.windows\.com)$/;
 const FIELDS = 'nextPageToken,newStartPageToken,changes(fileId,file(name,mimeType,trashed,ownedByMe,createdTime,sharedWithMeTime,properties,owners(displayName),sharingUser(displayName),lastModifyingUser(displayName,me)))';
 
-class Oops extends Error { constructor(status, m) { super(m); this.status = status; } }
+class Oops extends Error { constructor(status, m, more) { super(m); this.status = status; this.more = more; } }
 const utf = s => new TextEncoder().encode(s);
 export const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt());
@@ -47,13 +48,12 @@ async function push(dev, msg) {
 /* ---------- Google ---------- */
 const token = async form => { const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams(form) }); return { status: r.status, ...await r.json().catch(() => ({})) }; };
 /** แลก code แล้วถาม Google ว่าเป็นบัญชีไหน ต้องตรงกับ OWNER_EMAIL จึงเชื่อมได้ ไม่พึ่งการตั้งค่าโครงการใน Google Cloud อย่างเดียว */
-async function redeem(env, code) {
+const only = got => { if (!got.includes(SCOPE)) throw new Oops(403, 'ยังไม่ได้ติ๊กอนุญาตให้ดูรายชื่อไฟล์'); if (got.some(s => s !== SCOPE)) throw new Oops(403, 'Google ให้สิทธิ์มากเกินที่ต้องใช้ จึงยังไม่เปิดให้'); };
+async function redeem(env, code, check) {
   let r; for (const redirect_uri of ['postmessage', ORIGIN]) { r = await token({ grant_type: 'authorization_code', code, client_id: CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri }); if (r.error !== 'redirect_uri_mismatch') break; }
   if (r.error === 'invalid_client') throw new Oops(500, 'รหัสลับของ Google ในเซิร์ฟเวอร์ไม่ถูกต้อง');
   if (!r.access_token) throw new Oops(403, 'Google ไม่ยืนยันสิทธิ์ ลองเชื่อมอีกครั้ง');
-  const got = String(r.scope || '').split(' ');
-  if (!got.includes(SCOPE)) throw new Oops(403, 'ยังไม่ได้ติ๊กอนุญาตให้ดูรายชื่อไฟล์');
-  if (got.some(s => s !== SCOPE)) throw new Oops(403, 'Google ให้สิทธิ์มากเกินที่ต้องใช้ จึงยังไม่เปิดให้');
+  check(String(r.scope || '').split(' '));
   const me = ((await api(r.access_token, '/about', { fields: 'user(emailAddress)' })).user || {}).emailAddress;
   if (!me || me.toLowerCase() !== String(env.OWNER_EMAIL).trim().toLowerCase()) throw new Oops(403, 'บัญชีนี้ไม่ใช่เจ้าของแอป');
   return r;
@@ -103,6 +103,45 @@ export async function check(env, now = Date.now()) {
   return found.length;
 }
 
+/* ---------- จำการล็อกอิน ----------
+   KV s:<id> = { pub, iv, ct, until }  ct ถอดได้ด้วย half ที่เครื่องส่งมากับคำขอเท่านั้น ใช้เสร็จแล้วทิ้ง ห้ามเก็บและห้ามลง log
+   อายุนับจากวันที่ล็อกอิน ไม่ต่อเอง · ทุกคำขอต้องมีลายเซ็นของกุญแจที่ออกจากเครื่องไม่ได้ */
+const KEEP = 30 * DAY, FULL = 'https://www.googleapis.com/auth/drive', MAIL = 'https://www.googleapis.com/auth/gmail.readonly', K43 = /^[\w-]{43}$/, EC = { name: 'ECDSA', namedCurve: 'P-256' };
+const wide = got => { if (!got.includes(FULL)) throw new Oops(403, 'ยังไม่ได้ติ๊กอนุญาตให้ใช้ Google Drive ลองเข้าสู่ระบบอีกครั้ง'); if (got.some(s => s !== FULL && s !== MAIL)) throw new Oops(403, 'Google ให้สิทธิ์มากเกินที่ต้องใช้ จึงยังไม่เปิดให้'); };
+const box = async (half, use) => crypto.subtle.importKey('raw', unb64(half), 'AES-GCM', false, [use]);
+const setup = env => !!(env.KV && env.GOOGLE_CLIENT_SECRET && String(env.OWNER_EMAIL || '').trim());
+async function session(path, q, env, now = Date.now()) {
+  if (path === '/s/hi') return { ok: setup(env) };
+  if (!setup(env)) throw new Oops(500, 'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ');
+  if (!K43.test(q.half)) throw new Oops(400, 'คำขอไม่ถูกต้อง');
+  if (path === '/s/login') {
+    const { x, y } = q.pub || {}; if (!K43.test(x) || !K43.test(y) || !q.code) throw new Oops(400, 'คำขอไม่ถูกต้อง');
+    const g = await redeem(env, String(q.code), wide), out = { access_token: g.access_token, expires_in: g.expires_in, scope: g.scope }; if (!g.refresh_token) return out; // Google ไม่ให้สิทธิ์ต่อเนื่อง ใช้ได้ราว 1 ชั่วโมงแบบเดิม
+    const id = await hash(x + '.' + y), iv = crypto.getRandomValues(new Uint8Array(12)), until = now + KEEP;
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: utf(id) }, await box(q.half, 'encrypt'), utf(g.refresh_token));
+    await env.KV.put('s:' + id, JSON.stringify({ pub: { x, y }, iv: b64(iv), ct: b64(ct), until }), { expirationTtl: KEEP / 1000 }); return { ...out, id, until };
+  }
+  const gone = () => new Oops(401, 'หมดเวลาเข้าสู่ระบบ'), s = K43.test(q.id) && await load(env, 's:' + q.id); if (!s || s.until <= now) throw gone();
+  const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', ...s.pub }, EC, false, ['verify']);
+  if (typeof q.sig !== 'string' || !/^[\w-]{86}$/.test(q.sig) || !await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64(q.sig), utf(['dd-session', path, q.ts, q.half].join('\n')))) throw gone();
+  if (!(Math.abs(now - q.ts) < 3e5)) throw new Oops(425, 'นาฬิกาของเครื่องไม่ตรง', { now });
+  if (path === '/s/out') { await env.KV.delete('s:' + q.id); return {}; }
+  let refresh; try { refresh = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(s.iv), additionalData: utf(q.id) }, await box(q.half, 'decrypt'), unb64(s.ct))); } catch (_) { throw gone(); }
+  if (path === '/s/token') {
+    const t = await token({ grant_type: 'refresh_token', refresh_token: refresh, client_id: CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET });
+    if (t.error === 'invalid_grant') { await env.KV.delete('s:' + q.id); throw gone(); }
+    if (!t.access_token) { console.log('session', t.status, t.error); throw new Oops(503, 'Google ยังไม่ตอบ ลองอีกครั้ง'); }
+    return { access_token: t.access_token, expires_in: t.expires_in, scope: t.scope };
+  }
+  if (path === '/s/all') { // เครื่องหาย: ถอนสิทธิ์ที่ Google ก่อน token ที่ค้างในเครื่องอื่นจึงตายทันที แล้วลบทุกอย่างที่เก็บไว้ รวมเครื่องที่รับแจ้งเตือน
+    const r = await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: refresh }) }), dead = r.ok || (await r.json().catch(() => ({}))).error === 'invalid_token';
+    if (!dead) { console.log('revoke', r.status); throw new Oops(503, 'Google ยังไม่ถอนสิทธิ์ให้ ยังไม่ได้ออกจากระบบ ลองอีกครั้ง'); }
+    for (let cursor; ;) { const l = await env.KV.list({ prefix: 's:', cursor }); await Promise.all(l.keys.map(k => env.KV.delete(k.name))); if (l.list_complete) break; cursor = l.cursor; }
+    await Promise.all(['devs', 'auth', 'state'].map(k => env.KV.delete(k))); return {};
+  }
+  throw new Oops(404, 'ไม่มีคำสั่งนี้');
+}
+
 /* ---------- คำขอจากหน้าแอป ---------- */
 const opts = o => ({ others: !o || o.others !== false, mine: !o || o.mine !== false, hide: !!(o && o.hide) });
 function subOk(s) { let u; try { u = new URL(s.endpoint); } catch (_) { throw new Oops(400, 'ข้อมูลเครื่องไม่ครบ'); }
@@ -110,12 +149,12 @@ function subOk(s) { let u; try { u = new URL(s.endpoint); } catch (_) { throw ne
   return { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }; }
 async function handle(req, env) {
   const path = new URL(req.url).pathname, raw = await req.text(); if (raw.length > 8000) throw new Oops(413, 'คำขอใหญ่เกินไป');
-  let q; try { q = JSON.parse(raw); } catch (_) { throw new Oops(400, 'คำขอไม่ถูกต้อง'); } if (!q || !/^[\w-]{43}$/.test(q.key)) throw new Oops(401, 'ไม่รู้จักเครื่องนี้');
+  let q; try { q = JSON.parse(raw); } catch (_) { throw new Oops(400, 'คำขอไม่ถูกต้อง'); } if (q && path.startsWith('/s/')) return session(path, q, env); if (!q || !/^[\w-]{43}$/.test(q.key)) throw new Oops(401, 'ไม่รู้จักเครื่องนี้');
   const id = await hash(q.key);
   if (path === '/link') {
     if (!env.KV || !env.GOOGLE_CLIENT_SECRET || !String(env.OWNER_EMAIL || '').trim()) throw new Oops(500, 'เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ');
     const v = q.vapid || {}, dev = { sub: subOk(q.sub || {}), vapid: { x: v.x, y: v.y, d: v.d }, opts: opts(q.opts) }; if (![v.x, v.y, v.d].every(x => /^[\w-]{43}$/.test(x)) || !q.code) throw new Oops(400, 'ข้อมูลเครื่องไม่ครบ');
-    const g = await redeem(env, String(q.code)), old = await load(env, 'auth'); if (!g.refresh_token && !old) throw new Oops(409, 'Google ไม่ได้ให้สิทธิ์ต่อเนื่อง ลองเชื่อมอีกครั้ง');
+    const g = await redeem(env, String(q.code), only), old = await load(env, 'auth'); if (!g.refresh_token && !old) throw new Oops(409, 'Google ไม่ได้ให้สิทธิ์ต่อเนื่อง ลองเชื่อมอีกครั้ง');
     if (g.refresh_token) await save(env, 'auth', old ? { ...old, refresh: g.refresh_token } : { refresh: g.refresh_token, at: Date.now(), page: (await api(g.access_token, '/changes/startPageToken', {})).startPageToken });
     const devs = await load(env, 'devs') || {}; for (const k in devs) if (devs[k].sub.endpoint === dev.sub.endpoint) delete devs[k];
     if (Object.keys(devs).length >= MAX_DEV) throw new Oops(409, 'เปิดแจ้งเตือนไว้หลายเครื่องแล้ว ปิดบางเครื่องก่อน');
@@ -135,7 +174,7 @@ export default {
     const h = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const say = (o, status = 200) => Response.json(o, { status, headers: h }); if (req.method !== 'POST') return say({ error: 'POST เท่านั้น' }, 405);
-    try { return say(await handle(req, env)); } catch (e) { if (e instanceof Oops) return say({ error: e.message }, e.status); console.log(e.name); return say({ error: 'เซิร์ฟเวอร์แจ้งเตือนทำงานผิดพลาด' }, 500); }
+    try { return say(await handle(req, env)); } catch (e) { if (e instanceof Oops) return say({ error: e.message, ...e.more }, e.status); console.log(e.name); return say({ error: 'เซิร์ฟเวอร์ทำงานผิดพลาด' }, 500); }
   },
   async scheduled(ev, env) { console.log('check', await check(env)); }
 };

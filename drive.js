@@ -12,14 +12,14 @@ class DriveError extends Error { constructor(m, status, reason) { super(m); this
 const born = b => ({ ...b, properties: { ...b.properties, drivedeskNew: String(Date.now()) } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/** getToken() คืน token ที่ยังไม่หมดอายุ หรือโยน DriveError 401 */
+/** getToken() คืน token ที่ยังไม่หมดอายุ (หรือ Promise ของมัน) หรือโยน DriveError 401 */
 function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep }) {
   async function call(method, url, { query, body, raw, headers, signal } = {}) {
     const u = new URL(url.startsWith('http') ? url : API + url);
     Object.entries(query || {}).forEach(([k, v]) => v != null && u.searchParams.set(k, v));
     for (let n = 0; ; n++) {
       let r;
-      try { r = await f(u.href, { method, signal, headers: { Authorization: 'Bearer ' + getToken(), ...(body && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: raw || (body ? JSON.stringify(body) : undefined) }); }
+      try { r = await f(u.href, { method, signal, headers: { Authorization: 'Bearer ' + await getToken(), ...(body && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: raw || (body ? JSON.stringify(body) : undefined) }); }
       catch (e) { if (e instanceof DriveError || signal && signal.aborted) throw e; if (method === 'GET' && n < 3) { await wait(600 * 2 ** n); continue; } throw new DriveError(method === 'GET' ? 'ต่ออินเทอร์เน็ตไม่ได้' : 'การเชื่อมต่อหลุดระหว่างทำ ไม่แน่ใจว่าสำเร็จหรือไม่ กดซิงก์แล้วตรวจอีกครั้ง', 0, 'network'); }
       if (r.ok) return r;
       let d = {}; try { d = (await r.json()).error || {}; } catch (_) { /* คำตอบไม่ใช่ JSON ใช้เลขสถานะแทน */ }
