@@ -22,6 +22,7 @@ const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ?
 
 Object.assign(I, Look.ICONS, { stack:'<path d="m12 3 9 5-9 5-9-5zM4.500 12 12 16.200 19.500 12M4.500 16 12 20.200 19.500 16"/>' });
 Object.assign(I, { mute:'<path d="M4 4l16 16M10 6c5-1 9 3 11 6-1 1-2 2.500-3.500 3.700M14 17.700C8 19 5 15 3 12c1-1.500 2.200-2.900 3.700-4"/>', clip:'<path d="m19 11-8 8a4.500 4.500 0 0 1-6.500-6.500l8-8a3 3 0 0 1 4.500 4.500l-8 8a1.500 1.500 0 0 1-2-2l7-7"/>', sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>' });
+I.down = '<path d="M12 4v12M7 11l5 5 5-5M4 16v4h16v-4"/>';
 /* ---------- ตัวช่วย ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
@@ -182,7 +183,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250628'), import('./chibi-model.js?v=2612250628')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250646'), import('./chibi-model.js?v=2612250646')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -297,9 +298,9 @@ V.mail = () => Mail.html();
 const suggest = n => RULES.find(r => r[0].test(n.n));
 const filt = (a, v) => { const t = S.tab[v]; return a.filter(n => t === 'all' || t === 'folder' && n.t === t || t === 'docs' && /doc|word|slide/.test(n.t) || t === n.t || t === 'media' && /image|video/.test(n.t)); };
 function browse(a, o, v = 'files') {
-  const fs = v === 'search', by1 = fs ? S.fsort : S.sort; a = filt(a, v); if (by1 !== 'best') a = [...a].sort((x, y) => (y.t === 'folder') - (x.t === 'folder') || (by1 === 'new' ? y.at - x.at : by1 === 'size' ? y.mb - x.mb : x.n.localeCompare(y.n, 'th', { numeric: true })));
+  const a0 = a.length, fs = v === 'search', by1 = fs ? S.fsort : S.sort; a = filt(a, v); if (by1 !== 'best') a = [...a].sort((x, y) => (y.t === 'folder') - (x.t === 'folder') || (by1 === 'new' ? y.at - x.at : by1 === 'size' ? y.mb - x.mb : x.n.localeCompare(y.n, 'th', { numeric: true })));
   const d = v === 'files' && by(S.dir);
-  return tools + `<select data-ch="${fs ? 'fsort' : 'sort'}" id="sort" aria-label="เรียงตาม">${[...(fs ? [['best','ตรงที่สุดก่อน']] : []),['new','ล่าสุดก่อน'],['name','ตามชื่อ'],['size','ใหญ่สุดก่อน']].map(s => `<option value="${s[0]}"${by1 === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="icb" data-act="mode" aria-label="${S.mode === 'list' ? 'ดูแบบการ์ด' : 'ดูแบบรายการ'}">${ic(S.mode === 'list' ? 'gridv' : 'list')}</button>` + (d && !d.lk && !READONLY ? `<button class="btn q" data-act="names" data-to="${d.id}">${ic('edit')}จัดชื่อ</button>` : '') + '</div>'
+  return tools + `<select data-ch="${fs ? 'fsort' : 'sort'}" id="sort" aria-label="เรียงตาม">${[...(fs ? [['best','ตรงที่สุดก่อน']] : []),['new','ล่าสุดก่อน'],['name','ตามชื่อ'],['size','ใหญ่สุดก่อน']].map(s => `<option value="${s[0]}"${by1 === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('')}</select><button class="icb" data-act="mode" aria-label="${S.mode === 'list' ? 'ดูแบบการ์ด' : 'ดูแบบรายการ'}">${ic(S.mode === 'list' ? 'gridv' : 'list')}</button>` + (d && !d.lk && !READONLY ? `<button class="btn q" data-act="names" data-to="${d.id}">${ic('edit')}จัดชื่อ</button>` : '') + (d && a0 ? `<button class="btn q" data-act="downdir" data-to="${d.id}">${ic('down')}ดาวน์โหลด</button>` : '') + '</div>'
   + (a.length ? S.mode === 'grid' ? `<div class="grid">${a.slice(0, S.lim).map(n => item(n, o)).join('')}</div>` + rest(a) : list(a, o) : empty('folder', S.tab[v] === 'all' ? 'ยังไม่มีไฟล์ในนี้' : 'ไม่มีไฟล์ชนิดนี้', S.tab[v] === 'all' ? 'เพิ่มไฟล์ใหม่ หรือลากไฟล์จากเครื่องมาวาง' : 'ลองกดแถบ “ทั้งหมด”', `<button class="btn" data-act="new">${ic('plus')}เพิ่ม</button>`));
 }
 let calmNext = true;
@@ -317,7 +318,7 @@ function render(top, dir, from) {
 function bar() {
   $('#main').classList.toggle('picking', S.pick || S.sel.length > 0); const was = $('#selbar').hidden;
   const sb = $('#selbar'); sb.hidden = !(S.sel.length || S.pick); $('#fab').hidden = !sb.hidden;
-  if (!sb.hidden) sb.innerHTML = `<div class="row"><b class="grow">${S.sel.length ? 'เลือก ' + S.sel.length + ' รายการ' : 'แตะช่องหน้าไฟล์ที่ต้องการ'}</b><button class="icb" data-act="unsel" aria-label="เลิกเลือก">${ic('x')}</button></div><div class="acts">${[['move','move','ย้าย'],['tag','tag','ใส่หมวด'],['star','star','ติดดาว'],inSet() ? ['setout','x','เอาออก'] : ['set','stack','ชุดงาน'],...(S.sel.length && S.sel.every(i => by(i).t === 'folder') ? [['fold','palette','ไอคอน สี']] : []),['arch','archive','เก็บเข้าคลัง'],['del','trash','ลบ']].map(b => `<button data-act="bulk" data-do="${b[0]}"${S.sel.length ? '' : ' disabled'}>${ic(b[1])}${b[2]}</button>`).join('')}</div>`;
+  if (!sb.hidden) sb.innerHTML = `<div class="row"><b class="grow">${S.sel.length ? 'เลือก ' + S.sel.length + ' รายการ' : 'แตะช่องหน้าไฟล์ที่ต้องการ'}</b><button class="icb" data-act="unsel" aria-label="เลิกเลือก">${ic('x')}</button></div><div class="acts">${[['move','move','ย้าย'],['tag','tag','ใส่หมวด'],['star','star','ติดดาว'],inSet() ? ['setout','x','เอาออก'] : ['set','stack','ชุดงาน'],...(S.sel.length && S.sel.every(i => by(i).t === 'folder') ? [['fold','palette','ไอคอน สี']] : []),['down','down','ดาวน์โหลด'],['arch','archive','เก็บเข้าคลัง'],['del','trash','ลบ']].map(b => `<button data-act="bulk" data-do="${b[0]}"${S.sel.length ? '' : ' disabled'}>${ic(b[1])}${b[2]}</button>`).join('')}</div>`;
   if (was && !sb.hidden) an(sb, [{ transform: 'translateY(120px)' }, { transform: 'none' }]);
 }
 /* แคปซูลหลังเมนูที่เลือก เลื่อนตามด้วยสปริง */
@@ -349,7 +350,7 @@ const shut = () => { const d = D(); if (!d.open || closing) return; const pc = w
   a.finished.then(() => { d.close(); d.style.transform = ''; a.cancel(); closing = null; d.classList.remove('bye'); }, () => d.classList.remove('bye')); };
 const cancel = '<button type="button" class="btn q" data-act="close">ยกเลิก</button>';
 const ACT = [['rename','edit','เปลี่ยนชื่อ',1],['move','move','ย้าย',1],['tag','tag','ใส่หมวด',1],['fold','palette','ไอคอนและสี',0],['copy','copy','ทำสำเนา',0],['share','share','แชร์',1],['star','star','ติดดาว',0],['set','stack','ใส่ชุดงาน',0],['setout','x','เอาออกจากชุด',0],['arch','archive','เก็บเข้าคลัง',1],['del','trash','ลบ',1]];
-const acts = n => { const w = why(n); return `<div class="acts2">${ACT.filter(a => !(a[0] === 'setout' && !inSet()) && !(a[0] === 'copy' && n.t === 'folder') && !(a[0] === 'fold' && n.t !== 'folder') && !(a[0] === 'tag' && n.p)).map(a => `<button data-act="do" data-do="${a[0]}"${(a[0] === 'tag' ? READONLY || n.lk : a[3] ? w : READONLY) ? ' disabled' : ''}>${ic(a[1])}${a[0] === 'star' && n.star ? 'เอาดาวออก' : a[2]}</button>`).join('')}</div>${w ? `<p class="note" style="margin:0">ย้ายหรือเปลี่ยนชื่อไม่ได้ เพราะ${esc(w)}</p>` : ''}`; };
+const acts = n => { const w = why(n); return `<div class="acts2">${down.buttons(idx.raw.get(n.id))}${ACT.filter(a => !(a[0] === 'setout' && !inSet()) && !(a[0] === 'copy' && n.t === 'folder') && !(a[0] === 'fold' && n.t !== 'folder') && !(a[0] === 'tag' && n.p)).map(a => `<button data-act="do" data-do="${a[0]}"${(a[0] === 'tag' ? READONLY || n.lk : a[3] ? w : READONLY) ? ' disabled' : ''}>${ic(a[1])}${a[0] === 'star' && n.star ? 'เอาดาวออก' : a[2]}</button>`).join('')}</div>${w ? `<p class="note" style="margin:0">ย้ายหรือเปลี่ยนชื่อไม่ได้ เพราะ${esc(w)}</p>` : ''}`; };
 const PV = n => n.t === 'sheet' ? `<div class="pg tb">${'<i></i>'.repeat(24)}</div>` : /image|video|zip/.test(n.t) ? `<div class="mid">${ic(TY[n.t][1])}</div>` : `<div class="pg"><i></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:55%"></i></div>`;
 const B = {
   file(n) { ctx = { id: n.id }; dlg(esc(n.n), `<div class="pv" style="--c:${TY[n.t][2]}">${PV(n)}</div><div class="row wrap"><button class="btn grow" data-act="view">เปิดดู</button><button class="btn q" data-act="ext">${ic('ext')}เปิดใน Drive</button></div>${acts(n)}<dl class="kv"><dt>ชนิด</dt><dd>${TY[n.t][0]}</dd><dt>อยู่ที่</dt><dd>${esc(path(n))}</dd><dt>หมวด</dt><dd>${catOf(n) ? catOf(n).n : 'ยังไม่มี'}${n.auto != null ? `<br><span class="mute sm">แอปจัดให้: ${esc(n.auto)}</span>` : ''}</dd><dt>แก้ล่าสุด</dt><dd>${when(n.at)}</dd><dt>ขนาด</dt><dd>${size(n.mb)}</dd><dt>เจ้าของ</dt><dd>${n.own === 'me' ? 'ฉัน' : esc(n.own)}</dd></dl>`, '', 'side'); if (n.t === 'image' && n.mb < 15) peek(n); },
@@ -424,6 +425,7 @@ const namer = DeskNames.createNamer({ dlg, esc, icon: ic, cancel, title: d => by
   files: (d, deep) => under(d, deep).filter(n => !why(n)).map(n => { const r = NAMING(n), f = idx.raw.get(n.id); return { id: n.id, n: n.n, p: n.p, google: /^application\/vnd\.google-apps\./.test(f && f.mimeType || ''), rule: r && r[0] }; }),
   apply: a => { shut(); run('จัดชื่อ', a.length + ' ไฟล์', t => ops.renameMany(a, t), { undo: b => run('เปลี่ยนชื่อกลับ', b.length + ' ไฟล์', t => ops.renameMany(b.map(x => ({ id: x.before.id, from: x.after.name, to: x.before.name })), t)) }); } });
 const doIt = (k, ids) => { const n = by(ids[0]); if (!n) return toast('ไม่พบรายการนี้แล้ว');
+  if (k === 'down' || k === 'downpdf') { shut(); return down.start(ids, k === 'downpdf'); }
   if (k === 'move') B.move(ids); else if (k === 'tag') B.tag(ids); else if (k === 'fold') B.fold(ids); else if (k === 'rename') B.rename(n); else if (k === 'share') B.share(n); else if (k === 'set') sets.choose(ids); else if (k === 'del') blocked(ids) || B.del(ids);
   else { shut(); if (k === 'setout') sets.out(ids); else if (k === 'arch') archive(ids);
     else if (k === 'star') setStar(ids);
@@ -460,10 +462,13 @@ function searchHome() {
 }
 /* เข้าโหมดค้นหาโดยจำหน้าที่อยู่ กดยกเลิกแล้วกลับไปที่เดิมตำแหน่งเดิม */
 const seek = () => { if (S.v === 'search') return; S.from = { v: S.v, dir: S.dir, cat: S.cat, set: S.set, y: $('#main').scrollTop }; Object.assign(S, { v: 'search', sel: [], pick: false, lim: 120 }); };
+/* ดาวน์โหลด (download.js) อ่านอย่างเดียว จึงใช้ได้กับไฟล์ที่ล็อกและของคนอื่น */
+const down = DeskDown.createDownloads({ drive, pool: DriveKit.pool, esc, icon: ic, size, dlg, shut, cancel, toast, fail, need, view: $('#view'), raw: () => idx.raw, left: Auth.left, fresh: Auth.fresh, expired: Auth.drop, failed: r => B.failed('ดาวน์โหลด', { done: { length: r.done }, failed: r.failed }),
+  begin: () => { if (S.sel.length || S.pick) { S.sel = []; S.pick = false; render(); } }, sync: async () => { if (await loading(idx.sync()) && !working) { rebuild(); render(); } } });
 /* เปิดดูไฟล์ (view.js) */
 let seen = 0; const starOf = () => { const n = by(seen); return { on: n && n.star, off: !n || READONLY }; };
 const viewer = DeskView.createViewer({ drive, dlg: $('#view'), icon: ic, onOpen: () => { if (pet) pet.pause(); }, onClose: placePet,
-  actions: { ext: () => { ctx.id = seen; A.ext(); }, info: () => { const n = by(seen); viewer.close(); if (n) B.file(n); }, star: async () => { viewer.star({ ...starOf(), off: 1 }); await setStar([seen]); viewer.star(starOf()); }, renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop() } });
+  actions: { ext: () => { ctx.id = seen; A.ext(); }, down: () => down.start([seen]), can: down.can, info: () => { const n = by(seen); viewer.close(); if (n) B.file(n); }, star: async () => { viewer.star({ ...starOf(), off: 1 }); await setStar([seen]); viewer.star(starOf()); }, renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop() } });
 const view = (n, find) => { const f = idx.raw.get(n.id); if (!f) return toast('ไม่พบไฟล์นี้แล้ว'); seen = n.id; recall(n.id); viewer.open(f, starOf(), find); };
 /* เมล (mail.js) อ่านอย่างเดียว */
 const Mail = DeskMail.createMail({ call: drive.call, pool: DriveKit.pool, esc, icon: ic, when, empty, dlg, shut, toast, fail, render, kind: DeskStore.kind, look: t => [TY[t][1], TY[t][2]], open: () => D().open && !closing, on: () => Auth.mail, live: () => $('#gate').hidden && Auth.left() > 0, connect: () => Auth.ask(true), renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop(), shown: () => S.v === 'mail', tab: () => S.tab.mail, tabTo: t => { S.tab.mail = t; }, hidden: () => cfg.data && Array.isArray(cfg.data.mailHide) ? cfg.data.mailHide : [], mute: (t, on, msg) => { const set = on => c => { c.mailHide = (Array.isArray(c.mailHide) ? c.mailHide : []).filter(x => x !== t); if (on) c.mailHide.push(t); }; return setCfg(set(on), msg, set(!on)); }, go: () => go('mail', { dir: 0, cat: null }), me: () => ACC ? ACC.user.emailAddress : '', project: String(CID || '').split('-')[0], pause: () => { if (pet) pet.pause(); }, resume: placePet });
@@ -558,7 +563,7 @@ const A = {
   endq: () => { const f = S.from || { v: 'files' }; $('#q').blur(); go(f.v, { dir: f.dir || 0, cat: f.cat || null, set: f.set || null }); $('#main').scrollTop = f.y || 0; },
   hit: b => { const c = hits[b.dataset.i]; if (c) { $('#q').blur(); A[c.a]({ dataset: c.d || {} }); } }, totab: b => { const { v, t } = b.dataset; S.tab[v] = t; go(v, { dir: 0, cat: null }); }, resoft: () => { toast('กำลังเทียบกับ Drive', 0, 1); sync(true); }
 };
-Object.assign(A, decor.acts, Push.acts, { pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
+Object.assign(A, decor.acts, Push.acts, down.acts, { pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
 const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);

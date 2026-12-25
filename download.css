@@ -1,0 +1,11 @@
+/* แถบดาวน์โหลด (download.js) บนโทรศัพท์อยู่ใต้หัวหน้าจอ ไม่ทับแถบเลือกไฟล์และข้อความด้านล่าง */
+#down{position:fixed;z-index:10;left:14px;right:14px;top:calc(var(--toph,70px) + 8px);display:flex;align-items:center;gap:10px;padding:10px 10px 10px 20px;min-height:64px;border-radius:30px;background:var(--solid);color:var(--ink);box-shadow:var(--float),inset 0 0 0 1.5px var(--edge)}
+#down[hidden]{display:none}
+#down .grow{min-width:0}
+#down .dt{margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#down .btn{flex:none;width:auto;margin:0;padding:8px 18px;border-radius:24px}
+.dp{display:block;height:6px;margin-top:8px;border-radius:3px;background:var(--tint);overflow:hidden}
+.dp i{display:block;height:100%;border-radius:3px;background:var(--fill);transform:scaleX(0);transform-origin:0 50%;transition:transform .25s linear}
+@media(min-width:900px){#down{left:auto;top:auto;right:28px;bottom:104px;width:400px}}
+/* ปุ่มบนแถบเลือกไฟล์เพิ่มขึ้น จอคอมที่แคบต้องไม่ล้น */
+@media(min-width:900px) and (max-width:1280px){#selbar{width:max-content;max-width:calc(100% - var(--rail) - 40px)}#selbar .acts{flex-wrap:wrap}#selbar .acts button{padding:0 9px;font-size:14px;gap:5px;min-height:44px}}
