@@ -3,12 +3,16 @@ const A = require('assert').deepStrictEqual, S = require('../store');
 let D; try { D = require('../sort'); } catch (_) { D = {}; }
 let ok = 0, bad = 0; const t = (n, f) => { try { f(); ok++; } catch (e) { bad++; console.log('ตก', n, '\n ', e.message); } };
 const F = 'application/vnd.google-apps.folder';
+/** ทุกโลกมีโฟลเดอร์หลักของแต่ละหมวดให้เป็นปลายทาง */
+const BASE = [['Dw', 'กล่องหนึ่ง', 'root', 1], ['Dme', 'กล่องสอง', 'root', 1]];
 /** list: [id, ชื่อ, แม่, เป็นโฟลเดอร์] */
-const plan = (list, c = {}) => {
-  const cfg = { cats: [{ id: 'w', n: 'งาน' }, { id: 'me', n: 'ส่วนตัว' }], rules: [], main: {}, fileCat: {}, auto: {}, sys: {}, locks: { trees: ['lock'], items: [] }, ...c };
+const world = (list, c = {}) => {
+  list = [...BASE, ...list]; const cfg = { cats: [{ id: 'w', n: 'งาน' }, { id: 'me', n: 'ส่วนตัว' }], rules: [], fileCat: {}, ask: {}, sys: {}, locks: { trees: ['lock'], items: [] }, ...c, main: { Dw: 'w', Dme: 'me', ...c.main } };
   const raw = new Map(list.map(([id, name, p = 'root', dir]) => [id, { id, name, parents: [p], mimeType: dir ? F : 'application/pdf', ownedByMe: true, modifiedTime: '2026-01-01T00:00:00Z' }]));
-  return D.plan(S.build(raw, cfg, 'root'), cfg, S.view(cfg, {}).rules);
+  return [S.build(raw, cfg, 'root'), cfg, S.view(cfg, {}).rules];
 };
+const plan = (...a) => D.plan(...world(...a));
+const goes = (...a) => Object.fromEntries(plan(...a).map(x => [x.id, x.to]));
 const got = (...a) => Object.fromEntries(plan(...a).map(x => [x.id, x.cat]));
 const rule = { rules: [{ re: '^ABC-', label: 'ชื่อขึ้นต้น ABC', cat: 'w' }] };
 
@@ -22,13 +26,22 @@ t('คำที่อยู่หลายหมวดเท่ากัน ไ�
 t('คำที่อยู่ในกลุ่มยังไม่แน่ใจด้วย ไม่ใช้ตัดสิน', () => A(got([['o1', 'yoga morning.pdf'], ['o2', 'yoga evening.pdf'], ['u1', 'yoga x', 'root', 1], ['u2', 'yoga y', 'root', 1], ['a', 'yoga retreat.pdf']], { fileCat: { o1: 'me', o2: 'me', u1: 'unsure', u2: 'unsure' } }), {}));
 t('ตัดคำไทยที่เขียนติดกัน', () => A(got([['o1', 'ใบเสร็จค่าไฟฟ้า.pdf'], ['o2', 'ใบเสร็จโรงแรม.pdf'], ['a', 'ใบเสร็จร้านอาหาร.pdf']], { fileCat: { o1: 'me', o2: 'me' } }), { a: 'me' }));
 t('คำกว้างๆ และตัวเลข ไม่นับเป็นหลักฐาน', () => A(got([['o1', 'เอกสาร 2568.pdf'], ['o2', 'เอกสาร final.pdf'], ['o3', 'IMG_1111.jpg'], ['o4', 'IMG_2222.jpg'], ['a', 'เอกสาร 2568 final v2.pdf'], ['b', 'IMG_3333.jpg']], { fileCat: { o1: 'me', o2: 'me', o3: 'w', o4: 'w' } }), {}));
-t('ไม่แตะของที่ผู้ใช้จัดเอง โฟลเดอร์หลัก ของล็อก ของในโฟลเดอร์ และที่เคยจัดหรือถูกปฏิเสธแล้ว', () => A(got([['a', 'ABC-1'], ['b', 'ABC-2', 'root', 1], ['lock', 'ABC-3', 'root', 1], ['d', 'x', 'root', 1], ['in', 'ABC-4', 'd'], ['e', 'ABC-5'], ['f', 'ABC-6']], { ...rule, fileCat: { a: 'me' }, main: { b: 'unsure', d: 'me' }, auto: { e: ['me', 'x'], f: '' } }), {}));
-t('ของที่แอปจัดเอง ไม่นับเป็นตัวอย่าง', () => A(got([['o1', 'yoga morning.pdf'], ['o2', 'yoga evening.pdf'], ['a', 'yoga retreat.pdf']], { auto: { o1: ['me', 'x'], o2: ['me', 'x'] } }), {}));
 t('หมวดที่ลบไปแล้ว ไม่ถูกใช้', () => A(got([['o1', 'yoga morning.pdf'], ['o2', 'yoga evening.pdf'], ['a', 'yoga retreat.pdf']], { fileCat: { o1: 'gone', o2: 'gone' } }), {}));
 const nm = { cats: [{ id: 'w', n: 'ตึก XYZW' }, { id: 'me', n: 'ส่วนตัว' }] };
 t('ชื่อย่อภาษาอังกฤษในชื่อหมวด ใช้จัดได้', () => A(got([['a', 'ตารางเวร XYZW มกราคม.pdf']], nm), { a: 'w' }));
 t('ชื่อย่อในชื่อหมวด แต่ผู้ใช้จัดคำนั้นไว้หมวดอื่นด้วย = ไม่เดา', () => A(got([['o1', 'xyzw party.pdf'], ['o2', 'xyzw trip.pdf'], ['a', 'XYZW มกราคม.pdf']], { ...nm, fileCat: { o1: 'me', o2: 'me' } }), {}));
-t('ปิดไว้ = ไม่จัด', () => A(got([['a', 'ABC-1']], { ...rule, autoSort: false }), {}));
 t('ชื่อแปลกๆ เช่น constructor ไม่ทำให้พัง', () => A(got([['a', 'constructor __proto__ toString.pdf'], ['b', ''], ['c', '...']]), {}));
-t('หน้าจอ: หมวดที่แอปจัดแสดงพร้อมเหตุผล แต่ที่ผู้ใช้เลือกเองชนะ', () => { const raw = new Map(['a', 'b'].map(id => [id, { id, name: id, parents: ['root'], mimeType: 'application/pdf' }])), m = S.build(raw, { auto: { a: ['w', 'เหตุ'], b: ['w', 'เหตุ'] }, fileCat: { b: 'me' } }, 'root').map; A([m.get('a').cat, m.get('a').auto, m.get('b').cat, m.get('b').auto], ['w', 'เหตุ', 'me', undefined]); });
+t('ไม่แตะของที่ผู้ใช้จัดเอง โฟลเดอร์หลัก ของล็อก ของในโฟลเดอร์ และที่บอกให้อยู่ที่เดิม', () => A(got([['a', 'ABC-1'], ['b', 'ABC-2', 'root', 1], ['lock', 'ABC-3', 'root', 1], ['d', 'x', 'root', 1], ['in', 'ABC-4', 'd'], ['e', 'ABC-5']], { ...rule, fileCat: { a: 'me' }, main: { b: 'unsure', d: 'me' }, ask: { e: { keep: 1 } } }), {}));
+const tree = [['p', 'คลาส', 'root', 1], ['y', 'yoga', 'p', 1], ['1', 'yoga a.pdf', 'y'], ['2', 'yoga b.pdf', 'y'], ['3', 'yoga c.pdf', 'y'], ['z', 'boxing', 'p', 1], ['4', 'boxing a.pdf', 'z']], md = { main: { p: 'me' } };
+t('ปลายทาง: โฟลเดอร์ย่อยที่มีของคล้ายกัน', () => A(goes([...tree, ['a', 'yoga retreat.pdf']], md), { a: 'y' }));
+t('ปลายทาง: กฎที่ระบุโฟลเดอร์ไว้ ใช้ตามนั้น', () => A(goes([...tree, ['a', 'ABC-1.pdf']], { ...md, rules: [{ re: '^ABC-', label: 'x', cat: 'me', to: 'z' }] }), { a: 'z' }));
+t('ปลายทาง: สูสีกันหลายโฟลเดอร์ ใช้โฟลเดอร์ที่ครอบ', () => A(goes([['p', 'คลาส', 'root', 1], ['y', 'yoga', 'p', 1], ['z', 'yoga', 'p', 1], ['1', 'yoga.pdf', 'y'], ['2', 'yoga.pdf', 'z'], ['a', 'yoga retreat.pdf']], md), { a: 'p' }));
+t('ปลายทาง: หมวดมีหลายโฟลเดอร์และเลือกไม่ได้ = ไม่เสนอ', () => A(goes([['q', 'อื่น', 'root', 1], ['a', 'ABC-1.pdf']], { ...rule, main: { q: 'w' } }), {}));
+const DAY = 864e5, T0 = 1e12, late = (ask, c = {}) => { const [db, cfg] = world([['a', 'ABC-1.pdf'], ['f', 'ABC-2', 'root', 1]], { ...rule, askOn: 1, ask, ...c }); return D.due(db, cfg, T0); };
+t('รอบแรก: ของที่มีอยู่แล้วได้ที่แนะนำ แต่ไม่จับเวลา', () => { const w = world([['a', 'ABC-1.pdf']], rule); A([D.next(...w, T0).a.to, D.next(...w, T0).a.old], ['Dw', 1]); });
+t('ของที่มาทีหลัง เริ่มจับเวลา และไม่จดซ้ำ', () => { const w = world([['a', 'ABC-1.pdf']], { ...rule, askOn: 1 }), e = D.next(...w, T0).a; A([e.to, e.at, e.old], ['Dw', T0, undefined]); w[1].ask.a = e; A(D.next(...w, T0 + DAY), {}); });
+t('ไม่มีที่แนะนำ = ไม่จับเวลา แต่จำว่าเป็นของใหม่', () => A(D.next(...world([['a', 'qqq.pdf']], { askOn: 1 }), T0), { a: {} }));
+t('โฟลเดอร์ที่แนะนำหายไป เสนอใหม่และเริ่มนับใหม่', () => A(D.next(...world([['a', 'ABC-1.pdf']], { ...rule, askOn: 1, ask: { a: { to: 'gone', at: 1 } } }), T0).a, { to: 'Dw', cat: 'w', why: 'ชื่อขึ้นต้น ABC', at: T0 }));
+t('ครบ 7 วันจึงย้าย ก่อนนั้นไม่ย้าย', () => { A(late({ a: { to: 'Dw', at: T0 - 7 * DAY } }), ['a']); A(late({ a: { to: 'Dw', at: T0 - 7 * DAY + 1 } }), []); });
+t('ไม่ย้ายเอง: ไม่จับเวลา อยู่ที่เดิม ใส่หมวดแล้ว ปิดสวิตช์ ปลายทางล็อก และโฟลเดอร์', () => { const e = { to: 'Dw', at: 1 }; A([late({ a: { ...e, old: 1 } }), late({ a: { keep: 1, ...e } }), late({ a: e }, { fileCat: { a: 'w' } }), late({ a: e }, { autoMove: false }), late({ a: { to: 'lock', at: 1 } }), late({ f: e })], [[], [], [], [], [], []]); });
 console.log(`ผ่าน ${ok} · ตก ${bad}`); process.exit(bad ? 1 : 0);

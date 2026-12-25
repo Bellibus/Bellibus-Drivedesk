@@ -43,8 +43,9 @@ const chain = n => { const a = []; for (let x = n; x; x = by(x.p)) a.unshift(x);
 const kids = id => (DB.kids.get(id) || []).filter(n => !n.arch);
 const catOf = n => CATS.find(c => c.id === (n.cat || chain(n)[0].cat));
 const path = n => { const c = catOf(n), p = chain(n).slice(0, -1).map(x => x.n); if (n.x) return ['แชร์กับฉัน', ...p].join(' › '); return (p.length ? p.join(' › ') : 'ชั้นบนสุด') + (n.p === 0 && n.t !== 'folder' && c ? ' · หมวด ' + c.n : ''); };
-const review = () => kids(0).filter(n => n.auto != null); // ที่แอปจัดหมวดให้ รอผู้ใช้ดู
-const inbox = () => kids(0).filter(n => n.t !== 'folder' && !n.cat);
+/* ของชั้นบนสุดที่รอจัด (sort.js)  โฟลเดอร์นับเฉพาะที่มาใหม่และมีที่แนะนำ */
+const askOf = n => cfg.data && DeskSort.entry(cfg.data, n.id) || {}, goal = n => { const f = by(askOf(n).to); return f && f.t === 'folder' && !f.lk && !f.ia ? f : null; };
+const inbox = () => kids(0).filter(n => DeskSort.loose(n, cfg.data || {}) && (n.t !== 'folder' || !askOf(n).old && goal(n)));
 /* กติกาที่แสดงบนจอ ตัวตัดสินจริงคือ guard ใน drive.js ซึ่งอ่าน Drive สด */
 const why = n => READONLY || (n.lk ? 'เป็นโฟลเดอร์หรือไฟล์ระบบที่ล็อกไว้' : n.x ? 'อยู่ในโฟลเดอร์ที่คนอื่นแชร์มา' : n.own !== 'me' ? 'เจ้าของคือ' + n.own : n.t === 'folder' && DB.holds.has(n.id) ? 'มีของที่ล็อกอยู่ข้างใน' : '');
 const vague = n => DeskNames.vague(n.n);
@@ -118,7 +119,7 @@ async function runNow(label, what, job, { undo, done, ids = [], away }) {
     if (undo && r.done.length) undoBuf = () => undo(r.done);
     if (r.failed.length) { toast(`${label}สำเร็จ ${r.done.length} ไม่สำเร็จ ${r.failed.length} รายการ`, !!undoBuf); r.retry = !!again; B.failed(label, r); } else toast(`${label} ${what} แล้ว`, !!undoBuf);
     return r;
-  } catch (e) { fail(e); if (e.status === 0) sync(); } finally { working = false; mark([]); autosort(); }
+  } catch (e) { fail(e); if (e.status === 0) sync(); } finally { working = false; mark([]); intake(); }
 }
 const many = ids => ids.length > 1 ? ids.length + ' รายการ' : `“${(by(ids[0]) || { n: 'รายการ' }).n}”`;
 const blocked = ids => { const bad = ids.map(by).filter(n => !n || why(n)); if (bad.length) toast(`ยังไม่ได้ทำอะไร: “${bad[0] ? bad[0].n : '?'}” ${bad[0] ? why(bad[0]) : 'หาไม่พบแล้ว'}${bad.length > 1 ? ` และอีก ${bad.length - 1} รายการ` : ''}`); return bad.length > 0; };
@@ -127,9 +128,9 @@ async function putBack(done) { const g = new Map(), sum = { done: [], failed: []
 function moveTo(ids, dest) {
   const d = by(dest); if (blocked(ids)) return; if (dest && !d) return toast('ไม่พบโฟลเดอร์ปลายทาง'); if (d && d.x) return toast('ยังไม่ได้ย้าย: ปลายทางเป็นโฟลเดอร์ของคนอื่น'); if (d && d.lk) return toast('ยังไม่ได้ย้าย: ปลายทางเป็นโฟลเดอร์ระบบที่ล็อกไว้');
   if (d && ids.some(i => chain(d).some(x => x.id === i))) return toast('ยังไม่ได้ย้าย: ย้ายโฟลเดอร์เข้าไปในตัวมันเองไม่ได้');
-  const old = {}; ids.forEach(i => { if (cfg.data.fileCat[i]) old[i] = cfg.data.fileCat[i]; });
-  return run('ย้าย', many(ids) + ' ไป ' + (d ? d.n : 'ชั้นบนสุด'), t => ops.move(ids, real(dest), t), { ids, away: 1, done: () => { if (dest && Object.keys(old).length) cfg.update(c => Object.keys(old).forEach(i => delete c.fileCat[i])); },
-    undo: a => run('ย้ายกลับ', a.length + ' รายการ', () => putBack(a), { done: () => { if (Object.keys(old).length) cfg.update(c => Object.assign(c.fileCat, old)); } }) });
+  const old = {}; ids.forEach(i => { if (cfg.data.fileCat[i]) old[i] = cfg.data.fileCat[i]; }); const kept = () => Object.keys(old).length > 0;
+  return run('ย้าย', many(ids) + ' ไป ' + (d ? d.n : 'ชั้นบนสุด'), t => ops.move(ids, real(dest), t), { ids, away: 1, done: () => { if (dest && kept()) cfg.update(c => Object.keys(old).forEach(i => delete c.fileCat[i])); dest ? unask(ids) : hold(ids); },
+    undo: a => run('ย้ายกลับ', a.length + ' รายการ', () => putBack(a), { done: () => { if (kept()) cfg.update(c => Object.assign(c.fileCat, old)); if (a.some(x => x.before.parents[0] === idx.rootId)) hold(a.map(x => x.before.id)); } }) });
 }
 const rename = (id, v) => blocked([id]) || run('เปลี่ยนชื่อ', `“${by(id).n}” เป็น “${v}”`, () => ops.rename(id, v), { ids: [id], undo: a => run('เปลี่ยนชื่อกลับ', `เป็น “${a[0].before.name}”`, () => ops.rename(id, a[0].before.name)) });
 const back2 = a => run('กู้คืน', a.length + ' รายการ', t => ops.restore(a.map(x => x.before.id), t));
@@ -140,18 +141,36 @@ async function setCfg(fn, msg, back) { if (READONLY || !cfg.data) return toast('
 function setCat(ids, c) {
   if (ids.some(i => by(i).p)) return toast('ใส่หมวดได้เฉพาะของชั้นบนสุด ของในโฟลเดอร์ใช้หมวดตามโฟลเดอร์'); if (ids.some(i => by(i).lk)) return toast('ยังไม่ได้ใส่หมวด: เป็นของระบบที่ล็อกไว้');
   const old = ids.map(i => [i, cfg.data && cfg.data.fileCat[i]]), tx = `ใส่หมวด ${CATS.find(x => x.id === c).n}: ${many(ids)}`;
-  return setCfg(d => { ids.forEach(i => { d.fileCat[i] = c; }); d.log.unshift({ at: Date.now(), tx }); }, tx + ' แล้ว', d => { old.forEach(([i, o]) => { if (o) d.fileCat[i] = o; else { delete d.fileCat[i]; d.auto[i] ??= ''; } }); d.log.unshift({ at: Date.now(), tx: 'ย้อนกลับ: ' + tx }); });
+  return setCfg(d => { ids.forEach(i => { d.fileCat[i] = c; }); d.log.unshift({ at: Date.now(), tx }); }, tx + ' แล้ว', d => { old.forEach(([i, o]) => { if (o) d.fileCat[i] = o; else delete d.fileCat[i]; }); d.log.unshift({ at: Date.now(), tx: 'ย้อนกลับ: ' + tx }); });
 }
-/* จัดหมวดของใหม่ให้เอง (sort.js) แก้เฉพาะค่าของแอป  '' = ผู้ใช้ไม่เอา จะไม่จัดซ้ำ */
-function autosort() {
-  if (READONLY || !cfg.data || working || Auth.left() <= 0) return;
-  const a = DeskSort.plan(DB, cfg.data, RULES); if (!a.length) return;
-  const nm = x => by(x.id).n, cn = x => CATS.find(c => c.id === x.cat).n, tx = 'แอปจัดหมวดให้ ' + (a.length > 1 ? a.length + ' รายการ' : `“${nm(a[0])}” ไป ${cn(a[0])}`), log = 'แอปจัดหมวดให้: ' + a.slice(0, 5).map(x => `“${nm(x)}” ไป ${cn(x)}`).join(' · ') + (a.length > 5 ? ` และอีก ${a.length - 5} รายการ` : '');
-  cfg.update(d => { a.forEach(x => { if (!(x.id in d.auto) && !d.fileCat[x.id]) d.auto[x.id] = [x.cat, x.why]; }); d.log.unshift({ at: Date.now(), tx: log }); });
-  rebuild(); render(); if (!$('#toast').hidden) return; // ไม่ทับข้อความหรือปุ่มย้อนกลับของงานที่ผู้ใช้เพิ่งทำ
-  undoBuf = () => unsort(a.map(x => x.id)); toast(tx, true);
+/* ของใหม่รอย้าย: เสนอโฟลเดอร์ให้ผู้ใช้กดเอง ไม่กดภายใน 7 วันจึงย้ายให้ ตอนที่แอปเปิดอยู่และเทียบกับ Drive แล้วเท่านั้น */
+const unask = ids => { if (ids.some(i => cfg.data.ask[i])) cfg.update(d => ids.forEach(i => { delete d.ask[i]; })); };
+const hold = ids => cfg.update(d => ids.forEach(i => { d.ask[i] = { ...d.ask[i], old: 1 }; })); // กลับมาชั้นบนสุดเพราะผู้ใช้ ห้ามจับเวลาซ้ำ
+function intake() {
+  if (READONLY || !cfg.data || working || !S.at) return; const now = Date.now(), a = DeskSort.next(DB, cfg.data, RULES, now), ids = Object.keys(a); if (!ids.length && cfg.data.askOn) return;
+  const saved = cfg.update(d => { ids.forEach(i => { if (!d.ask[i] || !d.ask[i].keep && !by(d.ask[i].to)) d.ask[i] = a[i]; }); d.askOn ||= now; }); if (ids.length) { rebuild(); render(); } return saved;
 }
-const unsort = ids => setCfg(d => ids.forEach(i => { delete d.fileCat[i]; d.auto[i] = ''; }), 'เอาหมวดออกแล้ว');
+function moveAsked(ids, late) {
+  ids = ids.filter(i => by(i) && goal(by(i))).slice(0, 100); if (!ids.length || blocked(ids)) return; const g = new Map(), was = Object.fromEntries(ids.map(i => [i, cfg.data.ask[i]])), at = i => by(was[i].to).n; ids.forEach(i => { const t = was[i].to; g.has(t) ? g.get(t).push(i) : g.set(t, [i]); });
+  const log = ids.slice(0, 20).map(i => `“${by(i).n}” ไป ${at(i)}`).join(' · ') + (ids.length > 20 ? ` และอีก ${ids.length - 20} รายการ` : '');
+  return run(late ? 'ครบ 7 วัน ย้าย' : 'ย้าย', many(ids) + (g.size > 1 ? ' ตามที่แนะนำ' : ' ไป ' + at(ids[0])), async t => { const r = { done: [], failed: [] };
+    for (const [to, a] of g) try { const x = await ops.move(a, to, t, idx.rootId); r.done.push(...x.done); r.failed.push(...x.failed); } catch (e) { if (!r.done.length && (g.size === 1 && !late || e.status === 401 || e.status === 0)) throw e; r.failed.push(...a.map(i => ({ id: i, name: by(i).n, error: e.message }))); }
+    if (late && r.failed.length) hold(r.failed.map(x => x.id)); return r; }, { ids, away: 1, done: r => { unask(r.done.map(x => x.before.id)); if (late || ids.length > 1) note((late ? 'รายละเอียดที่ย้ายเพราะครบ 7 วัน: ' : 'รายละเอียดที่ย้าย: ') + log); },
+    undo: a => run('ย้ายกลับ', a.length + ' รายการ', () => putBack(a), { done: () => cfg.update(d => a.forEach(x => { d.ask[x.before.id] = { ...was[x.before.id], old: 1 }; })) }) });
+}
+async function overdue() {
+  const ready = () => !READONLY && cfg.data && !working && !cfg.dirty && Auth.left() > 240000 && !S.sel.length && !S.pick && !D().open, get = () => DeskSort.due(DB, cfg.data, Date.now()); if (!ready() || !get().length) return;
+  try { await cfg.load(); } catch (e) { return console.warn('อ่านค่าล่าสุดไม่ได้ ยังไม่ย้ายให้', e); } // อีกเครื่องอาจเพิ่งบอกว่าไม่ให้ย้าย
+  if (!ready()) return; rebuild(); const a = get(); if (a.length) return moveAsked(a, true); render();
+}
+const arrive = async () => { await intake(); return overdue(); };
+/* แถวของที่รอย้าย พร้อมที่แนะนำและเหตุผล */
+function askRow(n) {
+  const e = askOf(n), f = goal(n), left = f && !e.old && n.t !== 'folder' && cfg.data.autoMove !== false ? Math.max(0, Math.ceil((e.at + DeskSort.DAYS * 864e5 - Date.now()) / 864e5)) : null, b = (act, t, c) => `<button class="btn ${c}" data-act="${act}" data-id="${n.id}"${READONLY ? ' disabled' : ''}>${t}</button>`;
+  return `<div class="askw"><div class="it" data-id="${n.id}"><button class="open" data-act="open">${badge(n)}<span><span class="nm">${esc(n.n)}</span><span class="askto">${f ? `${ic('arrow')}<b>${esc(chain(f).map(x => x.n).join(' › '))}</b>` : 'ยังไม่รู้ว่าควรอยู่ที่ไหน'}</span>${f ? `<span class="meta"><span>${esc(e.why)}</span>${left === null ? '' : `<span class="on">${left ? `อีก ${left} วันย้ายให้เอง` : 'ครบ 7 วันแล้ว กำลังจะย้าย'}</span>`}</span>` : ''}</span></button></div><div class="askb">${f ? b('askgo', 'ย้าย', '') : ''}${b('askpick', f ? 'ที่อื่น' : 'เลือกโฟลเดอร์', 'q')}${b('askkeep', 'ไว้ที่เดิม', 'q')}</div></div>`;
+}
+const newbox = () => { const a = inbox().filter(n => cfg.data && cfg.data.ask[n.id] && !askOf(n).old).sort((x, y) => (askOf(x).at || 9e15) - (askOf(y).at || 9e15)), k = a.filter(goal); if (!a.length) return '';
+  return `<section class="card newbox wide"><h2>ของใหม่รอย้าย ${a.length} รายการ</h2><p class="mute sm">แอปยังไม่ย้ายอะไร ดูโฟลเดอร์ที่แนะนำแล้วกดย้ายได้เลย${cfg.data.autoMove === false ? '' : ' ไฟล์ที่มีโฟลเดอร์แนะนำ ถ้าไม่กดภายใน 7 วัน แอปจะย้ายให้'}</p>${a.slice(0, 5).map(askRow).join('')}<div class="row wrap">${k.length > 1 ? `<button class="btn" data-act="gmove" data-ids="${k.map(n => n.id).join()}">${ic('move')}ย้ายทั้ง ${k.length} รายการตามที่แนะนำ</button>` : ''}${a.length > 5 ? `<button class="btn q" data-act="go" data-v="inbox">ดูทั้งหมด</button>` : ''}</div></section>`; };
 let tt; function toast(m, canUndo, stay) { const t = $('#toast'); if (stay === 2 && !t.hidden && t.querySelector('[data-act=stopup]')) return t.querySelector('.grow').textContent = m;  t.innerHTML = `${stay ? '<i class="spin"></i>' : ''}<span class="grow">${esc(m)}</span>${canUndo ? '<button data-act="undo">ย้อนกลับ</button>' : ''}${stay === 2 ? '<button data-act="stopup">หยุดส่ง</button>' : ''}${stay ? '' : `<button data-act="untoast" aria-label="ปิดข้อความ">${ic('x')}</button>`}`; if (t.hidden) { t.hidden = false; an(t, [{ transform: 'translateY(110px)' }, { transform: 'none' }]); } clearTimeout(tt); if (!stay) tt = setTimeout(() => t.hidden = true, 7000); }
 
 /* แชร์ ทางลัด เวอร์ชัน ความคิดเห็น รายละเอียด (more.js) */
@@ -169,9 +188,9 @@ function item(n, o = {}) {
   return `<div class="it${on ? ' sel' : ''}${doing.includes(n.id) ? ' busy' : ''}" data-id="${n.id}" draggable="${!w && wide.matches}">
   ${o.plain ? '' : `<button class="ck" role="checkbox" aria-checked="${on}" aria-label="เลือก ${esc(n.n)}" data-act="sel"></button>`}
   <button class="open" data-act="open">${badge(n)}<span><span class="nm">${hl(n.n)}</span><span class="meta">
-  ${o.path ? `<span>${esc(path(n))}</span>` : ''}${o.why ? `<span class="on">${catOf(n) ? catOf(n).n : 'ยังไม่มีหมวด'}</span><span>${esc(n.auto)}</span></span></span></button><button class="btn q" data-act="retag">เปลี่ยน</button></div>` : `<span>${n.t === 'folder' ? (kid ? kid + ' รายการ' : n.x ? when(n.at) : 'ว่าง') : when(n.at)}${n.t === 'link' ? ' · ทางลัด' : ''}</span>${n.mb && !o.path ? `<span>${size(n.mb)}</span>` : ''}
+  ${o.path ? `<span>${esc(path(n))}</span>` : ''}<span>${n.t === 'folder' ? (kid ? kid + ' รายการ' : n.x ? when(n.at) : 'ว่าง') : when(n.at)}${n.t === 'link' ? ' · ทางลัด' : ''}</span>${n.mb && !o.path ? `<span>${size(n.mb)}</span>` : ''}
   ${n.lk ? `<span>${ic('lock')}ล็อก</span>` : n.own !== 'me' ? `<span>${ic('user')}${esc(n.own)}</span>` : ''}${n.star && !o.stars ? `<span class="on">${ic('star')}ติดดาว</span>` : ''}</span></span></button>
-  <button class="icb more" data-act="menu" aria-label="คำสั่งของ ${esc(n.n)}">${ic('more')}</button></div>`}`;
+  <button class="icb more" data-act="menu" aria-label="คำสั่งของ ${esc(n.n)}">${ic('more')}</button></div>`;
 }
 const rest = a => a.length > S.lim ? `<button class="btn q moreb" data-act="morerows">แสดงอีก (เหลือ ${a.length - S.lim} รายการ)</button>` : '';
 const list = (a, o) => `<div class="list">${a.slice(0, S.lim).map(n => item(n, o)).join('')}</div>` + rest(a);
@@ -202,7 +221,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250820'), import('./chibi-model.js?v=2612250820')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250914'), import('./chibi-model.js?v=2612250914')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -249,12 +268,13 @@ const settle = old => $$('#main .it[data-id]').slice(0, 80).forEach(e => { const
 const V = {
   home() {
     const ro = READONLY ? `<p class="note">ตอนนี้ดูได้อย่างเดียว เพราะ${READONLY}</p>` : '';
-    const ib = inbox(), known = ib.filter(suggest).length, all = live(), Q = ACC && ACC.storageQuota || {}, used = (+Q.usage || 0) / 1024 ** 3, cap = (+Q.limit || 0) / 1024 ** 3, pc = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
+    const ib = inbox(), known = ib.filter(goal).length, all = live(), Q = ACC && ACC.storageQuota || {}, used = (+Q.usage || 0) / 1024 ** 3, cap = (+Q.limit || 0) / 1024 ** 3, pc = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
     const files = all.filter(n => n.t !== 'folder'), rec = files.filter(n => days(n.at) <= +S.range).sort((a, b) => b.at - a.at).slice(0, 6), stars = [...all, ...DB.ext].filter(n => n.star).sort((a, b) => a.n.localeCompare(b.n, 'th', { numeric: true }));
     const R = 72, C = 2 * Math.PI * R, today = files.filter(n => days(n.at) <= 0).length;
     const H = Object.fromEntries(Look.HOME.map(x => [x[0], !Look.now.hide.includes(x[0])])), sec = (k, h) => H[k] ? h : '', side = H.stars || H.space || H.chart;
     return ro + `<div class="home${H.tidy ? '' : ' solo'}${H.recent ? '' : ' nopanel'}${side ? '' : ' noside'}">${room()}
-    ${sec('tidy', `<section class="card tidy"><h2>ไฟล์รอจัด</h2><div class="big num">${ib.length}</div><p class="mute">${ib.length ? `รู้หมวดแล้ว ${known} ไฟล์ เหลือให้เลือกเอง ${ib.length - known} ไฟล์` : 'จัดครบหมดแล้ว'}</p>${review().length ? `<button class="btn q" data-act="go" data-v="inbox">แอปจัดให้แล้ว ${review().length} รายการ</button>` : ''}${ib.length ? `<div><button class="btn" data-act="go" data-v="inbox">จัดเลย ${ic('arrow')}</button></div>` : ''}<div style="display:grid">${star}<p class="soft-note">ทีละนิดก็พอนะ ♡</p></div></section>`)}
+    ${sec('tidy', `<section class="card tidy"><h2>ไฟล์รอจัด</h2><div class="big num">${ib.length}</div><p class="mute">${ib.length ? `มีโฟลเดอร์แนะนำ ${known} รายการ เหลือให้เลือกเอง ${ib.length - known} รายการ` : 'จัดครบหมดแล้ว'}</p>${ib.length ? `<div><button class="btn" data-act="go" data-v="inbox">จัดเลย ${ic('arrow')}</button></div>` : ''}<div style="display:grid">${star}<p class="soft-note">ทีละนิดก็พอนะ ♡</p></div></section>`)}
+    ${newbox()}
     ${sec('stats', `<section class="stats">${[['#4c8ff0','doc',today,'แก้วันนี้','go','files'],['#d95f83','star',stars.length,'ติดดาว','tostars',''],['#2f9a80','broom',pc + '%','พื้นที่ที่ใช้','big',''],['#8a6fd6','archive',DB.nodes.filter(n => n.arch).length,'ในคลัง','go','archive']].map(x => `<button class="st" style="--c:${x[0]}" data-act="${x[4]}" data-v="${x[5]}">${ic(x[1])}<b class="num">${x[2]}</b><span>${x[3]}</span></button>`).join('')}</section>`)}
     ${sec('sets', sets.home())}
     ${sec('cats', `<section class="wide"><h2 style="margin:6px 4px 12px">หมวดของฉัน</h2><div class="cats">${CATS.map(catTile).join('')}</div></section>`)}
@@ -266,7 +286,7 @@ const V = {
   },
   files() {
     const d = by(S.dir), c = CATS.find(x => x.id === S.cat);
-    if (!d && !c) return `<div class="chips ways"><button class="chip cmdc" data-act="shared">${ic('people')}แชร์กับฉัน ${DB.shared.length ? DB.shared.length.toLocaleString('th-TH') : ''}</button></div><div class="cats">${CATS.map(catTile).join('')}</div><h2 class="sec">โฟลเดอร์ชั้นบนสุดทั้งหมด</h2>${browse(kids(0).filter(n => n.t === 'folder' || n.cat))}`;
+    if (!d && !c) return `<div class="chips ways"><button class="chip cmdc" data-act="shared">${ic('people')}แชร์กับฉัน ${DB.shared.length ? DB.shared.length.toLocaleString('th-TH') : ''}</button></div><div class="cats">${CATS.map(catTile).join('')}</div><h2 class="sec">โฟลเดอร์ชั้นบนสุดทั้งหมด</h2>${browse(kids(0).filter(n => n.t === 'folder' || n.cat || askOf(n).keep))}`;
     if (d) more.thumbs(d.id); const up = d ? chain(d) : [], cc = d ? catOf(d) : c;
     return `<nav class="crumb" aria-label="ตำแหน่ง"><button data-act="root">ไฟล์</button>${ic('right')}${d && d.x ? `<button data-act="shared">แชร์กับฉัน</button>${ic('right')}` : ''}${cc ? (d ? `<button data-act="cat" data-cat="${cc.id}">${cc.n}</button>` : `<b>${cc.n}</b>`) : ''}${up.map((x, i) => (cc || i ? ic('right') : '') + (x === d ? `<b>${esc(x.n)}</b>` : `<button data-act="dir" data-to="${x.id}">${esc(x.n)}</button>`)).join('')}${d ? `<button class="icb foldb" data-act="foldlook" data-f="${d.id}" aria-label="เปลี่ยนไอคอนและสีของโฟลเดอร์นี้"${READONLY ? ' disabled' : ''}>${badge(d)}</button>` : ''}</nav>
     ${(d && d.lk) || S.cat === 'sys' && !d ? '<p class="note">ส่วนนี้เป็นที่เก็บของแอปที่ใช้งานจริง เปิดดูได้ แต่ย้าย เปลี่ยนชื่อ หรือเก็บเข้าคลังไม่ได้</p>' : ''}${d && more.pending(d) || browse(d ? kids(d.id) : kids(0).filter(n => n.cat === c.id))}`;
@@ -279,15 +299,12 @@ const V = {
     return fb + (hits.length ? `<div class="hits">${hits.map((c, i) => hitRow(c, i)).join('')}</div>` : '') + (n ? `<p class="mute" style="margin-bottom:10px">พบ ${n} รายการที่ตรงกับ “${esc(q)}”</p>` + browse(r, { path: 1 }, 'search') : `<p class="mute" style="padding:6px 4px">${r.length ? `ไม่มีชนิดนี้ แต่พบชนิดอื่น ${r.length} รายการ กดแถบ “ทั้งหมด”` : 'ไม่พบชื่อนี้ ลองพิมพ์สั้นลง หรือพิมพ์แค่บางคำ'}</p>`) + `<section id="inside">${deep()}</section>`;
   },
   inbox() {
-    const g = new Map(), rest = [];
-    inbox().forEach(n => { const r = suggest(n); r ? (g.has(r) ? g.get(r) : g.set(r, []).get(r)).push(n) : rest.push(n); });
-    const rv = review(), done = rv.length ? `<section class="card grp auto"><div class="row"><span class="fi" style="--c:var(--fill)">${ic('spark')}</span><div class="grow"><h2>แอปจัดให้แล้ว ${rv.length} รายการ</h2><p class="mute sm">ไฟล์อยู่ที่เดิม ถ้าหมวดไหนผิดกด “เปลี่ยน” แอปจะจำไว้ใช้กับของใหม่</p></div></div>${list(S.open.auto ? rv : rv.slice(0, 5), { why: 1, plain: 1 })}${rv.length > 5 ? `<button class="btn q moreb" data-act="expand" data-i="auto">${S.open.auto ? 'ย่อรายการ' : `ดูอีก ${rv.length - 5} รายการ`}</button>` : ''}<div><button class="btn" data-act="autook">${ic('check')}ถูกแล้วทั้ง ${rv.length} รายการ</button></div></section>` : '';
-    if (!g.size && !rest.length) return done || empty('check', 'จัดครบแล้ว', 'ไม่มีไฟล์ลอยที่ชั้นบนสุด', `<button class="btn" data-act="go" data-v="home">กลับหน้าแรก</button>`);
-    return done + `<p class="note"><b>ใส่หมวด</b> คือจัดในแอปอย่างเดียว ไฟล์อยู่ที่เดิม ส่วน <b>ย้ายไฟล์</b> คือย้ายใน Google Drive จริง</p>` + [...g].map(([r, a], i) => { const c = CATS.find(x => x.id === r[2]), f = r[3] && by(r[3]), op = S.open[i], ids = a.map(n => n.id).join();
-      return `<section class="card grp"><div class="row"><span class="fi" style="--c:${c.c}">${ic(c.ic)}</span><div class="grow"><h2>${c.n}</h2><p class="mute sm">${a.length} ไฟล์ · ${r[1]}</p></div></div>${f ? `<p class="to">${ic('arrow')}<span>${esc([...chain(f)].map(x => x.n).join(' › '))}</span></p>` : ''}
-      ${list(op ? a : a.slice(0, 3))}${a.length > 3 ? `<button class="crumbbtn mute" data-act="expand" data-i="${i}" style="min-height:44px;font-weight:500">${op ? 'ย่อรายการ' : `ดูอีก ${a.length - 3} ไฟล์`}</button>` : ''}
-      <div class="row wrap"><button class="btn" data-act="gcat" data-ids="${ids}" data-cat="${c.id}">${ic('tag')}ใส่หมวดทั้ง ${a.length} ไฟล์</button>${f ? `<button class="btn q" data-act="gmove" data-ids="${ids}" data-to="${f.id}">${ic('move')}ย้ายไฟล์</button>` : ''}</div></section>`; }).join('')
-      + (rest.length ? `<h2 class="sec">ต้องเลือกหมวดเอง ${rest.length} ไฟล์</h2>${list(rest)}` : '');
+    const g = new Map(), rest = [], all = inbox(); all.forEach(n => { const f = goal(n); f ? (g.has(f) ? g.get(f) : g.set(f, []).get(f)).push(n) : rest.push(n); });
+    if (!all.length) return empty('check', 'จัดครบแล้ว', 'ไม่มีไฟล์ลอยที่ชั้นบนสุด', `<button class="btn" data-act="go" data-v="home">กลับหน้าแรก</button>`);
+    return `<p class="note"><b>ย้าย</b> คือย้ายใน Google Drive จริง ส่วน <b>ใส่หมวด</b> คือจัดในแอปอย่างเดียว ไฟล์อยู่ที่เดิม</p>` + [...g].map(([f, a], i) => { const op = S.open[i], ids = a.map(n => n.id).join(), c = CATS.find(x => x.id === askOf(a[0]).cat);
+      return `<section class="card grp"><div class="row">${badge(f)}<div class="grow"><h2>${esc(f.n)}</h2><p class="mute sm">แนะนำให้ย้ายมาที่นี่ ${a.length} รายการ</p></div></div>${(op ? a : a.slice(0, 3)).map(askRow).join('')}${a.length > 3 ? `<button class="crumbbtn mute" data-act="expand" data-i="${i}" style="min-height:44px;font-weight:500">${op ? 'ย่อรายการ' : `ดูอีก ${a.length - 3} รายการ`}</button>` : ''}
+      <div class="row wrap"><button class="btn" data-act="gmove" data-ids="${ids}">${ic('move')}ย้ายทั้ง ${a.length} รายการ</button>${c ? `<button class="btn q" data-act="gcat" data-ids="${ids}" data-cat="${c.id}">${ic('tag')}ใส่หมวด ${c.n} ไม่ย้าย</button>` : ''}</div></section>`; }).join('')
+      + (rest.length ? `<h2 class="sec">ยังไม่รู้ว่าควรอยู่ที่ไหน ${rest.length} ไฟล์</h2>${list(rest)}` : '');
   },
   clean() {
     const t = S.tab.clean, fs = live().filter(n => n.t !== 'folder' && !why(n));
@@ -315,7 +332,6 @@ function deepSoon(ms = 700) { clearTimeout(inT); if (inStop) inStop.abort(); con
   inT = setTimeout(async () => { const st = inStop = new AbortController(), me = inside = { q, busy: true }, show = () => { const e = $('#inside'); if (inside === me && e && S.v === 'search') e.innerHTML = deep(); }; show();
     try { me.ids = await drive.inside(q, st.signal); } catch (e) { if (st.signal.aborted) return; me.err = e.message; if (e.status === 401) { Auth.drop(); need(); } else console.warn(e); } me.busy = false; show(); }, ms); }
 V.mail = () => Mail.html();
-const suggest = n => RULES.find(r => r[0].test(n.n));
 const filt = (a, v) => { const t = S.tab[v]; return a.filter(n => { const k = n.tt || n.t; return t === 'all' || t === k || t === 'docs' && /doc|word|slide/.test(k) || t === 'media' && /image|video/.test(k); }); };
 function browse(a, o, v = 'files') {
   const a0 = a.length, fs = v === 'search', by1 = fs ? S.fsort : S.sort; a = filt(a, v); if (by1 !== 'best') a = [...a].sort((x, y) => (y.t === 'folder') - (x.t === 'folder') || (by1 === 'new' ? v === 'shared' ? y.sh - x.sh : y.at - x.at : by1 === 'old' ? x.at - y.at : by1 === 'za' ? y.n.localeCompare(x.n, 'th', { numeric: true }) : by1 === 'size' ? y.mb - x.mb : x.n.localeCompare(y.n, 'th', { numeric: true })));
@@ -354,7 +370,7 @@ function wave() {
 
 /* ---------- กล่อง ---------- */
 const D = () => $('#dlg'); let ctx = {}; const CZ = { t: 'color', nav: 'home', cat: '' };
-const catUsed = id => { const c = cfg.data; return Object.values(c.fileCat).includes(id) || Object.values(c.auto).some(a => a[0] === id) || Object.values(c.main).includes(id) || c.rules.some(r => r.cat === id); };
+const catUsed = id => { const c = cfg.data; return Object.values(c.fileCat).includes(id) || Object.values(c.main).includes(id) || c.rules.some(r => r.cat === id); };
 /* แก้หน้าตาโฟลเดอร์ในไฟล์ค่าของแอป  o = null คือล้างที่เลือกไว้ */
 const foldEdit = o => { const ids = ctx.ids; if (READONLY || !cfg.data) return toast('ยังบันทึกไม่ได้ เพราะ' + READONLY); cfg.update(c => { const f = c.folders ||= {}; ids.forEach(i => { if (o) f[i] = { ...f[i], ...o }; else delete f[i]; }); }); render(); B.fold(ids); };
 const catEdit = fn => { const id = CZ.cat, o = CATS.find(x => x.id === id); if (!o) return; cfg.update(c => { let x = c.cats.find(x => x.id === id); if (!x) { c.cats.push(x = { id: o.id, n: o.n, ic: o.ic, c: o.c }); } fn(x); }); rebuild(); render(); };
@@ -373,13 +389,13 @@ const ACT = [['rename','edit','เปลี่ยนชื่อ',1],['move','mo
 const acts = n => { const w = why(n); return `<div class="acts2">${down.buttons(more.real(n))}${ACT.filter(a => !(a[0] === 'setout' && !inSet()) && !(a[0] === 'copy' && /folder|link/.test(n.t)) && !(a[0] === 'share' && n.t === 'link') && !(a[0] === 'fold' && n.t !== 'folder') && !(a[0] === 'tag' && n.p)).map(a => `<button data-act="do" data-do="${a[0]}"${(a[0] === 'tag' ? READONLY || n.lk : a[3] ? w : READONLY) ? ' disabled' : ''}>${ic(a[1])}${a[0] === 'star' && n.star ? 'เอาดาวออก' : a[2]}</button>`).join('')}</div>${w ? `<p class="note" style="margin:0">ย้ายหรือเปลี่ยนชื่อไม่ได้ เพราะ${esc(w)}</p>` : ''}${more.acts(n)}`; };
 const PV = n => n.t === 'sheet' ? `<div class="pg tb">${'<i></i>'.repeat(24)}</div>` : /image|video|zip/.test(n.t) ? `<div class="mid">${ic(TY[n.t][1])}</div>` : `<div class="pg"><i></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:55%"></i></div>`;
 const B = {
-  file(n) { ctx = { id: n.id }; dlg(esc(n.n), `<div class="pv" style="--c:${TY[n.t][2]}">${PV(n)}</div><div class="row wrap"><button class="btn grow" data-act="view">เปิดดู</button><button class="btn q" data-act="ext">${ic('ext')}เปิดใน Drive</button></div>${acts(n)}<dl class="kv"><dt>ชนิด</dt><dd>${TY[n.t][0]}</dd><dt>อยู่ที่</dt><dd>${esc(path(n))}</dd><dt>หมวด</dt><dd>${catOf(n) ? catOf(n).n : 'ยังไม่มี'}${n.auto != null ? `<br><span class="mute sm">แอปจัดให้: ${esc(n.auto)}</span>` : ''}</dd><dt>แก้ล่าสุด</dt><dd>${when(n.at)}</dd><dt>ขนาด</dt><dd>${size(n.mb)}</dd><dt>เจ้าของ</dt><dd>${n.own === 'me' ? 'ฉัน' : esc(n.own)}</dd></dl>`, '', 'side'); if (n.t === 'image' && n.mb < 15) peek(n); },
+  file(n) { ctx = { id: n.id }; dlg(esc(n.n), `<div class="pv" style="--c:${TY[n.t][2]}">${PV(n)}</div><div class="row wrap"><button class="btn grow" data-act="view">เปิดดู</button><button class="btn q" data-act="ext">${ic('ext')}เปิดใน Drive</button></div>${acts(n)}<dl class="kv"><dt>ชนิด</dt><dd>${TY[n.t][0]}</dd><dt>อยู่ที่</dt><dd>${esc(path(n))}</dd><dt>หมวด</dt><dd>${catOf(n) ? catOf(n).n : 'ยังไม่มี'}</dd><dt>แก้ล่าสุด</dt><dd>${when(n.at)}</dd><dt>ขนาด</dt><dd>${size(n.mb)}</dd><dt>เจ้าของ</dt><dd>${n.own === 'me' ? 'ฉัน' : esc(n.own)}</dd></dl>`, '', 'side'); if (n.t === 'image' && n.mb < 15) peek(n); },
   del(ids) { ctx.ids = ids; let inn = 0, not = 0; ids.forEach(i => { const st = [i]; while (st.length) kids(st.pop()).forEach(n => { inn++; if (n.own !== 'me') not++; if (n.t === 'folder') st.push(n.id); }); });
     dlg('ลบ ' + esc(many(ids)), `${inn ? `<p class="note"><b>ข้างในมี ${inn.toLocaleString('th-TH')} รายการ</b> จะถูกลบไปด้วยทั้งหมด${not ? ` ในนี้มีของคนอื่น ${not} รายการ` : ''}</p>` : ''}<p>ของจะไปอยู่ในถังขยะ Drive กู้คืนได้ภายใน 30 วัน หลังจากนั้น Google ลบถาวร</p>`, cancel + `<button class="btn red" data-act="delok">${ic('trash')}ลบ</button>`); },
   failed(label, r) { dlg(label + 'ไม่ครบ', `<p>สำเร็จ ${r.done.length} รายการ ไม่สำเร็จ ${r.failed.length} รายการ</p>${r.failed.slice(0, 50).map(x => `<p class="note" style="margin:0"><b>${esc(x.name)}</b><br>${esc(x.error)}</p>`).join('')}${r.failed.length > 50 ? `<p class="mute">และอีก ${r.failed.length - 50} รายการ</p>` : ''}`, r.retry ? cancel + '<button class="btn" data-act="reup">ส่งที่เหลืออีกครั้ง</button>' : ''); },
   menu(n) { ctx.id = n.id; dlg(esc(n.n), acts(n)); },
   rename(n) { ctx.id = n.id; const r = NAMING(n); dlg('เปลี่ยนชื่อ', `<label>ชื่อใหม่<input class="in" id="fname" data-focus autocomplete="off" value="${esc(n.n)}"></label><p class="sm mute" id="hint">${r ? 'โฟลเดอร์นี้ใช้ชื่อแบบ ' + esc(r[1]) : 'โฟลเดอร์นี้ไม่มีรูปแบบชื่อกำหนดไว้'}</p><p class="err" id="err" role="alert"></p>`, cancel + '<button class="btn">เปลี่ยนชื่อ</button>', '', 'rename'); },
-  tag(ids) { ctx.ids = ids; dlg('ใส่หมวด', `<p class="mute">ไฟล์อยู่ที่เดิมใน Google Drive เปลี่ยนเฉพาะที่แสดงในแอป</p><div>${CATS.filter(c => c.id !== 'sys').map(c => `<button class="opt" data-act="settag" data-cat="${c.id}"><span class="fi" style="--c:${c.c}">${ic(c.ic)}</span>${c.n}</button>`).join('')}${ids.some(i => by(i).auto != null) ? `<button class="opt" data-act="untag"><span class="fi" style="--c:var(--mute)">${ic('x')}</span>ไม่ใส่หมวด</button>` : ''}</div>`); },
+  tag(ids) { ctx.ids = ids; dlg('ใส่หมวด', `<p class="mute">ไฟล์อยู่ที่เดิมใน Google Drive เปลี่ยนเฉพาะที่แสดงในแอป</p><div>${CATS.filter(c => c.id !== 'sys').map(c => `<button class="opt" data-act="settag" data-cat="${c.id}"><span class="fi" style="--c:${c.c}">${ic(c.ic)}</span>${c.n}</button>`).join('')}</div>`); },
   move(ids, link) { ctx = { ids, at: 0, f: '', link }; dlg(link ? 'วางทางลัดไว้ที่ไหน' : 'ย้ายไปที่ไหน', `<input class="in" id="ffind" placeholder="ค้นหาโฟลเดอร์" aria-label="ค้นหาโฟลเดอร์" autocomplete="off"><div id="pk"></div>`, cancel + '<button class="btn" data-act="mvok" id="mvok"></button>'); pk(); },
   new() { const l = S.v === 'files' && by(S.dir); dlg('เพิ่มใน ' + (l ? esc(l.n) : 'ชั้นบนสุด'), READONLY ? `<p>เพิ่มของไม่ได้ เพราะ${READONLY}</p>` : l && l.lk ? '<p>โฟลเดอร์นี้ล็อกไว้ เพิ่มของไม่ได้ เปิดโฟลเดอร์อื่นก่อน</p>' : `<div class="acts2"><button data-act="upload">${ic('up')}อัปโหลดไฟล์</button>${'webkitdirectory' in HTMLInputElement.prototype ? `<button data-act="updir">${ic('folder')}อัปโหลดโฟลเดอร์</button>` : ''}${['folder','doc','sheet','slide','form'].map(t => `<button data-act="mk" data-t="${t}">${ic(TY[t][1])}${t === 'folder' ? 'สร้างโฟลเดอร์' : TY[t][0]}</button>`).join('')}</div>`); },
   updir(t) { if (!t.files.length && !t.dirs.length) return dlg('อัปโหลดโฟลเดอร์', '<p>โฟลเดอร์นี้ว่าง ไม่มีไฟล์ให้อัปโหลด</p>'); const l = S.v === 'files' && by(S.dir), mb = t.files.reduce((a, x) => a + x.f.size, 0) / 1e6, Q = ACC && ACC.storageQuota || {}, over = Q.limit && mb * 1e6 > Q.limit - Q.usage, many = t.files.length > MAXUP; ctx = { tree: t }; const tops = t.dirs.filter(d => !d.includes('/'));
@@ -412,7 +428,7 @@ const B = {
     const d = D(), y = d.open && $('#cz') && $('#cz').dataset.p === t + CZ.cat ? $('#dlg .db').scrollTop : 0;
     dlg('ปรับแต่ง', `<div id="cz" data-p="${t + CZ.cat}"><div class="seg">${[['color','สี'],['icon','ไอคอน'],['home','หน้าแรก'],['cat','หมวด']].map(x => `<button data-act="cztab" data-t="${x[0]}"${on(t, x[0])}>${x[1]}</button>`).join('')}</div><div class="czp">${P[t]()}${t === 'cat' ? '' : '<button class="btn q" data-act="lookreset">กลับเป็นค่าเริ่มต้น</button>'}</div></div>`, '', 'side'); $('#dlg .db').scrollTop = y;
   },
-  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button>${Push.row()}<h3>จัดหมวด</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoSort !== false}" data-act="autosort"${READONLY ? ' disabled' : ''}>จัดหมวดของใหม่ให้เอง<i></i></button><p class="mute sm">ดูจากชื่อและจากของที่คุณเคยจัด เปลี่ยนเฉพาะหมวดในแอป ไม่ย้ายไฟล์ใน Drive</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>${Auth.keep.on ? `<h3>การล็อกอิน</h3><p>เครื่องนี้จำการล็อกอินถึง ${new Date(Auth.keep.until).toLocaleDateString('th-TH', { day: 'numeric', month: 'long' })}</p><div class="chips"><button class="btn q" data-act="outall">ออกจากระบบทุกเครื่อง</button></div>` : ''}`); }
+  set() { dlg('ตั้งค่า', `<button class="opt" data-act="custom"><span class="fi" style="--c:var(--fill)">${ic('palette')}</span><span class="grow">ปรับแต่งแอป<br><span class="mute sm">สี ฟอนต์ ไอคอน หมวด และหน้าแรก</span></span>${ic('right')}</button><button class="opt" data-act="dress"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('shirt')}</span><span class="grow">แต่งตัวจิบิ</span>${ic('right')}</button><button class="opt" data-act="room"${pet ? '' : ' disabled'}><span class="fi" style="--c:var(--fill)">${ic('home')}</span><span class="grow">จัดห้องของจิบิ</span>${ic('right')}</button>${Push.row()}<h3>ของใหม่รอย้าย</h3><button class="tog" role="switch" aria-checked="${!!cfg.data && cfg.data.autoMove !== false}" data-act="automove"${READONLY ? ' disabled' : ''}>ครบ 7 วันแล้วย้ายให้เอง<i></i></button><p class="mute sm">ย้ายเฉพาะไฟล์ใหม่ที่มีโฟลเดอร์แนะนำ และย้ายตอนเปิดแอปเท่านั้น</p><h3>บัญชี</h3><p>${esc(ACC ? ACC.user.emailAddress : '')}</p><div class="chips"><button class="btn q" data-act="resync">โหลดรายการใหม่ทั้งหมด</button><button class="btn q" data-act="logout">ออกจากระบบ</button></div><p class="mute sm">ออกจากระบบแล้ว รายการไฟล์ที่จำไว้ในเครื่องนี้จะถูกล้าง</p>${Auth.keep.on ? `<h3>การล็อกอิน</h3><p>เครื่องนี้จำการล็อกอินถึง ${new Date(Auth.keep.until).toLocaleDateString('th-TH', { day: 'numeric', month: 'long' })}</p><div class="chips"><button class="btn q" data-act="outall">ออกจากระบบทุกเครื่อง</button></div>` : ''}`); }
 };
 function pk() {
   const at = by(ctx.at), q = ctx.f.trim().toLowerCase(), a = q ? live().filter(n => n.t === 'folder' && n.n.toLowerCase().includes(q)) : kids(ctx.at).filter(n => n.t === 'folder');
@@ -552,7 +568,7 @@ const A = {
   open: (b, id) => { if (S.pick) return A.sel(b, id); const n = by(id); if (!n) return; if (n.t === 'link') return more.follow(n); if (n.t === 'folder') { recall(id); go('files', { dir: id, cat: null }); } else view(n, b.closest('#inside') ? S.q.trim() : ''); }, deepgo: () => { inside = { q: '' }; deepSoon(0); }, view: () => { const n = by(ctx.id); shut(); if (n) n.t === 'link' ? more.follow(n) : view(n); }, menu: (b, id) => B.menu(by(id)),
   sel: (b, id) => { S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; $$(`#main .it[data-id="${id}"]`).forEach(e => { const on = S.sel.includes(id); e.classList.toggle('sel', on); const k = e.querySelector('.ck'); k.setAttribute('aria-checked', on); an(k, [{ transform: 'scale(.7)' }, { transform: 'none' }], 460); }); bar(); }, unsel: () => { S.sel = []; S.pick = false; render(); }, picking: () => { S.pick = !S.pick; S.sel = []; render(); },
   bulk: b => doIt(b.dataset.do, [...S.sel]), do: b => doIt(b.dataset.do, [ctx.id]), close: shut, undo, untoast: () => $('#toast').hidden = true,
-  expand: b => { S.open[b.dataset.i] = !S.open[b.dataset.i]; render(); }, gcat: b => setCat(b.dataset.ids.split(','), b.dataset.cat), gmove: b => moveTo(b.dataset.ids.split(','), b.dataset.to), garch: b => archive(b.dataset.ids.split(',')),
+  expand: b => { S.open[b.dataset.i] = !S.open[b.dataset.i]; render(); }, gcat: b => setCat(b.dataset.ids.split(','), b.dataset.cat), gmove: b => moveAsked(b.dataset.ids.split(',')), askgo: (b, id) => moveAsked([id]), askpick: (b, id) => B.move([id]), askkeep: (b, id) => { const e = cfg.data.ask[id]; setCfg(d => { d.ask[id] = { keep: 1 }; }, `ไว้ที่เดิม “${by(id).n}” ดูได้ในหน้าไฟล์`, d => { d.ask[id] = { ...e, old: 1 }; }); }, garch: b => archive(b.dataset.ids.split(',')),
   keep: b => { S.keep[b.dataset.k] = b.dataset.id; render(); }, restore: b => run('กู้คืน', `“${b.closest('.it').querySelector('.nm').textContent}”`, t => ops.restore([b.dataset.id], t), { ids: [b.dataset.id], away: 1 }),
   morerows: () => { S.lim += 200; render(); }, stopup: () => { stopUp = true; xhrs.forEach(x => x.abort()); }, updir: () => $('#folder').click(), upgo: () => { const t = ctx.tree; shut(); if (t) upload(t); }, reup: () => { shut(); if (again) again(); }, login: () => login(), renew: () => Auth.ask().then(() => { cfg.retry(); sync(); }, fail),
   delok: () => { const ids = ctx.ids; shut(); trash(ids); },
@@ -564,7 +580,7 @@ const A = {
   wearany: () => { const any = a => a[Math.random() * a.length | 0]; wear = { ...wear, hair: any(COL.hair), hood: false }; CLO.forEach(c => { if (c.items.length) wear[c.key] = any(c.items).id; if (COL[c.color]) wear[c.color] = any(COL[c.color]); }); saveWear(); },
   wear: b => { const k = b.dataset.k; tapped = b.dataset.c ? { k, c: b.dataset.c } : null; wear[k] = b.dataset.c || !worn(k); saveWear(); },
   float: () => Mini.toggle(), music: () => Music.toggle(), songs: () => B.songs(), song: b => { Music.on && Music.id === b.dataset.t ? Music.toggle() : Music.pick(b.dataset.t); }, nextsong: () => Music.next(), prevsong: () => Music.prev(), songmode: b => { Music.mode = b.dataset.t; },
-  new: () => S.v !== 'sets' ? B.new() : S.set ? sets.A.setadd() : sets.A.setnew(), mk: b => B.mk(b.dataset.t), set: () => B.set(), retag: (b, id) => B.tag([id]), untag: () => { shut(); unsort(ctx.ids); }, autook: () => { const ids = review().map(n => n.id); setCfg(d => ids.forEach(i => { if (d.auto[i] && !d.fileCat[i]) d.fileCat[i] = d.auto[i][0]; }), `ยืนยันหมวด ${ids.length} รายการแล้ว`, d => ids.forEach(i => delete d.fileCat[i])); }, autosort: () => { const on = cfg.data.autoSort === false; setCfg(c => { c.autoSort = on; }, on ? 'ต่อไปแอปจะจัดหมวดของใหม่ให้เอง' : 'ปิดแล้ว ของใหม่จะรอให้คุณจัดเอง').then(() => { B.set(); autosort(); }); },
+  new: () => S.v !== 'sets' ? B.new() : S.set ? sets.A.setadd() : sets.A.setnew(), mk: b => B.mk(b.dataset.t), set: () => B.set(), automove: () => { const on = cfg.data.autoMove === false; setCfg(c => { c.autoMove = on; }, on ? 'ครบ 7 วันแล้วแอปจะย้ายให้เอง' : 'ปิดแล้ว ของใหม่จะรอจนกว่าคุณจะกดย้าย').then(() => B.set()); },
   settag: b => { shut(); setCat(ctx.ids, b.dataset.cat); }, pk: b => { ctx.at = b.dataset.to || 0; ctx.f = ''; $('#ffind').value = ''; pk(); }, mvok: () => { shut(); ctx.link ? more.makeLinks(ctx.ids, ctx.at) : moveTo(ctx.ids, ctx.at); },
   upload: () => $('#file').click(), ext: () => { const n = by(ctx.id); if (n && /^https:\/\/([\w-]+\.)*google\.com\//.test(n.url || '')) window.open(n.url, '_blank', 'noopener'); else toast('ไฟล์นี้ไม่มีลิงก์ให้เปิด'); },
   custom: () => B.custom(), cztab: b => { CZ.cat = ''; B.custom(b.dataset.t); }, look: b => { look({ [b.dataset.k]: b.dataset.x }); render(); B.custom(); }, hue: b => { look({ hue: b.dataset.h === '' ? null : +b.dataset.h, k: +b.dataset.s }); B.custom(); },
@@ -643,7 +659,7 @@ const gate = (h, t, b = '') => { const g = $('#gate'); g.hidden = false; g.inner
 const loginBtn = '<button class="btn" data-act="login">เข้าสู่ระบบด้วย Google</button>';
 const login = () => { const p = Auth.ask(); gate('รอ Google สักครู่', 'ยืนยันในหน้าต่างที่เด้งขึ้นมา', loginBtn); p.then(boot, e => gate('ยังเข้าไม่ได้', esc(e.message), loginBtn)); };
 /* โหลดเฉพาะที่เปลี่ยน แล้ววาดใหม่เมื่อมีอะไรต่างจากเดิม */
-async function sync(loud) { try { const ch = await loading(idx.sync()); S.at = Date.now(); if (ch && !working) { rebuild(); render(); } autosort(); if (loud) toast('รายการตรงกับ Drive แล้ว'); } catch (e) { fail(e, 'เทียบกับ Drive ไม่ได้: '); } }
+async function sync(loud) { try { const ch = await loading(idx.sync()); S.at = Date.now(); if (ch && !working) { rebuild(); render(); } arrive(); if (loud) toast('รายการตรงกับ Drive แล้ว'); } catch (e) { fail(e, 'เทียบกับ Drive ไม่ได้: '); } }
 const snap = DeskStore.createSnap({ drive, folder: () => cfg.data.sys.system });
 /* เก็บสำเนารายการไว้ใน Drive เงียบๆ พลาดก็ไม่กระทบการใช้งาน */
 const keepSnap = async () => { if (READONLY || working || Auth.left() < 60000) return; try { await snap.keep(idx.dump); } catch (e) { console.warn('เก็บสำเนารายการไฟล์ไม่ได้', e); } };
@@ -655,7 +671,7 @@ async function boot() {
     let fast = had; if (!had && !READONLY) { gate('กำลังเปิดโต๊ะทำงาน', 'กำลังดึงรายการไฟล์ที่จำไว้ใน Drive'); try { fast = idx.adopt(await snap.load()); } catch (e) { if (e.status === 401) throw e; console.warn('อ่านสำเนารายการไฟล์ไม่ได้', e); } }
     if (!fast) await idx.sync(n => gate('กำลังอ่านรายการไฟล์ทั้ง Drive', `พบแล้ว ${n.toLocaleString('th-TH')} รายการ เปิดหน้านี้ค้างไว้จนเสร็จ ครั้งต่อไปแอปจะจำรายการนี้ไว้ให้`)); S.at = fast ? 0 : Date.now();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); setTimeout(keepSnap, 6000);
-    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else autosort(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250);
+    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else arrive(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250);
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
 Push.listen(() => $('#gate').hidden);

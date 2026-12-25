@@ -31,3 +31,7 @@
 .vf .num{white-space:nowrap}
 /* ปุ่มเปิดห้องลอย และข้อความตอนห้องไปลอยอยู่ข้างนอก */
 .room .pop{right:70px}.room.night .cap{color:#fff}.room .cap{padding:0 76px}
+
+/* ของใหม่รอย้าย (sort.js) */
+.newbox{display:grid;gap:10px}.askw{border-top:1px solid var(--line);padding:8px 0 4px}.askw .it{border:0}.askto{display:flex;gap:6px;align-items:flex-start;font-size:.93em;overflow-wrap:anywhere}.askto b{font-weight:500;color:var(--acc)}.askto .i{width:18px;height:18px;flex:none;margin-top:3px;color:var(--acc)}.askb{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px 62px}.askb .btn{min-height:44px;height:44px;padding:0 18px}
+@media(max-width:899px){.home .room{order:-2}.newbox{order:-1}.askb{padding-left:0}.askb .btn{flex:1 1 auto;padding:0 12px}}

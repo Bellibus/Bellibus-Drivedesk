@@ -167,9 +167,10 @@ function createOps({ drive, config, rootId }) {
 
   return {
     guard, ready,
-    async move(ids, to, on) {
+    /** from = ต้องยังอยู่ในโฟลเดอร์นี้ ใช้กับการย้ายที่เสนอไว้ก่อนหน้า */
+    async move(ids, to, on, from) {
       const g = guard(), ups = await g.target(to);
-      const items = await preflight(g, ids, { check: f => f.trashed ? 'อยู่ในถังขยะ' : f.id === to || ups.has(f.id) ? 'ย้ายเข้าไปในตัวเองไม่ได้' : '' });
+      const items = await preflight(g, ids, { check: f => f.trashed ? 'อยู่ในถังขยะ' : from && f.parents[0] !== from ? 'ถูกย้ายไปที่อื่นแล้ว' : f.id === to || ups.has(f.id) ? 'ย้ายเข้าไปในตัวเองไม่ได้' : '' });
       return each(items, f => shift(f, to, { drivedeskFrom: null, drivedeskAt: null }), on);
     },
     async rename(id, name) { const v = named(name), g = guard(), [f] = await preflight(g, [id], { moving: false }); return each([f], x => drive.patch(x.id, { name: v })); },
@@ -246,7 +247,7 @@ function createOps({ drive, config, rootId }) {
 /** ค่าของแอป: ไฟล์ JSON เดียวใน Drive  update() ส่งเป็นคิว และรวมกับฉบับล่าสุดเสมอ เผื่ออีกเครื่องแก้ไปก่อน */
 function createConfig({ drive, onError }) {
   let data = null, id = null, queue = [], busy = null;
-  const parse = t => { const d = JSON.parse(t); if (!d || d.app !== 'bellibus-drivedesk' || d.v !== 1) throw new DriveError('ไฟล์ค่าของแอปอ่านไม่ได้'); d.pins ||= []; d.fileCat ||= {}; d.auto ||= {}; d.main ||= {}; d.cats ||= []; d.log ||= []; d.rules ||= []; d.naming ||= []; d.deleteMode = d.deleteMode === 'trash' ? 'trash' : 'archive'; return Object.assign(d, { configId: id }); };
+  const parse = t => { const d = JSON.parse(t); if (!d || d.app !== 'bellibus-drivedesk' || d.v !== 1) throw new DriveError('ไฟล์ค่าของแอปอ่านไม่ได้'); d.pins ||= []; d.fileCat ||= {}; d.ask ||= {}; d.main ||= {}; d.cats ||= []; d.log ||= []; d.rules ||= []; d.naming ||= []; d.deleteMode = d.deleteMode === 'trash' ? 'trash' : 'archive'; return Object.assign(d, { configId: id }); };
   async function flush() {
     while (queue.length) {
       const now = queue; queue = [];

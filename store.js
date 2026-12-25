@@ -12,15 +12,15 @@ function kind(f) {
 }
 /** raw: Map ของไฟล์จาก Drive   คืนเฉพาะของที่ไล่จากชั้นบนสุดลงมาถึงได้ · ของในคลังเก็บชี้ p ไปที่เดิม */
 function build(raw, cfg, rootId, more) {
-  const c = cfg || {}, sys = c.sys || {}, locks = c.locks || {}, lockIds = new Set([...(locks.trees || []), ...(locks.items || [])]), pins = new Set(c.pins || []), main = c.main || {}, fileCat = c.fileCat || {}, auto = c.auto || {};
+  const c = cfg || {}, sys = c.sys || {}, locks = c.locks || {}, lockIds = new Set([...(locks.trees || []), ...(locks.items || [])]), pins = new Set(c.pins || []), main = c.main || {}, fileCat = c.fileCat || {};
   const ch = new Map(); raw.forEach(f => { if (f.trashed) return; const p = f.parents && f.parents[0]; if (p) ch.has(p) ? ch.get(p).push(f) : ch.set(p, [f]); });
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
     const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink };
     if (f.sharedWithMeTime) n.sh = Date.parse(f.sharedWithMeTime) || 1; if (f.shared) n.pub = 1; if (t === 'link') { const d = f.shortcutDetails || {}; n.to = d.targetId; n.tt = kind({ mimeType: d.targetMimeType, name: f.name }); }
-    if (arch) n.arch = arch; const au = p === 0 && !fileCat[f.id] && !main[f.id] && !lk && auto[f.id]; if (Array.isArray(au)) n.auto = String(au[1] || '');
-    const cat = fileCat[f.id] || main[f.id] || (n.auto != null && au[0]) || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
+    if (arch) n.arch = arch;
+    const cat = fileCat[f.id] || main[f.id] || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
     nodes.push(n); map.set(f.id, n); kids.has(p) ? kids.get(p).push(n) : kids.set(p, [n]);
     if (lockIds.has(f.id)) for (let x = map.get(p); x && !holds.has(x.id); x = map.get(x.p)) holds.add(x.id);
     return n;
@@ -30,7 +30,7 @@ function build(raw, cfg, rootId, more) {
   (ch.get(sys.archive) || []).forEach(f => { if (map.has(f.id)) return; const pr = f.properties || {}, o = pr.drivedeskFrom; const n = add(f, o && map.has(o) && !map.get(o).ia ? o : 0, null, +pr.drivedeskAt || Date.parse(f.modifiedTime) || 1); if (n.t === 'folder') down(f.id, n); });
   /* ของที่คนอื่นแชร์มาและไม่ได้อยู่ใต้ชั้นบนสุดของเรา (x) แยกจาก nodes จึงไม่ปนกับรอจัด เก็บกวาด และหมวด  more = ของในโฟลเดอร์ที่แชร์ซึ่งโหลดเมื่อเปิด */
   const own = nodes.length, all = new Map([...(more || []), ...raw]), ch2 = new Map(); all.forEach(f => { const p = f.parents && f.parents[0]; if (!f.trashed && p && !map.has(f.id)) ch2.has(p) ? ch2.get(p).push(f) : ch2.set(p, [f]); });
-  const side = (f, p) => { const n = add(f, p, null); n.x = 1; delete n.cat; delete n.auto; const k = kids.get(p); k.pop(); return n; }, walk = n => { const st = [n]; while (st.length) { const u = st.pop(); if (u.t !== 'folder') continue; (ch2.get(u.id) || []).forEach(f => { if (map.has(f.id)) return; const c = side(f, u.id); kids.get(u.id).push(c); st.push(c); }); } };
+  const side = (f, p) => { const n = add(f, p, null); n.x = 1; delete n.cat; const k = kids.get(p); k.pop(); return n; }, walk = n => { const st = [n]; while (st.length) { const u = st.pop(); if (u.t !== 'folder') continue; (ch2.get(u.id) || []).forEach(f => { if (map.has(f.id)) return; const c = side(f, u.id); kids.get(u.id).push(c); st.push(c); }); } };
   const tops = [...all.values()].filter(f => !f.trashed && !f.ownedByMe && f.sharedWithMeTime && !map.has(f.id) && !(f.parents && f.parents[0] === sys.home)), inTop = new Set(tops.map(f => f.id));
   tops.filter(f => !(f.parents && inTop.has(f.parents[0]))).forEach(f => { if (!map.has(f.id)) walk(side(f, 0)); }); [...(more || new Map()).values()].forEach(f => { if (!map.has(f.id) && !f.trashed && f.id !== rootId && !f.ownedByMe) walk(side(f, 0)); });
   const ext = nodes.splice(own); if (kids.has(0) && !kids.get(0).length) kids.delete(0);
