@@ -52,7 +52,7 @@ const NAMING = n => { const p = chain(n).slice(0, -1).map(x => x.n).join('/'), r
 /* ---------- เข้าสู่ระบบ: token อยู่ได้ราว 1 ชั่วโมง เก็บเฉพาะในแท็บนี้ (sessionStorage) ---------- */
 const { createDrive, createOps, createConfig, DriveError } = DriveKit, CID = window.DRIVEDESK && window.DRIVEDESK.clientId, SCOPE = 'https://www.googleapis.com/auth/drive';
 const Auth = (() => {
-  let tok = null, exp = 0, mail = false, client, wait; try { ({ tok, exp, mail } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0, mail: false }); } catch (_) { /* ไม่มี token เก่า */ }
+  let tok = null, exp = 0, mail = false, client, wait, who = ''; try { ({ tok, exp, mail } = JSON.parse(sessionStorage.getItem('dd-token')) || { tok: null, exp: 0, mail: false }); } catch (_) { /* ไม่มี token เก่า */ }
   const left = () => tok ? exp - Date.now() : 0, drop = () => { tok = null; exp = 0; sessionStorage.removeItem('dd-token'); };
   const end = (e, v) => { const w = wait; wait = null; if (w) e ? w.no(e) : w.ok(v); };
   /** more = ขอสิทธิ์อ่าน Gmail ด้วย  ไม่ให้ก็ยังใช้ Drive ได้ */
@@ -63,8 +63,11 @@ const Auth = (() => {
       callback: r => { if (r.error) return end(new DriveError('เข้าสู่ระบบไม่สำเร็จ: ' + r.error)); if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return end(new DriveError('ยังไม่ได้ติ๊กอนุญาตให้ใช้ Google Drive ลองเข้าสู่ระบบอีกครั้ง'));
         tok = r.access_token; exp = Date.now() + r.expires_in * 1000 - 60000; mail = google.accounts.oauth2.hasGrantedAllScopes(r, DeskMail.SCOPE); sessionStorage.setItem('dd-token', JSON.stringify({ tok, exp, mail })); $('#renew').hidden = true; end(null, true); },
       error_callback: e => end(new DriveError(e.type === 'popup_failed_to_open' ? 'เบราว์เซอร์บล็อกหน้าต่างเข้าสู่ระบบ อนุญาตป๊อปอัปแล้วลองใหม่' : 'ปิดหน้าต่างเข้าสู่ระบบไปก่อน')) });
-    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w; client.requestAccessToken({ prompt: '', scope: more === true || Mail.wanted ? SCOPE + ' ' + DeskMail.SCOPE : SCOPE }); return w.p;
+    const w = {}; w.p = new Promise((ok, no) => Object.assign(w, { ok, no })); wait = w; const hint = ACC ? ACC.user.emailAddress : who;
+    client.requestAccessToken({ prompt: '', scope: more === true || Mail.wanted ? SCOPE + ' ' + DeskMail.SCOPE : SCOPE, ...(hint ? { login_hint: hint } : {}) }); return w.p;
   }
+  /* บอก Google ว่าบัญชีไหน จะได้ไม่ต้องเลือกบัญชีซ้ำ ใช้ชื่อบัญชีที่ติดกับดัชนีในเครื่อง ออกจากระบบแล้วหายไปพร้อมกัน */
+  if (left() <= 0) DeskStore.cache.get().then(c => { who = c && c.email || ''; }).catch(() => { /* อ่านไม่ได้ ก็แค่ต้องเลือกบัญชีเอง */ });
   return { left, ask, drop, get mail() { return mail; }, get: () => { if (left() <= 0) throw new DriveError('หมดเวลาเข้าสู่ระบบ', 401); return tok; },
     /** เรียกเป็นอย่างแรกในการกด เบราว์เซอร์จึงยอมให้เปิดหน้าต่างต่ออายุ */
     fresh: () => left() > 240000 ? Promise.resolve() : ask(), revoke: () => { /* การยกเลิกที่ Google ถอนสิทธิ์ทั้งแอป รวมของตัวแจ้งเตือนในเครื่องอื่นด้วย เมื่อเปิดใช้ตัวแจ้งเตือนจึงทิ้งแค่ token ของเครื่องนี้ */ if (tok && window.google && !window.DRIVEDESK.push) google.accounts.oauth2.revoke(tok); drop(); } };
@@ -179,7 +182,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250508'), import('./chibi-model.js?v=2612250508')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250628'), import('./chibi-model.js?v=2612250628')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -617,7 +620,7 @@ $('#nav').insertAdjacentHTML('beforeend', NAV.map(n => `<button data-act="go" da
 navIcons(); $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
 const gate = (h, t, b = '') => { const g = $('#gate'); g.hidden = false; g.innerHTML = `<div class="card${b ? '' : ' load3'}">${star}<h1>${h}</h1><p class="mute">${t}</p>${b || '<div class="dots3"><i></i><i></i><i></i></div>'}</div>`; };
 const loginBtn = '<button class="btn" data-act="login">เข้าสู่ระบบด้วย Google</button>';
-const login = () => { const p = Auth.ask(); gate('รอ Google สักครู่', 'เลือกบัญชีในหน้าต่างที่เด้งขึ้นมา', loginBtn); p.then(boot, e => gate('ยังเข้าไม่ได้', esc(e.message), loginBtn)); };
+const login = () => { const p = Auth.ask(); gate('รอ Google สักครู่', 'ยืนยันในหน้าต่างที่เด้งขึ้นมา', loginBtn); p.then(boot, e => gate('ยังเข้าไม่ได้', esc(e.message), loginBtn)); };
 /* โหลดเฉพาะที่เปลี่ยน แล้ววาดใหม่เมื่อมีอะไรต่างจากเดิม */
 async function sync(loud) { try { const ch = await loading(idx.sync()); S.at = Date.now(); if (ch && !working) { rebuild(); render(); } autosort(); if (loud) toast('รายการตรงกับ Drive แล้ว'); } catch (e) { fail(e, 'เทียบกับ Drive ไม่ได้: '); } }
 const snap = DeskStore.createSnap({ drive, folder: () => cfg.data.sys.system });
