@@ -5,19 +5,20 @@
 const FOLDER = 'application/vnd.google-apps.folder', G = 'application/vnd.google-apps.';
 function kind(f) {
   const m = f.mimeType || '', n = f.name || '';
-  if (m === FOLDER) return 'folder'; if (m === G + 'document') return 'doc'; if (m === G + 'spreadsheet') return 'sheet'; if (m === G + 'presentation') return 'slide'; if (m === G + 'form') return 'form';
+  if (m === FOLDER) return 'folder'; if (m === G + 'shortcut') return 'link'; if (m === G + 'document') return 'doc'; if (m === G + 'spreadsheet') return 'sheet'; if (m === G + 'presentation') return 'slide'; if (m === G + 'form') return 'form';
   if (/pdf$/.test(m)) return 'pdf'; if (m.startsWith('image/')) return 'image'; if (m.startsWith('video/')) return 'video'; if (m.startsWith('audio/')) return 'audio';
   if (/spreadsheet|excel|csv/.test(m) || /\.(xlsx?|csv)$/i.test(n)) return 'sheet'; if (/presentation|powerpoint/.test(m) || /\.pptx?$/i.test(n)) return 'slide';
   if (/word|text\//.test(m) || /\.docx?$/i.test(n)) return 'word'; if (/zip|rar|7z|compressed/.test(m)) return 'zip'; return 'file';
 }
 /** raw: Map ของไฟล์จาก Drive   คืนเฉพาะของที่ไล่จากชั้นบนสุดลงมาถึงได้ · ของในคลังเก็บชี้ p ไปที่เดิม */
-function build(raw, cfg, rootId) {
+function build(raw, cfg, rootId, more) {
   const c = cfg || {}, sys = c.sys || {}, locks = c.locks || {}, lockIds = new Set([...(locks.trees || []), ...(locks.items || [])]), pins = new Set(c.pins || []), main = c.main || {}, fileCat = c.fileCat || {}, auto = c.auto || {};
   const ch = new Map(); raw.forEach(f => { if (f.trashed) return; const p = f.parents && f.parents[0]; if (p) ch.has(p) ? ch.get(p).push(f) : ch.set(p, [f]); });
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
     const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink };
+    if (f.sharedWithMeTime) n.sh = Date.parse(f.sharedWithMeTime) || 1; if (f.shared) n.pub = 1; if (t === 'link') { const d = f.shortcutDetails || {}; n.to = d.targetId; n.tt = kind({ mimeType: d.targetMimeType, name: f.name }); }
     if (arch) n.arch = arch; const au = p === 0 && !fileCat[f.id] && !main[f.id] && !lk && auto[f.id]; if (Array.isArray(au)) n.auto = String(au[1] || '');
     const cat = fileCat[f.id] || main[f.id] || (n.auto != null && au[0]) || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
     nodes.push(n); map.set(f.id, n); kids.has(p) ? kids.get(p).push(n) : kids.set(p, [n]);
@@ -27,7 +28,13 @@ function build(raw, cfg, rootId) {
   const down = (id, up) => { const st = [[id, up]]; while (st.length) { const [i, u] = st.pop(); (ch.get(i) || []).forEach(f => { if (f.id === sys.home || map.has(f.id)) return; const n = add(f, i === rootId ? 0 : i, u); if (n.t === 'folder') st.push([f.id, n]); }); } };
   down(rootId, null);
   (ch.get(sys.archive) || []).forEach(f => { if (map.has(f.id)) return; const pr = f.properties || {}, o = pr.drivedeskFrom; const n = add(f, o && map.has(o) && !map.get(o).ia ? o : 0, null, +pr.drivedeskAt || Date.parse(f.modifiedTime) || 1); if (n.t === 'folder') down(f.id, n); });
-  return { nodes, map, kids, holds, live: nodes.filter(n => !n.ia) };
+  /* ของที่คนอื่นแชร์มาและไม่ได้อยู่ใต้ชั้นบนสุดของเรา (x) แยกจาก nodes จึงไม่ปนกับรอจัด เก็บกวาด และหมวด  more = ของในโฟลเดอร์ที่แชร์ซึ่งโหลดเมื่อเปิด */
+  const own = nodes.length, all = new Map([...(more || []), ...raw]), ch2 = new Map(); all.forEach(f => { const p = f.parents && f.parents[0]; if (!f.trashed && p && !map.has(f.id)) ch2.has(p) ? ch2.get(p).push(f) : ch2.set(p, [f]); });
+  const side = (f, p) => { const n = add(f, p, null); n.x = 1; delete n.cat; delete n.auto; const k = kids.get(p); k.pop(); return n; }, walk = n => { const st = [n]; while (st.length) { const u = st.pop(); if (u.t !== 'folder') continue; (ch2.get(u.id) || []).forEach(f => { if (map.has(f.id)) return; const c = side(f, u.id); kids.get(u.id).push(c); st.push(c); }); } };
+  const tops = [...all.values()].filter(f => !f.trashed && !f.ownedByMe && f.sharedWithMeTime && !map.has(f.id) && !(f.parents && f.parents[0] === sys.home)), inTop = new Set(tops.map(f => f.id));
+  tops.filter(f => !(f.parents && inTop.has(f.parents[0]))).forEach(f => { if (!map.has(f.id)) walk(side(f, 0)); }); [...(more || new Map()).values()].forEach(f => { if (!map.has(f.id) && !f.trashed && f.id !== rootId && !f.ownedByMe) walk(side(f, 0)); });
+  const ext = nodes.splice(own); if (kids.has(0) && !kids.get(0).length) kids.delete(0);
+  return { nodes, map, kids, holds, ext, live: nodes.filter(n => !n.ia), shared: [...map.values()].filter(n => n.sh && n.own !== 'me' && !n.ia).sort((a, b) => b.sh - a.sh) };
 }
 
 /* ---------- IndexedDB: ถ้าเครื่องไม่ให้ใช้ แอปยังทำงานได้ แค่ต้องโหลดใหม่ทุกครั้ง ---------- */
@@ -42,17 +49,17 @@ const cache = {
 /** โหลดครั้งแรกทั้ง Drive ครั้งต่อไปขอเฉพาะที่เปลี่ยน */
 function createIndex({ drive, store = cache }) {
   let raw = new Map(), token = null, rootId = null, email = null, busy = null;
-  const save = () => store.put({ v: 2, email, rootId, token, files: [...raw.values()] });
+  const save = () => store.put({ v: 3, email, rootId, token, files: [...raw.values()] });
   const put = f => f.trashed ? raw.delete(f.id) : raw.set(f.id, f);
   async function full(on) { const t = await drive.startToken(), a = await drive.listAll('trashed = false', on); raw = new Map(a.map(f => [f.id, f])); token = t; await delta(); }
   async function delta() { const r = await drive.changes(token); r.changes.forEach(c => { if (!c.fileId) return; c.removed || !c.file ? raw.delete(c.fileId) : put(c.file); }); token = r.token || token; await save(); return r.changes.length; }
   return {
     get raw() { return raw; }, get rootId() { return rootId; }, put: f => { put(f); }, save,
-    async open(who) { const c = await store.get(); if (c && c.v === 2 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
+    async open(who) { const c = await store.get(); if (c && c.v === 3 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
     sync(on) { return busy ||= (async () => { try { if (!token) { await full(on); return true; } try { return await delta() > 0; } catch (e) { if (e.status !== 400 && e.status !== 410) throw e; await full(on); return true; } } finally { busy = null; } })(); },
     /** เริ่มจากสำเนาใน Drive แทนการไล่อ่านทั้ง Drive แล้วค่อยขอเฉพาะที่เปลี่ยนหลังจากนั้น */
-    adopt(s) { if (!s || s.v !== 2 || s.rootId !== rootId || !s.token || !Array.isArray(s.files)) return false; token = s.token; raw = new Map(s.files.map(f => [f.id, f])); return true; },
-    dump: () => token && !busy ? { v: 2, rootId, token, files: [...raw.values()] } : null,
+    adopt(s) { if (!s || s.v !== 3 || s.rootId !== rootId || !s.token || !Array.isArray(s.files)) return false; token = s.token; raw = new Map(s.files.map(f => [f.id, f])); return true; },
+    dump: () => token && !busy ? { v: 3, rootId, token, files: [...raw.values()] } : null,
     reset() { token = null; }, async forget() { raw = new Map(); token = null; await store.clear(); }
   };
 }

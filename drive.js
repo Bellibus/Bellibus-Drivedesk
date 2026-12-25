@@ -3,8 +3,10 @@
 (function (root) {
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 100;
-const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties';
+const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
+const G = 'application/vnd.google-apps.', LINK = G + 'shortcut', MORE = 'id,name,mimeType,description,createdTime,viewedByMeTime,ownedByMe,trashed,lastModifyingUser(displayName),sharingUser(displayName),contentRestrictions(readOnly,systemRestricted),copyRequiresWriterPermission,writersCanShare,capabilities(canEdit,canComment,canCopy,canShare)';
 
+const ROLES = ['reader', 'commenter', 'writer'], CONV = ['document', 'spreadsheet', 'presentation'].map(x => G + x);
 class DriveError extends Error { constructor(m, status, reason) { super(m); this.status = status; this.reason = reason; } }
 /** จดเวลาที่สร้างจากแอปนี้ไว้ที่ไฟล์ ตัวแจ้งเตือน (push/worker.mjs) จะได้ไม่เตือนไฟล์ที่เจ้าของเพิ่งส่งเอง */
 const born = b => ({ ...b, properties: { ...b.properties, drivedeskNew: String(Date.now()) } });
@@ -60,7 +62,23 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
     write: (id, body, type = 'application/json') => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: body, headers: { 'Content-Type': type }, query: { uploadType: 'media', fields: 'id' } }),
     permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName)' } })).permissions,
-    addPermission: (id, emailAddress, role) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'user', role, emailAddress }, query: { sendNotificationEmail: true, fields: 'id' } }),
+    addPermission: (id, emailAddress, role, { quiet, message } = {}) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'user', role, emailAddress }, query: { sendNotificationEmail: !quiet, emailMessage: !quiet && message || undefined, fields: 'id' } }),
+    addLink: (id, role) => json('POST', `/files/${encodeURIComponent(id)}/permissions`, { body: { type: 'anyone', role, allowFileDiscovery: false }, query: { fields: 'id' } }),
+    setPermission: (id, pid, role) => json('PATCH', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`, { body: { role }, query: { fields: 'id,role' } }),
+    details: id => json('GET', '/files/' + encodeURIComponent(id), { query: { fields: MORE } }),
+    /** รูปย่อของของในโฟลเดอร์ ลิงก์ของ Google อายุสั้น จึงไม่เก็บลงเครื่อง */
+    thumbs: dir => listAll(`'${dir}' in parents and trashed = false`, null, 'id,thumbnailLink'),
+    async revisions(id) { const out = []; let pageToken; do { const r = await json('GET', `/files/${encodeURIComponent(id)}/revisions`, { query: { pageSize: 200, pageToken, fields: 'nextPageToken,revisions(id,modifiedTime,size,mimeType,keepForever,lastModifyingUser(displayName))' } }); out.push(...r.revisions || []); pageToken = r.nextPageToken; } while (pageToken); return out; },
+    async revision(id, rid) { return (await call('GET', `/files/${encodeURIComponent(id)}/revisions/${encodeURIComponent(rid)}`, { query: { alt: 'media' } })).blob(); },
+    keep: (id, rid, on) => json('PATCH', `/files/${encodeURIComponent(id)}/revisions/${encodeURIComponent(rid)}`, { body: { keepForever: !!on }, query: { fields: 'id,keepForever' } }),
+    async comments(id) { const out = []; let pageToken; do { const r = await json('GET', `/files/${encodeURIComponent(id)}/comments`, { query: { pageSize: 100, pageToken, fields: 'nextPageToken,comments(id,content,createdTime,resolved,author(displayName,me),quotedFileContent(value),replies(id,content,action,createdTime,author(displayName,me)))' } }); out.push(...r.comments || []); pageToken = r.nextPageToken; } while (pageToken); return out; },
+    addComment: (id, content) => json('POST', `/files/${encodeURIComponent(id)}/comments`, { body: { content }, query: { fields: 'id' } }),
+    addReply: (id, cid, body) => json('POST', `/files/${encodeURIComponent(id)}/comments/${encodeURIComponent(cid)}/replies`, { body, query: { fields: 'id' } }),
+    /** ส่งเนื้อไฟล์ใหม่ทับไฟล์เดิม ของเดิมกลายเป็นเวอร์ชันก่อนหน้า */
+    async openReplace(id, type, size) {
+      const r = await call('PATCH', UP + '/files/' + encodeURIComponent(id), { query: { uploadType: 'resumable', fields: FIELDS }, body: {}, headers: { 'X-Upload-Content-Type': type || 'application/octet-stream', 'X-Upload-Content-Length': String(size) } });
+      const loc = r.headers.get('Location'); if (!loc || new URL(loc).host !== 'www.googleapis.com') throw new DriveError('Google ไม่เปิดช่องส่งไฟล์'); return loc;
+    },
     dropPermission: (id, pid) => call('DELETE', `/files/${encodeURIComponent(id)}/permissions/${encodeURIComponent(pid)}`),
     /** ส่งไฟล์แบบ resumable: เปิดช่องส่งก่อน แล้วส่งเนื้อไฟล์ตรงถึง Google */
     async openUpload(file, name, parent) {
@@ -96,6 +114,13 @@ function createOps({ drive, config, rootId }) {
       }
       return out;
     }
+    /** เหมือน up แต่ยอมให้ไล่ไม่ถึงชั้นบนสุด เฉพาะของที่คนอื่นเป็นเจ้าของและแชร์มา ใช้กับคำสั่งที่ไม่ย้ายและไม่แก้ชื่อเท่านั้น */
+    async function near(f) {
+      if (f.ownedByMe === true || f.id === rootId) return up(f);
+      const out = new Set(); let cur = f;
+      for (let i = 0; i < 60; i++) { const p = cur.parents && cur.parents[0]; if (!p) break; out.add(p); if (p === rootId) break; try { cur = await read(p); } catch (e) { if (e.status === 404 || e.status === 403) break; throw e; } }
+      return out;
+    }
     const locked = (id, ups) => c.locks.trees.some(t => t === id || ups.has(t));
     async function holds(id) {
       above ||= pool([...prot].filter(x => x !== rootId), async p => { let f; try { f = await read(p); } catch (e) { if (e.status === 404) return []; throw e; } return f.trashed ? [] : [...await up(f)]; }, 8)
@@ -103,7 +128,7 @@ function createOps({ drive, config, rootId }) {
       return (await above).has(id);
     }
     return {
-      c, read, up, locked: (f, ups) => locked(f.id, ups) || c.locks.items.includes(f.id),
+      c, read, up, near, locked: (f, ups) => locked(f.id, ups) || c.locks.items.includes(f.id),
       async reason(f, moving) {
         if (prot.has(f.id)) return 'เป็นรายการที่ล็อกไว้';
         if (f.ownedByMe !== true) return 'เจ้าของเป็นคนอื่น';
@@ -113,10 +138,10 @@ function createOps({ drive, config, rootId }) {
         if (moving && f.mimeType === FOLDER && await holds(f.id)) return 'มีรายการล็อกอยู่ข้างใน';
         return '';
       },
-      async target(id) {
+      async target(id, theirs) {
         const f = id === rootId ? { id: rootId, mimeType: FOLDER } : await read(id);
         if (f.mimeType !== FOLDER) throw new DriveError('ปลายทางไม่ใช่โฟลเดอร์'); if (f.trashed) throw new DriveError('โฟลเดอร์ปลายทางอยู่ในถังขยะ');
-        const ups = await up(f);
+        const ups = await (theirs ? near : up)(f); // theirs = เพิ่มของใหม่ลงโฟลเดอร์ที่คนอื่นแชร์มาได้ ถ้าเจ้าของให้สิทธิ์
         if (locked(f.id, ups)) throw new DriveError('โฟลเดอร์ปลายทางถูกล็อกไว้');
         if (f.id === c.sys.home || ups.has(c.sys.home)) throw new DriveError('โฟลเดอร์นี้เป็นของแอป ใช้เป็นปลายทางไม่ได้');
         return ups;
@@ -174,22 +199,45 @@ function createOps({ drive, config, rootId }) {
         return shift(f, to, { drivedeskFrom: null, drivedeskAt: null });
       }, on);
     },
-    async make(name, mimeType, parent) { const v = named(name), g = guard(); await g.target(parent); return drive.create({ name: v, mimeType, parents: [parent] }); },
+    async make(name, mimeType, parent) { const v = named(name), g = guard(); await g.target(parent, true); return drive.create({ name: v, mimeType, parents: [parent] }); },
     async copy(id) { const g = guard(), f = await g.read(id); let p = f.parents && f.parents[0] || rootId; try { await g.target(p); } catch (e) { if (e.status === 401 || e.status === 0) throw e; p = rootId; } return drive.copy(id, { name: 'สำเนาของ ' + f.name, parents: [p] }); },
     /** ดาวเป็นของบัญชีผู้ใช้เอง จึงติดไฟล์ของคนอื่นได้ แต่ไม่แตะของที่ล็อกไว้ */
     async star(ids, on, tick) {
       const g = guard(); ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ'); if (ids.length > MAX_BATCH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_BATCH} รายการ ยังไม่ได้ทำรายการใด`);
-      const r = await pool(ids, async id => { const f = await g.read(id), ups = await g.up(f); if (f.trashed) throw new DriveError(`“${f.name}” อยู่ในถังขยะ`); if (id === rootId || g.locked(f, ups) || id === g.c.sys.system || ups.has(g.c.sys.system)) throw new DriveError(`“${f.name}” ล็อกไว้`); return f; }, 6), bad = r.find(x => x.error); if (bad) throw bad.error;
+      const r = await pool(ids, async id => { const f = await g.read(id), ups = await g.near(f); if (f.trashed) throw new DriveError(`“${f.name}” อยู่ในถังขยะ`); if (id === rootId || g.locked(f, ups) || id === g.c.sys.system || ups.has(g.c.sys.system)) throw new DriveError(`“${f.name}” ล็อกไว้`); return f; }, 6), bad = r.find(x => x.error); if (bad) throw bad.error;
       return each(r.map(x => x.value), f => drive.patch(f.id, { starred: !!on }), tick);
     },
     /** ส่งไฟล์เป็นชุด: ตรวจปลายทางแต่ละโฟลเดอร์กับ Drive สดก่อนใช้ และตรวจซ้ำทุก 5 นาที */
     uploader() {
-      let g, at = 0, seen; const check = p => { if (!g || Date.now() - at > 3e5) { g = guard(); at = Date.now(); seen = new Map(); } if (!seen.has(p)) seen.set(p, g.target(p)); return seen.get(p); };
+      let g, at = 0, seen; const check = p => { if (!g || Date.now() - at > 3e5) { g = guard(); at = Date.now(); seen = new Map(); } if (!seen.has(p)) seen.set(p, g.target(p, true)); return seen.get(p); };
       return {
         async folder(name, parent) { const v = named(name); await check(parent); const f = await drive.create({ name: v, mimeType: FOLDER, parents: [parent] }); seen.set(f.id, Promise.resolve()); return f; },
         async open(file, parent) { await check(parent); return drive.openUpload(file, clean(file.name) || 'ไฟล์ไม่มีชื่อ', parent); }
       };
     },
+    /** แชร์หลายไฟล์กับหลายคน ตรวจครบทุกไฟล์ก่อน แล้วบอกผลรายไฟล์ */
+    async shareMany(ids, emails, role, opt, on) { if (!ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); if (!emails.length) throw new DriveError('ใส่อีเมลก่อน'); const g = guard(), items = await preflight(g, ids, { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : '' });
+      return each(items, async f => { const bad = []; for (const m of emails) try { await drive.addPermission(f.id, m, role, opt); } catch (e) { if (e.status === 401) throw e; bad.push(`${m}: ${e.message}`); } if (bad.length) throw new DriveError(bad.join(' · ')); return f; }, on); },
+    /** ลิงก์: role ว่าง = ปิด  โฟลเดอร์ที่มีของล็อกอยู่ข้างในเปิดไม่ได้ เพราะคนมีลิงก์จะเห็นของข้างในทั้งหมด */
+    async shareLink(id, role) { if (role && !ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: !!role }); const old = (await drive.permissions(id)).filter(p => p.type === 'anyone');
+      if (!role) { for (const p of old) await drive.dropPermission(id, p.id); return; } return old.length ? drive.setPermission(id, old[0].id, role) : drive.addLink(id, role); },
+    async setRole(id, pid, role) { if (!ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: false }); return drive.setPermission(id, pid, role); },
+    /** ทางลัด: ไม่แตะไฟล์ต้นทาง จึงทำกับไฟล์ของคนอื่นและของที่ล็อกได้ ตรวจแค่ปลายทาง */
+    async links(ids, to, on) { const g = guard(); await g.target(to); ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ'); if (ids.length > MAX_BATCH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_BATCH} รายการ ยังไม่ได้ทำรายการใด`);
+      const r = await pool(ids, async id => { const f = await g.read(id); if (f.trashed) throw new DriveError(`“${f.name}” อยู่ในถังขยะ`); return f; }, 6), bad = r.find(x => x.error); if (bad) throw bad.error;
+      return each(r.map(x => x.value), f => drive.create({ name: f.name, mimeType: LINK, parents: [to], shortcutDetails: { targetId: f.shortcutDetails ? f.shortcutDetails.targetId : f.id } }), on); },
+    /** ค่าของไฟล์ที่แก้ได้จากหน้ารายละเอียด รับเฉพาะช่องที่รู้จัก */
+    async meta(id, o) { const b = {}; if ('description' in o) b.description = String(o.description || '').slice(0, 4000); if ('locked' in o) b.contentRestrictions = [{ readOnly: !!o.locked }]; if ('noCopy' in o) b.copyRequiresWriterPermission = !!o.noCopy; if ('reshare' in o) b.writersCanShare = !!o.reshare; if (!Object.keys(b).length) throw new DriveError('ไม่มีอะไรให้บันทึก');
+      const g = guard(); await preflight(g, [id], { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : '' }); return drive.patch(id, b); },
+    async convert(id, mimeType) { if (!CONV.includes(mimeType)) throw new DriveError('แปลงเป็นชนิดนี้ไม่ได้'); const g = guard(), f = await g.read(id); let p = f.parents && f.parents[0] || rootId; try { await g.target(p); } catch (e) { if (e.status === 401 || e.status === 0) throw e; p = rootId; } return drive.copy(id, { name: f.name.replace(/\.[a-z0-9]{2,5}$/i, ''), mimeType, parents: [p] }); },
+    /** เปิดช่องส่งเวอร์ชันใหม่ทับไฟล์เดิม */
+    async replace(id, size) { const g = guard(), [f] = await preflight(g, [id], { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : f.mimeType.startsWith(G) ? 'เป็นไฟล์ของ Google ส่งทับไม่ได้' : '' }); return drive.openReplace(id, f.mimeType, size); },
+    async keep(id, rid, on) { const g = guard(); await preflight(g, [id], { moving: false }); return drive.keep(id, rid, on); },
+    /** เนื้อของเวอร์ชันเก่า Google ให้อ่านได้เมื่อตั้งเก็บถาวรไว้ จึงตั้งให้ก่อนแล้วคืนค่าเดิม */
+    async old(id, rid) { const g = guard(); await preflight(g, [id], { moving: false }); const r = (await drive.revisions(id)).find(x => x.id === rid); if (!r) throw new DriveError('ไม่พบเวอร์ชันนี้แล้ว'); if (!r.keepForever) await drive.keep(id, rid, true); try { return await drive.revision(id, rid); } finally { if (!r.keepForever) await drive.keep(id, rid, false).catch(e => console.warn('คืนค่าเก็บถาวรไม่ได้', e)); } },
+    /** ความคิดเห็น: ไฟล์ของคนอื่นตอบได้ตามสิทธิ์ที่ Google ให้ แต่ไม่แตะของที่ล็อก */
+    async comment(id, o) { const g = guard(), f = await g.read(id), ups = await g.near(f), text = String(o.text || '').trim(); if (g.locked(f, ups) || id === g.c.configId || ups.has(g.c.sys.system)) throw new DriveError('เป็นรายการที่ล็อกไว้'); if (!text && !o.action) throw new DriveError('พิมพ์ข้อความก่อน'); if (o.action && !['resolve', 'reopen'].includes(o.action)) throw new DriveError('ไม่รู้จักคำสั่งนี้');
+      return o.cid ? drive.addReply(id, o.cid, { ...(text ? { content: text } : {}), ...(o.action ? { action: o.action } : {}) }) : drive.addComment(id, text); },
     async share(id, email, role) { if (!['reader', 'commenter', 'writer'].includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: false }); return drive.addPermission(id, email, role); },
     async unshare(id, pid) { const g = guard(); await preflight(g, [id], { moving: false }); return drive.dropPermission(id, pid); }
   };
@@ -222,6 +270,6 @@ function createConfig({ drive, onError }) {
 /** ทำพร้อมกันทีละ n รายการ ตัวที่ล้มไม่ทำให้ตัวอื่นหยุด */
 async function pool(a, fn, n) { const out = Array(a.length); let i = 0; await Promise.all(Array.from({ length: Math.min(n, a.length) }, async () => { while (i < a.length) { const k = i++; try { out[k] = { value: await fn(a[k], k) }; } catch (error) { out[k] = { error }; } } })); return out; }
 
-const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, FOLDER, CONFIG_NAME, FIELDS };
+const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, FOLDER, LINK, CONFIG_NAME, FIELDS };
 if (typeof module !== 'undefined') module.exports = T; else root.DriveKit = T;
 })(typeof window === 'undefined' ? globalThis : window);
