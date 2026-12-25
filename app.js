@@ -179,7 +179,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250400'), import('./chibi-model.js?v=2612250400')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250420'), import('./chibi-model.js?v=2612250420')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));

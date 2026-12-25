@@ -5,7 +5,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data.json(); } catch (_) { /* อ่านไม่ได้ก็ยังต้องแสดง ไม่เช่นนั้น iPhone จะยกเลิกแจ้งเตือน */ }
-  e.waitUntil(self.registration.showNotification(m.t || 'Drivedesk', { body: m.b || 'มีไฟล์ใหม่', tag: m.tag, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'th', data: { ids: m.ids || [] } }));
+  e.waitUntil(self.registration.showNotification(m.t || 'Drivedesk', { body: m.b || 'มีไฟล์ใหม่', tag: m.tag, icon: 'icon-192.png?v=2', badge: 'icon-192.png?v=2', lang: 'th', data: { ids: m.ids || [] } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const ids = (e.notification.data || {}).ids || [];
