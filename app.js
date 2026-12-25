@@ -21,7 +21,7 @@ const SUB = { sets:'ไฟล์จากหลายที่ รวมไว�
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 21 ? 'ดึกแล้ว พักบ้างนะ' : h < 11 ? 'สวัสดีตอนเช้า' : h < 16 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'; };
 
 Object.assign(I, Look.ICONS, { stack:'<path d="m12 3 9 5-9 5-9-5zM4.500 12 12 16.200 19.500 12M4.500 16 12 20.200 19.500 16"/>' });
-Object.assign(I, { clip:'<path d="m19 11-8 8a4.500 4.500 0 0 1-6.500-6.500l8-8a3 3 0 0 1 4.500 4.500l-8 8a1.500 1.500 0 0 1-2-2l7-7"/>', sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>' });
+Object.assign(I, { mute:'<path d="M4 4l16 16M10 6c5-1 9 3 11 6-1 1-2 2.500-3.500 3.700M14 17.700C8 19 5 15 3 12c1-1.500 2.200-2.900 3.700-4"/>', clip:'<path d="m19 11-8 8a4.500 4.500 0 0 1-6.500-6.500l8-8a3 3 0 0 1 4.500 4.500l-8 8a1.500 1.500 0 0 1-2-2l7-7"/>', sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>' });
 /* ---------- ตัวช่วย ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
@@ -179,7 +179,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250420'), import('./chibi-model.js?v=2612250420')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250438'), import('./chibi-model.js?v=2612250438')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -463,7 +463,7 @@ const viewer = DeskView.createViewer({ drive, dlg: $('#view'), icon: ic, onOpen:
   actions: { ext: () => { ctx.id = seen; A.ext(); }, info: () => { const n = by(seen); viewer.close(); if (n) B.file(n); }, star: async () => { viewer.star({ ...starOf(), off: 1 }); await setStar([seen]); viewer.star(starOf()); }, renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop() } });
 const view = (n, find) => { const f = idx.raw.get(n.id); if (!f) return toast('ไม่พบไฟล์นี้แล้ว'); seen = n.id; recall(n.id); viewer.open(f, starOf(), find); };
 /* เมล (mail.js) อ่านอย่างเดียว */
-const Mail = DeskMail.createMail({ call: drive.call, pool: DriveKit.pool, esc, icon: ic, when, empty, dlg, shut, toast, fail, render, kind: DeskStore.kind, look: t => [TY[t][1], TY[t][2]], open: () => D().open && !closing, on: () => Auth.mail, live: () => $('#gate').hidden && Auth.left() > 0, connect: () => Auth.ask(true), renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop(), shown: () => S.v === 'mail', tab: () => S.tab.mail, tabTo: t => { S.tab.mail = t; }, go: () => go('mail', { dir: 0, cat: null }), me: () => ACC ? ACC.user.emailAddress : '', project: String(CID || '').split('-')[0], pause: () => { if (pet) pet.pause(); }, resume: placePet });
+const Mail = DeskMail.createMail({ call: drive.call, pool: DriveKit.pool, esc, icon: ic, when, empty, dlg, shut, toast, fail, render, kind: DeskStore.kind, look: t => [TY[t][1], TY[t][2]], open: () => D().open && !closing, on: () => Auth.mail, live: () => $('#gate').hidden && Auth.left() > 0, connect: () => Auth.ask(true), renew: () => Auth.ask().then(() => { cfg.retry(); }), expired: () => Auth.drop(), shown: () => S.v === 'mail', tab: () => S.tab.mail, tabTo: t => { S.tab.mail = t; }, hidden: () => cfg.data && Array.isArray(cfg.data.mailHide) ? cfg.data.mailHide : [], mute: (t, on, msg) => { const set = on => c => { c.mailHide = (Array.isArray(c.mailHide) ? c.mailHide : []).filter(x => x !== t); if (on) c.mailHide.push(t); }; return setCfg(set(on), msg, set(!on)); }, go: () => go('mail', { dir: 0, cat: null }), me: () => ACC ? ACC.user.emailAddress : '', project: String(CID || '').split('-')[0], pause: () => { if (pet) pet.pause(); }, resume: placePet });
 /* แจ้งเตือนตอนปิดแอป (push.js) */
 const Push = DeskPush.createPush({ url: window.DRIVEDESK && window.DRIVEDESK.push || '', clientId: CID, esc, icon: ic, dlg, toast, isOpen: () => D().open && !closing, show: async ids => {
   if (ids.some(i => !by(i))) await sync(); const a = ids.map(by).filter(Boolean); if (!a.length) return toast('ไม่พบไฟล์จากแจ้งเตือน อาจถูกลบหรือเลิกแชร์แล้ว');

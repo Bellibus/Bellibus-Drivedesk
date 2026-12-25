@@ -3,14 +3,23 @@
    ไม่เก็บเนื้อเมลลงเครื่อง จำแค่ว่าเชื่อมแล้ว เวลาที่ดูล่าสุด และรหัสเมลที่เปิดแล้ว */
 (function (root) {
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me', SCOPE = 'https://www.googleapis.com/auth/gmail.readonly', KEY = 'bellibus-mail', PAGE = 25, EVERY = 120000;
-const TABS = [['all', 'ทั้งหมด'], ['unread', 'ยังไม่อ่าน'], ['file', 'มีไฟล์แนบ'], ['star', 'ติดดาว']];
+const TABS = [['all', 'ทั้งหมด'], ['unread', 'ยังไม่อ่าน'], ['file', 'มีไฟล์แนบ'], ['star', 'ติดดาว'], ['hide', 'ซ่อนไว้']];
 const AGE = [['', 'ทุกช่วงเวลา'], ['1d', '1 วันล่าสุด'], ['7d', '7 วันล่าสุด'], ['30d', '30 วันล่าสุด'], ['1y', '1 ปีล่าสุด']];
 const GROUP = [['', 'ทุกกลุ่ม'], ['primary', 'หลัก'], ['updates', 'อัปเดต'], ['promotions', 'โปรโมชัน'], ['social', 'โซเชียล']];
 
-/** คำค้นแบบเดียวกับช่องค้นหาของ Gmail  พิมพ์คำค้นหรือดูดาว = หาทุกที่ ไม่ใช่แค่กล่องเข้า */
-function query({ tab, age, group, text }) {
+/** ผู้ส่งที่ซ่อน: เก็บเป็นคำที่ใช้กับ from: ได้เลย ตัดเครื่องหมายที่เปลี่ยนความหมายของคำค้นออก */
+const term = s => String(s || '').replace(/[^\p{L}\p{M}\p{N}@._+\- ]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^[-@. ]+/, '').toLowerCase().slice(0, 80);
+const from = t => 'from:' + (t.includes(' ') ? `"${t}"` : t);
+const FREE = /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|proton|protonmail|aol)\./;
+/** ชื่อเว็บหลักของผู้ส่ง เช่น a@news.shop.co.th -> shop.co.th  อีเมลส่วนตัวที่ใครก็สมัครได้คืนค่าว่าง */
+function site(mail) {
+  const p = term(mail.split('@')[1]).split('.').filter(Boolean), n = p.at(-1) && p.at(-1).length === 2 && /^(co|com|or|org|go|gov|ac|edu|in|net|mi)$/.test(p.at(-2)) ? 3 : 2, d = p.slice(-n).join('.');
+  return p.length < n || FREE.test(d) ? '' : d;
+}
+/** คำค้นแบบเดียวกับช่องค้นหาของ Gmail  พิมพ์คำค้นหรือดูดาว = หาทุกที่ ไม่ใช่แค่กล่องเข้า และรวมผู้ส่งที่ซ่อนด้วย */
+function query({ tab, age, group, text, hide = [] }) {
   const t = (text || '').trim();
-  return [t || tab === 'star' ? '' : 'in:inbox', { unread: 'is:unread', file: 'has:attachment', star: 'is:starred' }[tab], group && 'category:' + group, age && 'newer_than:' + age, t].filter(Boolean).join(' ');
+  return [tab === 'hide' ? `{${hide.map(from).join(' ')}}` : t || tab === 'star' ? '' : hide.map(x => '-' + from(x)).join(' '), t || tab === 'star' ? '' : 'in:inbox', { unread: 'is:unread', file: 'has:attachment', star: 'is:starred' }[tab], group && 'category:' + group, age && 'newer_than:' + age, t].filter(Boolean).join(' ');
 }
 
 /* ---------- แปลงคำตอบของ Gmail ---------- */
@@ -84,7 +93,7 @@ function createMail(h) {
   let mem = { t: 0, seen: [] }; try { const m = JSON.parse(localStorage.getItem(KEY)); if (m && Array.isArray(m.seen)) mem = { on: !!m.on, t: +m.t || 0, seen: m.seen.filter(x => typeof x === 'string') }; } catch (_) { /* อ่านค่าที่จำไว้ไม่ได้ เริ่มใหม่ */ }
   const save = () => { mem.seen = mem.seen.slice(-500); try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (_) { /* จำไม่ได้ ใช้ได้เฉพาะรอบนี้ */ } };
   const F = { age: '', group: '', text: '', draft: '' }; let L = { key: null, items: [], next: '', busy: false, err: null }, turn = 0, fresh = [], told = new Set(), isNew = new Set(), last = 0, busy = false, cur = null, seq = 0;
-  const known = new Map(), unread = m => m.unread && !mem.seen.includes(m.id), key = () => query({ tab: h.tab(), ...F });
+  const known = new Map(), hide = () => h.hidden().map(term).filter(Boolean), unread = m => m.unread && !mem.seen.includes(m.id), key = () => query({ tab: h.tab(), ...F, hide: hide() }), all = () => query({ tab: 'all', hide: hide() });
   const stamp = t => new Date(t).toDateString() === new Date().toDateString() ? new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : h.when(t);
   const fetchAll = async ids => { const r = await h.pool(ids, async id => known.get(id) || g.brief(id).then(m => (known.set(id, m), m)), 6), bad = r.find(x => x.error && x.error.status !== 404); if (bad) throw bad.error; return r.filter(x => !x.error).map(x => x.value); };
 
@@ -95,7 +104,7 @@ function createMail(h) {
     L.busy = false; if (h.shown()) h.render();
   }
   /** ถือว่าเห็นเมลใหม่แล้วเมื่อเปิดหน้าเมล */
-  function look() { const a = L.key === 'in:inbox' ? [...fresh, ...L.items] : fresh; if (mem.t) a.forEach(m => m.at > mem.t && isNew.add(m.id)); mem.t = Math.max(mem.t, ...a.map(m => m.at)); fresh = []; save(); badge(); }
+  function look() { const a = L.key === all() ? [...fresh, ...L.items] : fresh; if (mem.t) a.forEach(m => m.at > mem.t && isNew.add(m.id)); mem.t = Math.max(mem.t, ...a.map(m => m.at)); fresh = []; save(); badge(); }
   function badge() {
     const n = fresh.length, b = document.getElementById('mailn'); if (b) { b.textContent = n > 19 ? '20+' : n; b.hidden = !n; } document.title = (n ? `(${n > 19 ? '20+' : n}) ` : '') + 'Bellibus Drivedesk';
     const more = document.getElementById('mailmore'); if (more) { more.hidden = !n || L.busy; more.textContent = `มีเมลใหม่ ${num(n)} ฉบับ แตะเพื่อแสดง`; }
@@ -103,7 +112,7 @@ function createMail(h) {
   async function check(force) {
     if (busy || !h.on() || !h.live() || !force && Date.now() - last < EVERY) return; busy = true; last = Date.now();
     if (!mem.t) { mem.t = Date.now() - 864e5; save(); }
-    try { const r = await g.list(`in:inbox is:unread after:${Math.floor(mem.t / 1000)}`, undefined, 20), a = (await fetchAll((r.messages || []).map(m => m.id))).filter(m => m.at > mem.t && unread(m)); fresh = a; if (h.shown() && a.every(m => L.items.some(x => x.id === m.id))) look(); else badge(); const n = fresh.filter(m => !told.has(m.id)); n.forEach(m => told.add(m.id)); if (n.length) pop(n); }
+    try { const r = await g.list(`${all()} is:unread after:${Math.floor(mem.t / 1000)}`, undefined, 20), a = (await fetchAll((r.messages || []).map(m => m.id))).filter(m => m.at > mem.t && unread(m)); fresh = a; if (h.shown() && a.every(m => L.items.some(x => x.id === m.id))) look(); else badge(); const n = fresh.filter(m => !told.has(m.id)); n.forEach(m => told.add(m.id)); if (n.length) pop(n); }
     catch (e) { console.warn('เช็กเมลใหม่ไม่ได้', e); if (e.status === 401) h.fail(e); } finally { busy = false; }
   }
   let popT; function pop(a) {
@@ -126,9 +135,11 @@ function createMail(h) {
   }
   function html() {
     if (!h.on()) return h.empty('mail', 'อ่าน Gmail ในแอปนี้', 'Google จะถามสิทธิ์ “ดูอีเมล” แอปอ่านได้อย่างเดียว ส่ง ลบ หรือแก้เมลไม่ได้ ถ้าไม่เชื่อม ส่วนของไฟล์ยังใช้ได้ตามปกติ', '<button class="btn" data-act="mailon">เชื่อม Gmail</button>');
+    const hid = h.tab() === 'hide', n = hide().length, manage = `<button type="button" class="btn q" data-act="mailhides">${icon('mute')}${n ? `ซ่อนอยู่ ${num(n)} ผู้ส่ง` : 'เลือกผู้ส่งที่จะซ่อน'}</button>`;
+    if (hid && !n) return h.empty('mail', 'ยังไม่ได้ซ่อนผู้ส่งคนไหน', 'เมลจากผู้ส่งที่ซ่อนจะไม่ขึ้นในรายการและไม่แจ้งเตือน แต่ยังอยู่ใน Gmail และดูได้ที่แท็บนี้', manage);
     if (L.key !== key()) load();
     const any = F.age || F.group || F.text;
-    return `<form class="mbar" data-form="mail" role="search"><div class="mq">${icon('search')}<input class="in" id="mailq" type="search" enterkeyhint="search" placeholder="ค้นหาเมล ชื่อคน หรือชื่อไฟล์" aria-label="ค้นหาเมล" autocomplete="off" value="${esc(F.draft)}"></div>${select('age', 'ช่วงเวลา', AGE)}${select('group', 'กลุ่มเมล', GROUP)}${any ? '<button type="button" class="btn q" data-act="mailclear">ล้างตัวกรอง</button>' : ''}<button type="button" class="icb" data-act="mailload" aria-label="โหลดเมลใหม่">${icon('sync')}</button></form>
+    return `<form class="mbar" data-form="mail" role="search"><div class="mq">${icon('search')}<input class="in" id="mailq" type="search" enterkeyhint="search" placeholder="ค้นหาเมล ชื่อคน หรือชื่อไฟล์" aria-label="ค้นหาเมล" autocomplete="off" value="${esc(F.draft)}"></div>${select('age', 'ช่วงเวลา', AGE)}${select('group', 'กลุ่มเมล', GROUP)}${manage}${any ? '<button type="button" class="btn q" data-act="mailclear">ล้างตัวกรอง</button>' : ''}<button type="button" class="icb" data-act="mailload" aria-label="โหลดเมลใหม่">${icon('sync')}</button></form>
     <button class="btn q moreb" id="mailmore" data-act="mailnew"${fresh.length && !L.busy ? '' : ' hidden'}>มีเมลใหม่ ${num(fresh.length)} ฉบับ แตะเพื่อแสดง</button>`
       + (L.items.length ? `<div class="mlist">${L.items.map(row).join('')}</div>` : '')
       + (L.err ? L.items.length ? `<p class="err">${esc(L.err.message)}</p>` : trouble(L.err) : '')
@@ -140,7 +151,7 @@ function createMail(h) {
     const n = ++seq; hush(); h.dlg('กำลังเปิดเมล', '<p class="mute"><i class="spin"></i>รอสักครู่</p>', '', 'mail');
     let raw; try { raw = await g.full(id); } catch (e) { if (n === seq && h.open()) h.dlg('เปิดเมลไม่สำเร็จ', `<p>${esc(e.message)}</p>`, `<button class="btn" data-act="mailopen" data-m="${esc(id)}">ลองใหม่</button>`, 'mail'); if (e.status === 401) h.fail(e); return; }
     if (n !== seq || !h.open()) return; const m = summary(raw), all = parts(raw.payload); cur = m; if (!mem.seen.includes(id)) mem.seen.push(id); fresh = fresh.filter(x => x.id !== id); save(); badge(); if (h.shown()) h.render();
-    h.dlg(esc(m.subject), `<div class="row mwho">${face(m)}<div class="grow"><b>${esc(m.from.name)}</b><p class="mute sm">${esc(m.from.mail)}</p><p class="mute sm">${new Date(m.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</p></div></div>
+    h.dlg(esc(m.subject), `<div class="row mwho">${face(m)}<div class="grow"><b>${esc(m.from.name)}</b><p class="mute sm">${esc(m.from.mail)}</p><p class="mute sm">${new Date(m.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</p></div><button class="btn q" data-act="mailmute">${icon('mute')}ซ่อน</button></div>
       ${m.files.length ? `<div class="mats">${m.files.map((f, i) => `<button class="opt" data-act="mailfile" data-i="${i}"><span class="fi" style="--c:${h.look(kindOf(f))[1]}">${icon(h.look(kindOf(f))[0])}</span><span class="grow"><span class="mname">${esc(f.name)}</span><span class="mute sm">${size(f.size)}</span></span>${icon('right')}</button>`).join('')}</div>` : ''}<div id="mailbody"><p class="mute"><i class="spin"></i>กำลังเปิดเนื้อเมล</p></div><p class="mute sm" id="mailhid" hidden></p>`,
       `<button class="btn q" data-act="mailfrom">เมลจากคนนี้</button><button class="btn" data-act="mailweb">${icon('ext')}เปิดใน Gmail</button>`, 'mail');
     try {
@@ -151,6 +162,21 @@ function createMail(h) {
         const { doc, hidden } = clean(src, im); if (!(host = here())) return; frame(host, doc); if (hidden) { const x = document.getElementById('mailhid'); x.hidden = false; x.textContent = `ซ่อนรูปจากเว็บนอก ${num(hidden)} รูป เพื่อไม่ให้ผู้ส่งรู้ว่าคุณเปิดอ่าน ดูรูปครบได้ใน Gmail`; }
       } else { const t = tp ? await body(tp) : ''; if (!(host = here())) return; letters(host, t || '(เมลนี้ไม่มีข้อความ)'); }
     } catch (e) { console.error(e); const host = n === seq && document.getElementById('mailbody'); if (host) { const p = document.createElement('p'); p.className = 'err'; p.textContent = 'แสดงเนื้อเมลไม่ได้: ' + e.message; host.replaceChildren(p); } if (e.status === 401) h.fail(e); }
+  }
+
+  /* ผู้ส่งที่ซ่อน: จำไว้ในไฟล์ค่าของแอปใน Drive จึงใช้เหมือนกันทุกเครื่อง ไม่แตะเมลใน Gmail */
+  const warn = '<p class="mute sm">เมลสำคัญจากผู้ส่งนั้นจะถูกซ่อนด้วย เช่น รหัส OTP หรือแจ้งเตือนจากธนาคาร ดูได้ที่แท็บ “ซ่อนไว้”</p>';
+  async function mute(t, on) { t = term(t); if (!t || on === hide().includes(t)) return; if (on && hide().length >= 100) return h.toast('ซ่อนได้ไม่เกิน 100 ผู้ส่ง'); await h.mute(t, on, on ? `ซ่อนเมลจาก “${t}” แล้ว` : `เลิกซ่อน “${t}” แล้ว`); check(true); }
+  const pick = (t, n, sub) => `<button class="opt" data-act="mailhide" data-t="${esc(t)}"><span class="fi" style="--c:${hue(t)}">${icon('mute')}</span><span class="grow"><span class="mname">${esc(n)}</span><span class="mute sm">${esc(sub)}</span></span></button>`;
+  function ask() {
+    if (!cur) return; const a = term(cur.from.mail), d = site(cur.from.mail);
+    h.dlg('ซ่อนผู้ส่งนี้', `<div>${d ? pick(d, 'ทุกเมลจาก ' + d, 'ทุกที่อยู่ของเจ้านี้') : ''}${pick(a, 'เฉพาะ ' + a, 'ที่อยู่อื่นยังแสดงตามปกติ')}</div>${warn}`, '', '');
+  }
+  function manage() {
+    const a = hide(), by = new Map(); [...known.values(), ...L.items].forEach(m => { if (m.sent) return; const t = site(m.from.mail) || term(m.from.mail); if (!t || a.includes(t)) return; const x = by.get(t) || { ids: new Set(), n: m.from.name }; x.ids.add(m.id); by.set(t, x); });
+    const often = h.tab() === 'hide' ? [] : [...by].sort((x, y) => y[1].ids.size - x[1].ids.size).slice(0, 8);
+    h.dlg('ผู้ส่งที่ซ่อน', `<form class="mhadd" data-form="mailhide"><input class="in" id="mailterm" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="เช่น Grab หรือ ktc.co.th" aria-label="ชื่อหรือเว็บของผู้ส่งที่จะซ่อน"><button class="btn">ซ่อน</button></form>
+      ${a.length ? `<h3>ซ่อนอยู่</h3><div>${a.map(t => `<div class="row mhrow"><span class="grow mname">${esc(t)}</span><button class="btn q" data-act="mailshow" data-t="${esc(t)}">เลิกซ่อน</button></div>`).join('')}</div>` : ''}${often.length ? `<h3>ผู้ส่งในรายการตอนนี้ แตะเพื่อซ่อน</h3><div>${often.map(([t, x]) => pick(t, x.n, `${t} · ${num(x.ids.size)} ฉบับ`)).join('')}</div>` : ''}${warn}`, '', '');
   }
 
   /* ไฟล์แนบ: ใช้ตัวเปิดไฟล์เดียวกับ Drive แต่เนื้อไฟล์มาจาก Gmail */
@@ -167,6 +193,7 @@ function createMail(h) {
   function file(i) { const f = cur && cur.files[i]; if (!f) return; const x = (/\.([a-z0-9]+)$/i.exec(f.name) || ['', ''])[1].toLowerCase(); at = { ...f, id: f.name, mid: cur.id, mimeType: /octet-stream|^$/.test(f.mime) && IMG[x] ? 'image/' + IMG[x] : f.mime, size: String(f.size) }; viewer.open(at, { on: 0, off: 1 }); }
 
   const reset = o => { Object.assign(F, { age: '', group: '', text: '', draft: '' }, o); h.go(); };
+  document.addEventListener('submit', e => { if (e.target.dataset.form !== 'mailhide') return; const t = document.getElementById('mailterm').value; if (term(t).length < 2) return h.toast('พิมพ์ชื่อหรือเว็บของผู้ส่งอย่างน้อย 2 ตัวอักษร'); mute(t, true).then(manage); });
   document.addEventListener('submit', e => { if (e.target.dataset.form !== 'mail') return; F.text = F.draft = document.getElementById('mailq').value.trim(); document.activeElement.blur(); h.render(true); });
   document.addEventListener('input', e => { if (e.target.id !== 'mailq') return; F.draft = e.target.value; if (!F.draft && F.text) { F.text = ''; h.render(true); document.getElementById('mailq').focus(); } });
   document.addEventListener('change', e => { const k = e.target.dataset.mail; if (k) { F[k] = e.target.value; h.render(true); } });
@@ -178,13 +205,13 @@ function createMail(h) {
     actions: {
       mailon: () => h.connect().then(() => { if (!h.on()) return h.toast('ยังไม่ได้ติ๊กอนุญาตให้ดูอีเมล กดเชื่อม Gmail อีกครั้งแล้วติ๊กช่องนั้น'); mem.on = true; save(); document.getElementById('toast').hidden = true; L.key = null; if (h.shown()) h.render(true); check(true); }, h.fail),
       mailrenew: () => h.renew().then(() => { L.key = null; h.render(); }, h.fail), mailload: () => { L.key = null; h.render(true); }, mailmorerows: () => { if (!L.busy) { load(true); h.render(); } },
-      mailnew: () => { hush(); L.key = null; h.tabTo('all'); reset(); }, mailclear: () => reset(), mailhush: hush, mailopen: b => open(b.dataset.m), mailfile: b => file(+b.dataset.i),
+      mailnew: () => { hush(); L.key = null; h.tabTo('all'); reset(); }, mailclear: () => reset(), mailhush: hush, mailhides: manage, mailmute: ask, mailhide: b => { const again = !!document.getElementById('mailterm'); mute(b.dataset.t, true).then(() => again ? manage() : h.shut()); }, mailshow: b => mute(b.dataset.t, false).then(manage), mailopen: b => open(b.dataset.m), mailfile: b => file(+b.dataset.i),
       mailfrom: () => { if (!cur) return; h.shut(); const q = 'from:' + cur.from.mail.replace(/[^\w.@+-]/g, ''); h.tabTo('all'); reset({ text: q, draft: q }); },
       mailweb: () => cur && root.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(h.me())}#all/${encodeURIComponent(cur.tid)}`, '_blank', 'noopener'),
       mailenable: () => root.open('https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=' + encodeURIComponent(h.project), '_blank', 'noopener')
     }
   };
 }
-const X = { createMail, createGmail, query, summary, person, words, text, entity, plain, SCOPE, TABS };
+const X = { createMail, createGmail, query, term, site, summary, person, words, text, entity, plain, SCOPE, TABS };
 if (typeof module !== 'undefined') module.exports = X; else root.DeskMail = X;
 })(typeof window === 'undefined' ? globalThis : window);
