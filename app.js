@@ -34,7 +34,7 @@ const wide = matchMedia('(min-width:900px)');
 /* ---------- ข้อมูล + สถานะ ---------- */
 /* DB = ภาพของ Drive ที่จำไว้ในเครื่อง สร้างใหม่ทุกครั้งที่ข้อมูลเปลี่ยน (store.js) */
 let DB = DeskStore.build(new Map(), null, 'root'), CATS = [], RULES = [], NAMES = [], ME = '', ACC = null, READONLY = '';
-let S = { v:'home', cat:null, dir:0, tab:{ files:'all', mail:'all', clean:'dup', archive:'arch', search:'all' }, sort:'new', fsort:'best', set:null, from:null, mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
+let S = { v:'home', cat:null, dir:0, tab:{ files:'all', mail:'all', clean:'dup', archive:'arch', search:'all', garden:'grow' }, sort:'new', fsort:'best', set:null, from:null, mode:'list', sel:[], pick:false, range:'7', q:'', tone:'light', keep:{}, open:{}, lim:120, trash:null, at:0 };
 try { const t = localStorage.getItem('bellibus-tone'); if (/^(light|night|clock)$/.test(t)) S.tone = t; } catch (_) { /* จำโทนสีไม่ได้ ใช้ค่าเริ่มต้น */ }
 Look.apply(Look.saved());
 const by = id => DB.map.get(id), live = () => DB.live;
@@ -174,23 +174,23 @@ function placePet() {
   if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || Mini.stage || $('#chibi-stage'); if (petEye) petEye.disconnect();
   if (el && el === Mini.stage) return Mini.run(pet); Mini.rest();
   if (!el) return pet.pause(); 
-  const deco = !!d && d.dataset.m === 'room', done = pet.mount(el, deco ? { room: { floor: .8, height: .48 }, decor: true } : d ? { room: { floor: .9, height: .78 } } : { room: { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.arrange(deco); pet.dark = decor.dark(isNight()); pet.resume();
+  const deco = !!d && d.dataset.m === 'room', done = pet.mount(el, deco ? { room: { floor: .8, height: .48 }, decor: true } : d ? { room: { floor: .9, height: .78 } } : { room: el.closest('.gpage') ? { floor: .88, height: .60 } : { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.arrange(deco); pet.dark = decor.dark(isNight()); pet.resume();
   petEye = new IntersectionObserver(e => e[e.length - 1].isIntersecting ? pet.resume() : pet.pause()); petEye.observe(el); return done;
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250438'), import('./chibi-model.js?v=2612250438')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612250508'), import('./chibi-model.js?v=2612250508')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
-    pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); focus.moved(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
+    pet = c; petWear(); const m = $('#petmsg'), w = $$('.room .wear'); if (m) m.textContent = ''; w.forEach(b => { b.hidden = false; }); placePet(); focus.moved(); garden.moved(); c.start(); c.go('wave'); an(c.canvas, [{ opacity: 0 }, { opacity: 1 }], 500, { easing: 'ease-out' });
   } catch (e) { console.error(e); petErr = 'โหลดจิบิไม่สำเร็จ ลองรีเฟรชหน้านี้'; const m = $('#petmsg'); if (m) m.textContent = petErr; }
 }
 
 /* ห้องพักผ่อน: ที่อยู่ของจิบิใน #chibi-stage ท้องฟ้าเปลี่ยนตามเวลาในเครื่อง + เพลงคลอ */
 const isNight = () => { const h = new Date().getHours(); return document.documentElement.dataset.tone === 'night' || h < 6 || h >= 18; };
 const saying = () => Look.now.say && Music.on ? 'ฟังเพลงด้วยกันนะ ♡' : Look.now.say;
-const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิและจัดห้อง"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}<div class="player">${player()}</div></section>`;
+const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุกจิบิ`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัวจิบิและจัดห้อง"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}${garden.button()}<div class="player">${player()}</div></section>`;
 Mini.init({ music: Music, icon: ic, night: isNight, dark: () => decor.dark(isNight()), poses: [...PLAY, ...ACTS], fail: e => { console.warn(e); toast('เปิดห้องลอยไม่ได้ ลองกดอีกครั้ง'); }, change: () => { const r = $('#main .room'); if (r) r.outerHTML = room(); placePet(); } });
 const EQ = '<span class="eq on"><i></i><i></i><i></i></span>';
 /* รอให้จอวาดสถานะล่าสุดก่อนเริ่มงานหนัก */
@@ -302,14 +302,14 @@ function browse(a, o, v = 'files') {
 let calmNext = true;
 function render(top, dir, from) {
   const play = slide(dir, from), old = top || calmNext ? null : spots();
-  const nav = S.v === 'search' ? 'files' : S.v === 'sets' || S.v === 'focus' ? 'home' : S.v, h = new Date().getHours();
+  const nav = S.v === 'search' ? 'files' : S.v === 'sets' || S.v === 'focus' || S.v === 'garden' ? 'home' : S.v, h = new Date().getHours();
   document.documentElement.dataset.tone = S.tone === 'night' || S.tone === 'clock' && (h < 6 || h >= 18) ? 'night' : 'light'; $('#app').dataset.v = S.v;
   $$('#nav button').forEach(b => b.dataset.v === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const nb = inbox().length; $('#nav .bdg').textContent = nb; $('#nav .bdg').hidden = !nb; $('.bell b').hidden = !nb;
   $('#title').textContent = S.v === 'home' ? hello() : TITLE[S.v]; $('#sub').textContent = S.v === 'home' ? (ME ? ME + ' ' : '') + 'ค่อยๆ จัดก็ได้' : SUB[S.v];
   $('#tabs').innerHTML = (S.v === 'search' && !S.q.trim() ? [] : TAB[S.v]).map(t => `<button data-act="tab" data-t="${t[0]}" aria-pressed="${S.tab[S.v] === t[0]}">${t[1]}</button>`).join('');
   const m = $('#main'), y = m.scrollTop; m.classList.toggle('picking', S.pick || S.sel.length > 0); document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'); m.innerHTML = V[S.v](); placePet(); m.scrollTop = top ? 0 : y;
-  bar(); shape(); wave(); focus.moved(); play(); if (old) settle(old); calmNext = false;
+  bar(); shape(); wave(); focus.moved(); garden.moved(); play(); if (old) settle(old); calmNext = false;
 }
 function bar() {
   $('#main').classList.toggle('picking', S.pick || S.sel.length > 0); const was = $('#selbar').hidden;
@@ -444,7 +444,7 @@ const CMDS = [
   { n: 'สร้างชุดงาน', k: 'เพิ่ม new set ใหม่', ic: 'stack', a: 'setnew', w: 1 }, { n: 'อัปโหลดไฟล์', k: 'upload เพิ่มไฟล์ ส่งไฟล์ อัพโหลด', ic: 'up', a: 'upload', w: 1, s: 'ไว้ที่ชั้นบนสุด' },
   ...[['folder','สร้างโฟลเดอร์','folder เพิ่มโฟลเดอร์ ใหม่ new'],['doc','สร้าง Google Docs','เอกสาร document word ใหม่ new'],['sheet','สร้าง Google Sheets','ชีต ตาราง excel ใหม่ new'],['slide','สร้าง Google Slides','สไลด์ นำเสนอ powerpoint ใหม่ new']].map(x => ({ n: x[1], k: x[2], ic: TY[x[0]][1], a: 'mk', d: { t: x[0] }, w: 1, s: 'ไว้ที่ชั้นบนสุด' })),
   ...[['clean','dup','ดูไฟล์ซ้ำ','duplicate ซ้ำ เก็บกวาด'],['clean','big','ดูไฟล์ใหญ่','large พื้นที่ เต็ม เก็บกวาด'],['clean','name','ดูไฟล์ชื่อไม่บอกเนื้อหา','ชื่อ กำกวม เก็บกวาด'],['clean','void','ดูโฟลเดอร์ว่าง','empty เก็บกวาด'],['archive','trash','เปิดถังขยะ','trash bin กู้คืน ลบ'],['archive','log','ดูประวัติ','history log ย้อนหลัง']].map(x => ({ n: x[2], k: x[3], ic: x[0] === 'clean' ? 'broom' : x[1] === 'log' ? 'list' : 'archive', a: 'totab', d: { v: x[0], t: x[1] } })),
-  { n: 'จัดชื่อไฟล์', k: 'rename เปลี่ยนชื่อ', ic: 'edit', a: 'names', d: { to: '0' }, w: 1 }, { n: 'เปิดหรือหยุดเพลง', k: 'music play pause ฟัง', ic: 'note', a: 'music' }, { n: 'รายการเพลง', k: 'music song playlist เลือกเพลง เปลี่ยนเพลง', ic: 'note', a: 'songs' }, { n: 'แต่งตัวจิบิ', k: 'ชุด เสื้อ หมวก ผม chibi', ic: 'shirt', a: 'dress' }, { n: 'จัดห้องของจิบิ', k: 'ห้อง เตียง ผนัง พรม เฟอร์นิเจอร์ แต่งห้อง room decor', ic: 'home', a: 'room' },
+  { n: 'จัดชื่อไฟล์', k: 'rename เปลี่ยนชื่อ', ic: 'edit', a: 'names', d: { to: '0' }, w: 1 }, { n: 'เปิดหรือหยุดเพลง', k: 'music play pause ฟัง', ic: 'note', a: 'music' }, { n: 'รายการเพลง', k: 'music song playlist เลือกเพลง เปลี่ยนเพลง', ic: 'note', a: 'songs' }, { n: 'แต่งตัวจิบิ', k: 'ชุด เสื้อ หมวก ผม chibi', ic: 'shirt', a: 'dress' }, { n: 'สวนของจิบิ', k: 'garden ปลูกดอกไม้ รดน้ำ จัดช่อ เกม game ให้อาหารแมว', ic: 'flower', a: 'garden' }, { n: 'จัดห้องของจิบิ', k: 'ห้อง เตียง ผนัง พรม เฟอร์นิเจอร์ แต่งห้อง room decor', ic: 'home', a: 'room' },
   ...[['color','ปรับสีและพื้นหลัง','theme ธีม กลางคืน มืด dark ฟอนต์'],['icon','เปลี่ยนไอคอนเมนู','icon ฟอนต์ font'],['home','จัดหน้าแรก','ซ่อน การ์ด home'],['cat','จัดการหมวด','category เพิ่มหมวด']].map(x => ({ n: x[1], k: x[2] + ' ปรับแต่ง', ic: 'palette', a: 'cztab', d: { t: x[0] } })),
   { n: 'ซิงก์กับ Drive', k: 'sync refresh โหลดใหม่ อัปเดต', ic: 'back', a: 'resoft' }, { n: 'ตั้งค่า', k: 'setting บัญชี ออกจากระบบ logout ถังขยะ', ic: 'gear', a: 'set' }];
 let hits = []; const usable = () => CMDS.filter(c => !(c.w && READONLY) && !((c.a === 'dress' || c.a === 'room') && !pet));
@@ -559,6 +559,10 @@ Object.assign(A, decor.acts, Push.acts, { pushfile: (b, id) => { const n = by(id
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
 const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
+/* สวนของจิบิ (garden.js) เข้าจากปุ่มในห้องเหมือนโหมดโฟกัส */
+I.drop = '<path d="M12 3.500c3.500 4.200 6 7.300 6 10.500a6 6 0 0 1-12 0c0-3.200 2.500-6.300 6-10.500z"/>';
+const garden = DeskGarden.createGarden({ icon: ic, toast, fail, dlg, shut, an, cfg, can: () => !READONLY && !!cfg.data, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, focusing: () => focus.working, shown: () => S.v === 'garden' && $('#gate').hidden, tab: () => S.tab.garden, go: t => { S.tab.garden = t || 'grow'; go('garden'); } });
+V.garden = garden.page; TAB.garden = garden.TABS; TITLE.garden = 'สวนของจิบิ'; SUB.garden = 'ปลูกทีละต้น ไม่ต้องรีบ'; Object.assign(A, garden.acts);
 document.addEventListener('click', e => { if (e.target.id === 'q' && S.v !== 'search') { seek(); render(true); } const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
 document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.closest('.pieces')) i.hidden = true; }, true); // ไม่มีรูปย่อ ใช้ชื่ออย่างเดียว
 document.addEventListener('contextmenu', e => { const i = e.target.closest('#main .it[data-id]'); if (i && by(i.dataset.id)) { e.preventDefault(); B.menu(by(i.dataset.id)); } });

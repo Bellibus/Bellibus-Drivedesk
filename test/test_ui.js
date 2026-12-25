@@ -23,6 +23,7 @@ async function run(b, k, vp, o = {}) {
   const files = () => require('./ui_files')({ p, w, ok, shot, click, toast, row, vp, setFault: f => { fault = f; }, setLive: v => { live = v; } }); if (process.env.FILES) { await files(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const mails = () => require('./ui_mail')({ p, w, gm, G, ok, shot, click, vp }); if (process.env.MAIL) { await mails(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const focus = () => require('./ui_focus')({ p, w, ok, shot, click, toast, setLive: v => { live = v; } }); if (process.env.FOCUS) { await focus(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
+  const garden = () => require('./ui_garden')({ p, w, ok, shot, click }); if (process.env.GARDEN) { await garden(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   if (process.env.PUSH) { await require('./ui_push')({ p, c, w, ok, shot, click, toast, k }); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const until = async f => { for (let i = 0; i < 40; i++) { if (f()) return true; await p.waitForTimeout(250); } return false; }; // รอผลที่บันทึกลง Drive
   const sorts = () => require('./ui_sort')({ p, w, ok, shot, click, until }); if (process.env.SORT) { await sorts(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }

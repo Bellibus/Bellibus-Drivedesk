@@ -141,7 +141,7 @@ function createFocus(x) {
   addEventListener('storage', e => { if (e.key === KEY) { L = local(read()); tick(); draw(); } }); // อีกแท็บกดเริ่มหรือหยุด
   setInterval(() => { flush(); gifts(); }, 15000);
   const top = $('#mus'); if (top) top.insertAdjacentHTML('beforebegin', `<button id="ftime" data-act="go" data-v="focus" hidden>${ic('clock')}<span class="num"></span></button>`);
-  return { page, acts, get dirty() { return L.pend.length > 0 && x.can(); }, button: () => `<button class="wear fopen" data-act="go" data-v="focus" aria-label="โหมดโฟกัส">${ic('clock')}</button>`,
+  return { page, acts, get working() { return working(); }, get dirty() { return L.pend.length > 0 && x.can(); }, button: () => `<button class="wear fopen" data-act="go" data-v="focus" aria-label="โหมดโฟกัส">${ic('clock')}</button>`,
     /** เรียกหลังโหลดไฟล์ค่าเสร็จ */
     open() { tick(); draw(); flush(); }, moved() { paint(); gifts(); }, clear() { L = local(null); draft = ''; tick(); try { localStorage.removeItem(KEY); } catch (_) { /* ไม่มีอะไรให้ลบ */ } } };
 }
