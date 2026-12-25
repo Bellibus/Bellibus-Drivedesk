@@ -1,0 +1,10 @@
+/* ไฟล์บูดและไฟล์น่าลบ (rot.js) */
+.rothd{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}.rothd .grow{flex:1 1 260px}
+.rots{display:grid;gap:12px}.rotc{padding:8px 10px 14px;border-radius:26px;min-width:0}
+.rws{display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 12px}
+.rw{font-size:14px;line-height:1.4;padding:4px 11px;border-radius:13px;background:var(--tint);color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.w-dup,.w-rot{background:color-mix(in srgb,#cf8d1c 18%,var(--mix))}.w-pub{background:color-mix(in srgb,#d95f83 18%,var(--mix))}
+.rbs{display:flex;gap:8px;padding:0 6px}.rbs .btn{flex:1 1 0;padding:8px 10px;min-width:0;white-space:nowrap}
+.rt{display:inline-flex;align-items:center;gap:4px}.rt .i{width:15px;height:15px}.r3{color:color-mix(in srgb,#b06a00 75%,var(--ink))}.rt.jar{color:var(--acc)}
+.rotp{margin-bottom:12px}.rotset{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rotset label{min-width:0}.rotset .in{width:100%;padding-inline:8px}
+@container (min-width:900px){.rots{grid-template-columns:repeat(2,minmax(0,1fr))}.rbs .btn{flex:0 1 auto;padding-inline:18px}}

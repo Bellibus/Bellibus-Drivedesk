@@ -3,6 +3,8 @@
    localStorage/IndexedDB ใช้ร่วมกับทุกเว็บใต้ <ชื่อ>.github.io เดียวกัน จึงห้ามเก็บ token ที่นี่ และล้างเมื่อออกจากระบบ */
 (function (root) {
 const FOLDER = 'application/vnd.google-apps.folder', G = 'application/vnd.google-apps.';
+/* ทำงานอยู่ได้โดยไม่มีใครเปิด เช่น สคริปต์ เว็บ และแบบฟอร์ม จึงไม่ตัดสินจากเวลาที่ไม่ได้แตะ */
+const LIVE = /^application\/vnd\.google-apps\.(script|site|form)$/;
 function kind(f) {
   const m = f.mimeType || '', n = f.name || '';
   if (m === FOLDER) return 'folder'; if (m === G + 'shortcut') return 'link'; if (m === G + 'document') return 'doc'; if (m === G + 'spreadsheet') return 'sheet'; if (m === G + 'presentation') return 'slide'; if (m === G + 'form') return 'form';
@@ -17,8 +19,8 @@ function build(raw, cfg, rootId, more) {
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
-    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, md5: f.md5Checksum, url: f.webViewLink };
-    if (f.sharedWithMeTime) n.sh = Date.parse(f.sharedWithMeTime) || 1; if (f.shared) n.pub = 1; if (t === 'link') { const d = f.shortcutDetails || {}; n.to = d.targetId; n.tt = kind({ mimeType: d.targetMimeType, name: f.name }); }
+    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, tc: Math.max(Date.parse(f.createdTime) || 0, Date.parse(f.viewedByMeTime) || 0), md5: f.md5Checksum, url: f.webViewLink };
+    if (LIVE.test(f.mimeType)) n.run = 1; if (f.sharedWithMeTime) n.sh = Date.parse(f.sharedWithMeTime) || 1; if (f.shared) n.pub = 1; if (t === 'link') { const d = f.shortcutDetails || {}; n.to = d.targetId; n.tt = kind({ mimeType: d.targetMimeType, name: f.name }); }
     if (arch) n.arch = arch;
     const cat = fileCat[f.id] || main[f.id] || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
     nodes.push(n); map.set(f.id, n); kids.has(p) ? kids.get(p).push(n) : kids.set(p, [n]);
@@ -46,20 +48,27 @@ const cache = {
   clear: () => idb('readwrite', s => s.clear())
 };
 
+/* รุ่นของดัชนี เพิ่มเมื่อ FIELDS ใน drive.js เปลี่ยน เครื่องที่มีรุ่นเก่าจะอ่านรายชื่อใหม่หนึ่งครั้ง */
+const V = 4, VIEWS = 6 * 36e5;
 /** โหลดครั้งแรกทั้ง Drive ครั้งต่อไปขอเฉพาะที่เปลี่ยน */
 function createIndex({ drive, store = cache }) {
-  let raw = new Map(), token = null, rootId = null, email = null, busy = null;
-  const save = () => store.put({ v: 3, email, rootId, token, files: [...raw.values()] });
+  let raw = new Map(), token = null, seenAt = 0, rootId = null, email = null, busy = null;
+  const save = () => store.put({ v: V, email, rootId, token, seenAt, files: [...raw.values()] });
   const put = f => f.trashed ? raw.delete(f.id) : raw.set(f.id, f);
-  async function full(on) { const t = await drive.startToken(), a = await drive.listAll('trashed = false', on); raw = new Map(a.map(f => [f.id, f])); token = t; await delta(); }
+  async function full(on) { const now = Date.now(), t = await drive.startToken(), a = await drive.listAll('trashed = false', on); raw = new Map(a.map(f => [f.id, f])); token = t; seenAt = now; await delta(); }
   async function delta() { const r = await drive.changes(token); r.changes.forEach(c => { if (!c.fileId) return; c.removed || !c.file ? raw.delete(c.fileId) : put(c.file); }); token = r.token || token; await save(); return r.changes.length; }
+  /** วันละไม่กี่ครั้ง: ถามว่าเปิดดูไฟล์ไหนไปบ้าง ถามไม่ได้ไม่กระทบรายการไฟล์ ลองใหม่รอบหน้า */
+  async function views() {
+    const now = Date.now(); if (now - seenAt < VIEWS) return false;
+    try { const a = await drive.viewed(Math.max(seenAt - 36e5, 0)); let k = 0; a.forEach(f => { const o = raw.get(f.id); if (!o || o.viewedByMeTime !== f.viewedByMeTime) { put(f); k++; } }); seenAt = now; await save(); return k > 0; } catch (e) { if (e.status === 401) throw e; console.warn('ถามเวลาเปิดดูไฟล์ไม่ได้', e); return false; }
+  }
   return {
     get raw() { return raw; }, get rootId() { return rootId; }, put: f => { put(f); }, save,
-    async open(who) { const c = await store.get(); if (c && c.v === 3 && c.email === who && c.token) { ({ token, rootId } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
-    sync(on) { return busy ||= (async () => { try { if (!token) { await full(on); return true; } try { return await delta() > 0; } catch (e) { if (e.status !== 400 && e.status !== 410) throw e; await full(on); return true; } } finally { busy = null; } })(); },
+    async open(who) { const c = await store.get(); if (c && c.v === V && c.email === who && c.token) { ({ token, rootId, seenAt = 0 } = c); email = who; raw = new Map(c.files.map(f => [f.id, f])); return true; } email = who; rootId = (await drive.get('root')).id; return false; },
+    sync(on) { return busy ||= (async () => { try { if (!token) { await full(on); return true; } try { const n = await delta(); return await views() || n > 0; } catch (e) { if (e.status !== 400 && e.status !== 410) throw e; await full(on); return true; } } finally { busy = null; } })(); },
     /** เริ่มจากสำเนาใน Drive แทนการไล่อ่านทั้ง Drive แล้วค่อยขอเฉพาะที่เปลี่ยนหลังจากนั้น */
-    adopt(s) { if (!s || s.v !== 3 || s.rootId !== rootId || !s.token || !Array.isArray(s.files)) return false; token = s.token; raw = new Map(s.files.map(f => [f.id, f])); return true; },
-    dump: () => token && !busy ? { v: 3, rootId, token, files: [...raw.values()] } : null,
+    adopt(s) { if (!s || s.v !== V || s.rootId !== rootId || !s.token || !Array.isArray(s.files)) return false; token = s.token; seenAt = s.seenAt || 0; raw = new Map(s.files.map(f => [f.id, f])); return true; },
+    dump: () => token && !busy ? { v: V, rootId, token, seenAt, files: [...raw.values()] } : null,
     reset() { token = null; }, async forget() { raw = new Map(); token = null; await store.clear(); }
   };
 }

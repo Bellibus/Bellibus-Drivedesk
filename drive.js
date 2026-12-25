@@ -3,7 +3,7 @@
 (function (root) {
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 100;
-const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
+const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,viewedByMeTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
 const G = 'application/vnd.google-apps.', LINK = G + 'shortcut', MORE = 'id,name,mimeType,description,createdTime,viewedByMeTime,ownedByMe,trashed,lastModifyingUser(displayName),sharingUser(displayName),contentRestrictions(readOnly,systemRestricted),copyRequiresWriterPermission,writersCanShare,capabilities(canEdit,canComment,canCopy,canShare)';
 
 const ROLES = ['reader', 'commenter', 'writer'], CONV = ['document', 'spreadsheet', 'presentation'].map(x => G + x);
@@ -52,6 +52,8 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
       return { changes: out, token: next };
     },
     /** ค้นคำข้างในไฟล์ด้วยดัชนีของ Google คืน id เรียงตามความใกล้เคียง ไม่เกิน 200 */
+    /** ไฟล์ที่เปิดดูหลังเวลานี้ การเปิดดูไม่ขึ้นในรายการที่เปลี่ยน (changes) จึงต้องถามแยก */
+    viewed: since => listAll(`trashed = false and viewedByMeTime > '${new Date(since).toISOString()}'`),
     inside: async (q, signal) => (await json('GET', '/files', { signal, query: { q: `trashed = false and fullText contains '${q.replace(/[\\']/g, '\\$&')}'`, pageSize: 200, fields: 'nextPageToken,files(id)' } })).files.map(f => f.id),
     patch: (id, body, query) => json('PATCH', '/files/' + encodeURIComponent(id), { body, query: { ...query, fields: FIELDS } }),
     create: body => json('POST', '/files', { body: born(body), query: { fields: FIELDS } }),
