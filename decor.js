@@ -70,7 +70,7 @@ const DeskRoom = (() => {
       roomslot: b => { slot = b.dataset.t; paint(); show(); },
       roomset: b => { const { k, c } = b.dataset; if (cur(k) === c) return; hot = k + c; put({ [k]: c }); },
       roomsky: b => { const { k, c } = b.dataset; put({ sky: { ...sky(), [k]: k === 'hour' ? (TIMES.find(t => t.id === c) || { hour: null }).hour : c } }); },
-      roomany: () => { const o = { pos: mine.pos || {}, sky: sky() }; CAT.forEach(s => { if (s.key === 'season') { o.season = cur('season'); return; } o[s.key] = any(s.items).id; if (s.color) o[s.color] = any(COL[s.color]); }); put(o, true); },
+      roomany: () => { const o = { pos: mine.pos || {}, sky: sky() }; CAT.forEach(s => { if (s.key === 'season') { o.season = cur('season'); return; } const own = { pet: 'cat', dog: 'dog' }[s.key]; if (own && pet.pets && !pet.pets[own]) { o[s.key] = cur(s.key); return; } /* ไม่ได้เลี้ยงตัวไหน ไม่สุ่มมุมของตัวนั้น */ o[s.key] = any(s.items).id; if (s.color) o[s.color] = any(COL[s.color]); }); put(o, true); },
       roomno: () => put({}, true), roompos: () => put({ ...mine, pos: {} }, true), roomback: () => { if (prev) { put(prev, true); prev = null; paint(); } }
     };
     return { wake, sync, dark, save, html, acts, get dirty() { return !!timer; } };

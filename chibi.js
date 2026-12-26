@@ -25,18 +25,18 @@ var FT;
 var FURN = 8;
 function furTex() {
   if (FT) return FT;
-  const S = 64, N = FURN, c = S / N, d = new Uint8Array(S * S * S * 2), P = new Float32Array(N * N * N * 4);
+  const S = 64, N = FURN, c = S / N, d = new Uint8Array(S * S * S * 2), P2 = new Float32Array(N * N * N * 4);
   let sd = 7;
   const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < P.length; i++) P[i] = r();
+  for (let i = 0; i < P2.length; i++) P2[i] = r();
   for (let z = 0, o = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, o += 2) {
     const X = x / c, Y = y / c, Z = z / c, ix = Math.floor(X - 0.5), iy = Math.floor(Y - 0.5), iz = Math.floor(Z - 0.5);
     let b = 9, g = 0;
     for (let k = 0; k < 8; k++) {
-      const a = ix + (k & 1), e = iy + (k >> 1 & 1), f = iz + (k >> 2), q2 = ((f + N) % N * N * N + (e + N) % N * N + (a + N) % N) * 4, u = a + 0.15 + P[q2] * 0.7 - X, v = e + 0.15 + P[q2 + 1] * 0.7 - Y, w = f + 0.15 + P[q2 + 2] * 0.7 - Z, l = u * u + v * v + w * w;
+      const a = ix + (k & 1), e = iy + (k >> 1 & 1), f = iz + (k >> 2), q2 = ((f + N) % N * N * N + (e + N) % N * N + (a + N) % N) * 4, u = a + 0.15 + P2[q2] * 0.7 - X, v = e + 0.15 + P2[q2 + 1] * 0.7 - Y, w = f + 0.15 + P2[q2 + 2] * 0.7 - Z, l = u * u + v * v + w * w;
       if (l < b) {
         b = l;
-        g = P[q2 + 3];
+        g = P2[q2 + 3];
       }
     }
     d[o] = min(255, Math.sqrt(b) * 255);
@@ -165,10 +165,10 @@ var Kit = class {
     }
     for (const a2 of Object.keys(g.attributes)) if (a2 !== "position" && a2 !== "normal") g.deleteAttribute(a2);
     g.applyMatrix4(new THREE2.Matrix4().compose(V3(...p), new THREE2.Quaternion().setFromEuler(new THREE2.Euler(...r)), typeof s === "number" ? V3(s, s, s) : V3(...s)));
-    const n = g.attributes.position.count, a = new Float32Array(n * 3), P = g.attributes.position, N = g.attributes.normal, q2 = new THREE2.Color(), f = typeof c === "function" ? c : null;
+    const n = g.attributes.position.count, a = new Float32Array(n * 3), P2 = g.attributes.position, N = g.attributes.normal, q2 = new THREE2.Color(), f = typeof c === "function" ? c : null;
     if (!f) q2.set(c);
     for (let i = 0; i < n; i++) {
-      if (f) f(q2, P.getX(i), P.getY(i), P.getZ(i), N.getY(i));
+      if (f) f(q2, P2.getX(i), P2.getY(i), P2.getZ(i), N.getY(i));
       q2.toArray(a, i * 3);
     }
     g.setAttribute("color", new THREE2.BufferAttribute(a, 3));
@@ -227,16 +227,16 @@ function leaf(L, W2, bend2 = 0.5) {
   return g;
 }
 function star(R3, d, q2 = 0.6) {
-  const s = new THREE2.Shape(), P = [];
+  const s = new THREE2.Shape(), P2 = [];
   for (let i = 0; i < 10; i++) {
     const a = i * PI / 5, r = i % 2 ? R3 * q2 : R3;
-    P.push([sin(a) * r, cos(a) * r]);
+    P2.push([sin(a) * r, cos(a) * r]);
   }
   for (let i = 0; i < 10; i++) {
-    const a = P[i], b = P[(i + 1) % 10], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const a = P2[i], b = P2[(i + 1) % 10], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     i ? s.quadraticCurveTo(a[0], a[1], m[0], m[1]) : s.moveTo(m[0], m[1]);
   }
-  s.quadraticCurveTo(P[0][0], P[0][1], (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2);
+  s.quadraticCurveTo(P2[0][0], P2[0][1], (P2[0][0] + P2[1][0]) / 2, (P2[0][1] + P2[1][1]) / 2);
   const g = new THREE2.ExtrudeGeometry(s, { depth: d * 0.1, bevelEnabled: true, bevelSize: d * 0.5, bevelThickness: d * 0.5, bevelSegments: R3 < 0.06 ? 2 : 6, curveSegments: R3 < 0.06 ? 4 : 10 });
   g.translate(0, 0, -d * 0.05);
   return g;
@@ -299,7 +299,7 @@ var SEASON_ITEMS = {
     k.add("gloss", lathe([[0, 0], [0.11, 0], [0.14, 0.03], [0.155, 0.15], [0.14, 0.17], [0, 0.16]]), tone("#ee8b80", "#ffc0b6", 0, 0.2));
     k.add("gloss", cap(0.04, 0.16), C.oak, [0, 0.22, 0]);
     const T3 = [[0.24, 0.36, 0.36], [0.46, 0.3, 0.34], [0.67, 0.225, 0.32], [0.86, 0.145, 0.28]];
-    for (const [y, r, H] of T3) k.add("fuzz", lathe([[0, y], [r * 0.72, y + 0.01], [r, y + 0.045], [r * 0.93, y + 0.1], [r * 0.52, y + H * 0.55], [r * 0.16, y + H], [0, y + H + 0.02]], 24), tone("#6fbf92", "#bfeac4", y - 0.05, y + H * 1.1));
+    for (const [y, r, H2] of T3) k.add("fuzz", lathe([[0, y], [r * 0.72, y + 0.01], [r, y + 0.045], [r * 0.93, y + 0.1], [r * 0.52, y + H2 * 0.55], [r * 0.16, y + H2], [0, y + H2 + 0.02]], 24), tone("#6fbf92", "#bfeac4", y - 0.05, y + H2 * 1.1));
     k.add("glow", star(0.095, 0.06), "#ffe08a", [0, 1.215, 0]);
     const O = ["#ff9fb0", "#ffe08a", "#8fcaff", "#ffffff", "#cfc3f7"];
     let n = 0;
@@ -376,7 +376,7 @@ var SEASON_ITEMS = {
     return { fp: [0.62, 0.6], top: 0.4 };
   },
   halloween: (k, h) => {
-    const P = (x, z, s, c = "#ffb067") => {
+    const P2 = (x, z, s, c = "#ffb067") => {
       for (let i = 0; i < 8; i++) {
         const a = i * PI / 4;
         k.add("gloss", sph(0.115 * s, 16), tone(c, "#ffd49b", 0, 0.3 * s), [x + sin(a) * 0.085 * s, 0.125 * s, z + cos(a) * 0.085 * s], [0, 0, 0], [1, 1.02, 1]);
@@ -385,8 +385,8 @@ var SEASON_ITEMS = {
       k.add("leaf", leaf(0.09 * s, 0.035 * s, 0.6), C.leaf, [x, 0.235 * s, z], [1.3, 0.9, 0, "YXZ"]);
       h.face([x, 0.125 * s, z + 0.203 * s], 0.2 * s, "cat");
     };
-    P(-0.13, 0.05, 1.25);
-    P(0.21, 0.16, 0.85, "#ffc98a");
+    P2(-0.13, 0.05, 1.25);
+    P2(0.21, 0.16, 0.85, "#ffc98a");
     k.add("matte", lathe([[0, 0.02], [0.1, 0.02], [0.135, 0.06], [0.125, 0.22], [0.1, 0.34], [0.05, 0.4], [0, 0.415]], 36), tone("#e9ecfb", "#ffffff", 0, 0.3), [0.12, 0.16, -0.13]);
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * 2 * PI;
@@ -513,6 +513,7 @@ var ROOM_CATALOG = [
   { key: "side", name: "โต๊ะข้าง", items: [{ id: "tea", name: "มุมชงเครื่องดื่ม" }, { id: "radio", name: "วิทยุกับหนังสือ" }, none] },
   { key: "hobby", name: "มุมงานอดิเรก", items: [{ id: "guitar", name: "กีตาร์" }, { id: "easel", name: "ขาตั้งวาดรูป" }, none] },
   { key: "pet", name: "มุมแมว", color: "petColor", items: [{ id: "cushion", name: "เบาะเมฆ" }, { id: "tower", name: "คอนโดแมว" }, { id: "box", name: "กล่องกระดาษ" }, none] },
+  { key: "dog", name: "มุมหมา", color: "dogColor", items: [none, { id: "house", name: "บ้านหมา" }, { id: "bed", name: "เบาะนอน" }, { id: "basket", name: "ตะกร้าของเล่น" }] },
   { key: "season", name: "เทศกาล", items: SEASONS }
 ];
 var ROOM_COLORS = {
@@ -522,7 +523,8 @@ var ROOM_COLORS = {
   bedColor: ["#b9dcff", "#ffc9d6", "#cfeacb", "#ffe6ad", "#d8ccfa", "#fbfdff", "#ee9c8f"],
   chairColor: ["#d6eaff", "#ffd3dc", "#d5efd0", "#ffecc0", "#e0d7fb", "#fbfdff", "#ee9c8f"],
   rugColor: ["#eaf1fb", "#ffdbe2", "#d3e9ff", "#ffefc6", "#d8f0d3", "#e4dcfb", "#f0c2a8"],
-  petColor: ["#ffffff", "#ffdbe2", "#cfe6ff", "#ffefc6", "#d8f0d3", "#e4dcfb"]
+  petColor: ["#ffffff", "#ffdbe2", "#cfe6ff", "#ffefc6", "#d8f0d3", "#e4dcfb"],
+  dogColor: ["#f0a08e", "#8dbcf0", "#a9d8a4", "#ffd488", "#c3b2ee", "#ffffff"]
 };
 var GIFTS = [{ id: "bear", name: "หมีเท็ดดี้" }, { id: "hourglass", name: "นาฬิกาทราย" }, { id: "fishbowl", name: "โหลปลาทอง" }, { id: "gramophone", name: "แผ่นเสียง" }, { id: "starlamp", name: "โคมดาว" }, { id: "trophy", name: "ถ้วยรางวัล" }];
 var DEFAULT_ROOM = { ...Object.fromEntries(ROOM_CATALOG.map((s) => [s.key, s.items[0].id])), ...Object.fromEntries(Object.entries(ROOM_COLORS).map(([k, v]) => [k, v[0]])), gifts: [], pos: {} };
@@ -534,7 +536,7 @@ var tidyRoom = (o) => {
   o.pos = p;
   return o;
 };
-var SPOT = { season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.9, 0.6], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
+var SPOT = { season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.9, 0.6], dog: [0.74, 0.6], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
 var ONWALL = /* @__PURE__ */ new Set(["shelf", "deco", "seasonwall"]);
 var petals = (k, at, n, R3, r, c, m = "matte", sc = [1, 1, 0.55], rot) => {
   for (let i = 0; i < n; i++) {
@@ -582,38 +584,38 @@ var heartS = (s = 1) => {
 };
 var slab = (shape, h, b) => new THREE4.ExtrudeGeometry(shape, { depth: h * 0.2, bevelEnabled: true, bevelSize: b, bevelThickness: h * 0.4, bevelSegments: 5, curveSegments: 26 }).rotateX(-PI / 2);
 var T = 0.86;
-var desk = (P) => (k, h) => {
-  k.add("gloss", box(0.68, 0.1, 1.16, 0.048), P.top, [0.02, T - 0.025, 0]);
-  if (P.frame) {
+var desk = (P2) => (k, h) => {
+  k.add("gloss", box(0.68, 0.1, 1.16, 0.048), P2.top, [0.02, T - 0.025, 0]);
+  if (P2.frame) {
     for (const z of [-0.44, 0.44]) {
-      for (const s of [-1, 1]) k.add("gloss", cap(0.036, T - 0.14), P.leg, [0.02 + s * 0.24, (T - 0.07) / 2, z], [0, 0, s * 0.1]);
-      k.add("gloss", cap(0.026, 0.3), P.leg, [0.02, 0.26, z], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.add("gloss", cap(0.036, T - 0.14), P2.leg, [0.02 + s * 0.24, (T - 0.07) / 2, z], [0, 0, s * 0.1]);
+      k.add("gloss", cap(0.026, 0.3), P2.leg, [0.02, 0.26, z], [0, 0, PI / 2]);
     }
-  } else legs(k, 0.24, 0.44, T - 0.07, 0.045, P.leg);
-  k.add("gloss", box(0.11, 0.56, 0.88, 0.052), P.pc, [0.19, T + 0.42, 0]);
-  k.add("gloss", cap(0.042, 0.12), P.pc, [0.22, T + 0.1, 0]);
-  k.add("gloss", sph(0.15), P.pc, [0.2, T + 0.025, 0], [0, 0, 0], [0.75, 0.18, 1.1]);
-  k.add("gloss", box(0.18, 0.04, 0.46, 0.019), P.kb, [-0.15, T + 0.044, 0]);
-  for (let a = 0; a < 3; a++) for (let b = 0; b < 9; b++) k.add("gloss", box(0.038, 0.026, 0.038, 0.012), a === 2 && b === 0 ? P.k1 : (a * 9 + b) % 7 === 3 ? P.k2 : P.key, [-0.105 - a * 0.046, T + 0.07, -0.186 + b * 0.0465]);
-  k.add("gloss", sph(0.044), P.key, [-0.15, T + 0.046, 0.34], [0, 0, 0], [1.3, 0.75, 0.95]);
-  mug(k, -0.06, T + 0.027, -0.4, P.k1, 1, PI);
-  if (P.id !== "gamer") {
+  } else legs(k, 0.24, 0.44, T - 0.07, 0.045, P2.leg);
+  k.add("gloss", box(0.11, 0.56, 0.88, 0.052), P2.pc, [0.19, T + 0.42, 0]);
+  k.add("gloss", cap(0.042, 0.12), P2.pc, [0.22, T + 0.1, 0]);
+  k.add("gloss", sph(0.15), P2.pc, [0.2, T + 0.025, 0], [0, 0, 0], [0.75, 0.18, 1.1]);
+  k.add("gloss", box(0.18, 0.04, 0.46, 0.019), P2.kb, [-0.15, T + 0.044, 0]);
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 9; b++) k.add("gloss", box(0.038, 0.026, 0.038, 0.012), a === 2 && b === 0 ? P2.k1 : (a * 9 + b) % 7 === 3 ? P2.k2 : P2.key, [-0.105 - a * 0.046, T + 0.07, -0.186 + b * 0.0465]);
+  k.add("gloss", sph(0.044), P2.key, [-0.15, T + 0.046, 0.34], [0, 0, 0], [1.3, 0.75, 0.95]);
+  mug(k, -0.06, T + 0.027, -0.4, P2.k1, 1, PI);
+  if (P2.id !== "gamer") {
     k.add("gloss", lathe([[0, 0], [0.05, 0], [0.075, 0.04], [0.07, 0.085], [0.055, 0.085], [0, 0.075]]), C.white, [0.14, T + 0.027, -0.48]);
     k.add("fuzz", sph(0.062, 20), tone("#83c99a", "#c3ebbd", T + 0.08, T + 0.2), [0.14, T + 0.15, -0.48]);
     daisy(k, 0.1, T + 0.215, -0.445, 0.6, -0.6);
   } else {
     for (const s of [-1, 1]) {
-      k.add("gloss", box(0.1, 0.24, 0.12, 0.03), P.pc, [0.16, T + 0.145, s * 0.53]);
+      k.add("gloss", box(0.1, 0.24, 0.12, 0.03), P2.pc, [0.16, T + 0.145, s * 0.53]);
       for (const [y, r] of [[0.1, 0.034], [0.19, 0.02]]) k.add("matte", sph(r), "#565f86", [0.11, T + y, s * 0.53], [0, 0, 0], [0.3, 1, 1]);
     }
     k.add("glow", box(0.012, 0.016, 1.06, 6e-3), "#ff9ad5", [-0.325, T - 0.07, 0]);
     k.add("glow", box(0.012, 0.016, 0.8, 6e-3), C.cyan, [0.128, T + 0.155, 0]);
     k.add("gloss", box(0.36, 0.012, 0.86, 5e-3), "#4b5478", [-0.1, T + 0.03, 0.06]);
   }
-  k.add("gloss", box(0.42, 0.56, 0.28, 0.095), P.pc, [0.07, 0.3, 0.34]);
+  k.add("gloss", box(0.42, 0.56, 0.28, 0.095), P2.pc, [0.07, 0.3, 0.34]);
   for (const y of [0.2, 0.41]) {
-    k.add("matte", sph(0.085), P.id === "gamer" ? "#2c3352" : "#d5e9ff", [-0.138, y, 0.34], [0, 0, 0], [0.16, 1, 1]);
-    k.add("glow", new THREE4.TorusGeometry(0.066, 0.013, 12, 40), P.id === "gamer" && y > 0.3 ? "#ff9ad5" : C.cyan, [-0.152, y, 0.34], [0, PI / 2, 0]);
+    k.add("matte", sph(0.085), P2.id === "gamer" ? "#2c3352" : "#d5e9ff", [-0.138, y, 0.34], [0, 0, 0], [0.16, 1, 1]);
+    k.add("glow", new THREE4.TorusGeometry(0.066, 0.013, 12, 40), P2.id === "gamer" && y > 0.3 ? "#ff9ad5" : C.cyan, [-0.152, y, 0.34], [0, PI / 2, 0]);
   }
   return { fp: [0.8, 1.22], screen: [0.133, T + 0.42, 0] };
 };
@@ -661,11 +663,11 @@ var ITEMS = {
     cactus: (k) => {
       pot(k, "#fff3ea", "#ffcdbb");
       const rib2 = (r, h, n = 9) => {
-        const g = cap(r, h).clone(), P = g.attributes.position;
-        for (let i = 0; i < P.count; i++) {
-          const a = Math.atan2(P.getX(i), P.getZ(i)), q2 = 1 + 0.06 * cos(a * n);
-          P.setX(i, P.getX(i) * q2);
-          P.setZ(i, P.getZ(i) * q2);
+        const g = cap(r, h).clone(), P2 = g.attributes.position;
+        for (let i = 0; i < P2.count; i++) {
+          const a = Math.atan2(P2.getX(i), P2.getZ(i)), q2 = 1 + 0.06 * cos(a * n);
+          P2.setX(i, P2.getX(i) * q2);
+          P2.setZ(i, P2.getZ(i) * q2);
         }
         g.computeVertexNormals();
         return g;
@@ -849,17 +851,17 @@ var ITEMS = {
       const L = 1.9, W2 = 0.92, a = C.white;
       k.add("gloss", box(L + 0.08, 0.16, W2 + 0.06, 0.06), a, [0, 0.23, 0]);
       bedding(k, L, W2, 0.36, h);
-      const H = 1.42, P = 1.92;
+      const H2 = 1.42, P2 = 1.92;
       for (const x of [-L / 2, L / 2]) {
         for (const s of [-1, 1]) {
-          k.add("gloss", cap(0.034, H - 0.07), a, [x, H / 2, s * W2 / 2]);
-          const l = Math.hypot(W2 / 2, P - H);
-          k.add("gloss", cap(0.034, l), a, [x, (H + P) / 2, s * W2 / 4], [s * -Math.atan2(W2 / 2, P - H), 0, 0]);
+          k.add("gloss", cap(0.034, H2 - 0.07), a, [x, H2 / 2, s * W2 / 2]);
+          const l = Math.hypot(W2 / 2, P2 - H2);
+          k.add("gloss", cap(0.034, l), a, [x, (H2 + P2) / 2, s * W2 / 4], [s * -Math.atan2(W2 / 2, P2 - H2), 0, 0]);
         }
       }
-      for (const [y, z] of [[P, 0], [H, -W2 / 2], [H, W2 / 2]]) k.add("gloss", cap(0.03, L), a, [0, y, z], [0, 0, PI / 2]);
+      for (const [y, z] of [[P2, 0], [H2, -W2 / 2], [H2, W2 / 2]]) k.add("gloss", cap(0.03, L), a, [0, y, z], [0, 0, PI / 2]);
       for (let i = 0; i < 13; i++) {
-        const u = i / 12, y = P - 0.07 - 0.1 * abs(sin(u * PI * 3));
+        const u = i / 12, y = P2 - 0.07 - 0.1 * abs(sin(u * PI * 3));
         k.add("glow", sph(0.022, 10), i % 2 ? "#ffe9ae" : "#ffd2dd", [lerp(-L / 2, L / 2, u), y, 0.02]);
       }
       return { fp: [2.05, 1], top: 0.46, lie: 1 };
@@ -924,14 +926,14 @@ var ITEMS = {
       return { box: [0.6, 0.66] };
     },
     frames: (k, h) => {
-      const F = (x, y, w, hh, c, pic) => {
+      const F2 = (x, y, w, hh, c, pic) => {
         k.add("gloss", box(w + 0.07, hh + 0.07, 0.035, 0.016), c, [x, y, 0]);
         h.pic([x, y, 0.0195], w, hh, pic);
       };
-      F(-0.16, 0.12, 0.27, 0.34, C.wood, "cat");
-      F(0.17, 0.22, 0.22, 0.22, C.white, "cloud");
-      F(0.18, -0.12, 0.25, 0.25, C.pink, "us");
-      F(-0.14, -0.25, 0.23, 0.18, C.white, "heart");
+      F2(-0.16, 0.12, 0.27, 0.34, C.wood, "cat");
+      F2(0.17, 0.22, 0.22, 0.22, C.white, "cloud");
+      F2(0.18, -0.12, 0.25, 0.25, C.pink, "us");
+      F2(-0.14, -0.25, 0.23, 0.18, C.white, "heart");
       return { box: [0.72, 0.8] };
     },
     lights: (k, h) => {
@@ -1052,17 +1054,77 @@ var ITEMS = {
       return { fp: [0.8, 0.66], cat: [0.16, 1.04, 0], mid: [-0.14, 0.61, 0.02], top: 1.1 };
     },
     box: (k, h) => {
-      const c = "#dfb98d", d = "#cba275", w = 0.62, D = 0.46, H = 0.32, t = 0.022;
+      const c = "#dfb98d", d = "#cba275", w = 0.62, D = 0.46, H2 = 0.32, t = 0.022;
       k.add("matte", box(w, t, D, 8e-3), d, [0, 0.012, 0]);
       for (const s of [-1, 1]) {
-        k.add("matte", box(w, H, t, 8e-3), c, [0, H / 2, s * D / 2]);
-        k.add("matte", box(t, H, D, 8e-3), c, [s * w / 2, H / 2, 0]);
-        k.add("matte", box(w, 0.17, t * 0.8, 7e-3), "#ecca9f", [0, H + 0.04, s * (D / 2 + 0.07)], [s * 1.05, 0, 0]);
-        k.add("matte", box(0.15, t * 0.8, D * 0.96, 7e-3), "#ecca9f", [s * (w / 2 + 0.062), H + 0.042, 0], [0, 0, s * 0.55]);
+        k.add("matte", box(w, H2, t, 8e-3), c, [0, H2 / 2, s * D / 2]);
+        k.add("matte", box(t, H2, D, 8e-3), c, [s * w / 2, H2 / 2, 0]);
+        k.add("matte", box(w, 0.17, t * 0.8, 7e-3), "#ecca9f", [0, H2 + 0.04, s * (D / 2 + 0.07)], [s * 1.05, 0, 0]);
+        k.add("matte", box(0.15, t * 0.8, D * 0.96, 7e-3), "#ecca9f", [s * (w / 2 + 0.062), H2 + 0.042, 0], [0, 0, s * 0.55]);
       }
       k.add("fuzzA", sph(1, 18), "#ffffff", [0, 0.06, 0], [0, 0, 0], [0.27, 0.05, 0.19]);
       h.face([0, 0.16, D / 2 + 0.013], 0.22, "cat");
       return { fp: [0.7, 0.56], cat: [0, 0.1, 0], bedcat: 1 };
+    }
+  },
+  dog: {
+    // cat = จุดที่หมาขึ้นไปนอน · toys = ไม่มีที่นอน แตะแล้วเล่นบอล
+    house: (k) => {
+      const w = 0.98, D = 0.82, H2 = 0.7, c = "#fff3dc", t = 0.05, z = D / 2 - t / 2;
+      k.add("matte", box(w, 0.05, D, 0.02), "#dcb68c", [0, 0.025, 0]);
+      k.add("matte", box(w, H2, t, 0.02), c, [0, H2 / 2 + 0.02, -z]);
+      for (const s of [-1, 1]) k.add("matte", box(t, H2, D, 0.02), c, [s * (w / 2 - t / 2), H2 / 2 + 0.02, 0]);
+      const f = new THREE4.Shape(), r = 0.33, h = 0.38, a = w / 2 - 5e-3;
+      f.moveTo(-a, 0);
+      f.lineTo(-r, 0);
+      f.lineTo(-r, h);
+      f.absarc(0, h, r, PI, 0, true);
+      f.lineTo(r, 0);
+      f.lineTo(a, 0);
+      f.lineTo(a, H2);
+      f.lineTo(0, H2 + 0.34);
+      f.lineTo(-a, H2);
+      f.closePath();
+      const g = new THREE4.ExtrudeGeometry(f, { depth: t, bevelEnabled: true, bevelSize: 8e-3, bevelThickness: 8e-3, bevelSegments: 2, curveSegments: 20 });
+      k.add("matte", g, c, [0, 0.03, z - t / 2]);
+      k.add("gloss", new THREE4.TorusGeometry(r + 0.012, 0.024, 10, 32, PI), "#ffffff", [0, h + 0.03, D / 2 + 5e-3]);
+      for (const s of [-1, 1]) k.add("gloss", cap(0.024, h - 0.02), "#ffffff", [s * (r + 0.012), h / 2 + 0.03, D / 2 + 5e-3]);
+      const L = Math.hypot(w / 2 + 0.1, 0.4), an = Math.atan2(0.4, w / 2 + 0.1);
+      for (const s of [-1, 1]) {
+        k.add("matteA", box(L, 0.06, D + 0.16, 0.028), "#ffffff", [s * (w / 2 + 0.1) / 2, H2 + 0.22, 0.01], [0, 0, -s * an]);
+      }
+      k.add("gloss", cap(0.04, D + 0.1), "#ffffff", [0, H2 + 0.425, 0.01], [PI / 2, 0, 0]);
+      k.add("fuzzA", sph(1, 18), "#ffffff", [0, 0.06, 0], [0, 0, 0], [0.4, 0.05, 0.34]);
+      k.add("gloss", cap(0.018, 0.09), "#ffffff", [0, H2 + 0.2, D / 2 + 0.03], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) for (const q2 of [-1, 1]) k.add("gloss", sph(0.026, 12), "#ffffff", [s * 0.058, H2 + 0.2 + q2 * 0.019, D / 2 + 0.03]);
+      return { fp: [1.02, 0.86], cat: [0, 0.07, 0.26], low: 1, top: 1.1 };
+    },
+    bed: (k, h) => {
+      for (let i = 0; i < 14; i++) {
+        const t = (i + 0.5) / 14 * 2 * PI;
+        if (abs(t - PI * 2) < 0.3 || t < 0.3) continue;
+        k.add("fuzzA", sph(0.135, 12), "#ffffff", [sin(t) * 0.4, 0.12, cos(t) * 0.31], [0, 0, 0], [1.1, 1.05, 1.05]);
+      }
+      k.add("matte", sph(0.4), "#fff6e6", [0, 0.055, 0], [0, 0, 0], [1, 0.2, 0.78]);
+      for (const [x, z, r] of [[0, 0.04, 0.06], [-0.075, -0.045, 0.028], [-0.028, -0.08, 0.03], [0.028, -0.08, 0.03], [0.075, -0.045, 0.028]]) k.add("matte", sph(r, 14), "#f3cdb8", [x, 0.128, z], [0, 0, 0], [1, 0.25, 0.9]);
+      return { cat: [0, 0.1, 0], bedcat: 1 };
+    },
+    basket: (k) => {
+      const w = "#e2bd8d", d = "#cda06c";
+      for (let i = 0; i < 7; i++) k.add("matte", new THREE4.TorusGeometry(0.2 + i * 8e-3, 0.023, 8, 36), i % 2 ? w : d, [0, 0.03 + i * 0.036, 0], [PI / 2, 0, 0]);
+      k.add("matte", new THREE4.CylinderGeometry(0.21, 0.19, 0.03, 28), d, [0, 0.02, 0]);
+      k.add("fuzzA", new THREE4.TorusGeometry(0.25, 0.03, 10, 36), "#ffffff", [0, 0.275, 0], [PI / 2, 0, 0]);
+      k.add("matte", sph(0.22, 18), "#fff6e6", [0, 0.2, 0], [0, 0, 0], [1, 0.3, 1]);
+      k.add("gloss", sph(0.085, 24), "#ff8f7d", [-0.09, 0.3, 0.06]);
+      k.add("matte", new THREE4.TorusGeometry(0.084, 0.01, 8, 32), "#ffffff", [-0.09, 0.3, 0.06], [0.4, 0.6, 0]);
+      k.add("gloss", sph(0.062, 20), "#ffd76b", [0.11, 0.28, 0.09]);
+      const B = (x, y, z, r) => {
+        k.add("gloss", cap(0.024, 0.15), "#fff6e6", [x, y, z], [0, 0, r]);
+        for (const s of [-1, 1]) for (const q2 of [-1, 1]) k.add("gloss", sph(0.032, 12), "#fff6e6", [x - sin(r) * s * 0.09 + cos(r) * q2 * 0.024, y + cos(r) * s * 0.09 + sin(r) * q2 * 0.024, z]);
+      };
+      B(0.06, 0.36, -0.06, -0.5);
+      k.add("matte", new THREE4.TorusGeometry(0.062, 0.024, 10, 28), "#8dbcf0", [-0.08, 0.33, -0.09], [0.3, 0.3, 0]);
+      return { fp: [0.54, 0.54], toys: 1, top: 0.4 };
     }
   },
   gift: {
@@ -1205,13 +1267,13 @@ var Life = class {
       k.add("gloss", sph(0.013, 10), "#ffffff", [0, -0.012, 0.072], [0, 0, 0], [1.1, 1, 0.3]);
     });
     this.book = inHand((k, g) => {
-      const W2 = 0.2, H = 0.27;
+      const W2 = 0.2, H2 = 0.27;
       for (const s of [-1, 1]) {
-        k.add("gloss", box(W2, H, 0.014, 6e-3), "#6fb4f7", [s * W2 * 0.48, 0, 0.012], [0, s * 0.26, 0]);
-        k.add("matte", box(W2 * 0.92, H * 0.93, 0.02, 8e-3), "#fffaf0", [s * W2 * 0.46, 0, -6e-3], [0, s * 0.26, 0]);
+        k.add("gloss", box(W2, H2, 0.014, 6e-3), "#6fb4f7", [s * W2 * 0.48, 0, 0.012], [0, s * 0.26, 0]);
+        k.add("matte", box(W2 * 0.92, H2 * 0.93, 0.02, 8e-3), "#fffaf0", [s * W2 * 0.46, 0, -6e-3], [0, s * 0.26, 0]);
         for (let i = 0; i < 6; i++) k.add("matte", box(W2 * (i % 3 === 2 ? 0.4 : 0.62), 7e-3, 2e-3, 1e-3), "#c9cfe0", [s * W2 * 0.47, 0.085 - i * 0.032, -0.0185], [0, s * 0.26, 0]);
       }
-      k.add("gloss", cap(0.012, H - 0.024), "#4e97e0", [0, 0, 0.02]);
+      k.add("gloss", cap(0.012, H2 - 0.024), "#4e97e0", [0, 0, 0.02]);
       k.add("gloss", sph(0.03, 14), "#ffe29a", [0.098, 0.02, 0.046], [0, 0.26, 0], [1, 1, 0.22]);
       k.add("matte", box(0.016, 0.1, 4e-3, 1e-3), "#ff9fb0", [0.02, -0.17, 0], [0, 0, 0.06]);
     });
@@ -1276,7 +1338,18 @@ var Life = class {
         k.add("matte", sph(0.016, 8), i % 3 ? "#d99b62" : "#ff9f8f", [cos(a) * r, 0.066 + i % 2 * 8e-3, sin(a) * r]);
       }
     });
-    this.floorToys = { yarn: this.yarn, fly: this.fly, bowl: this.bowl };
+    this.ball = grp((k) => {
+      k.add("gloss", sph(0.082, 28), "#ff8f7d");
+      k.add("matte", new THREE5.TorusGeometry(0.0815, 0.01, 8, 40), "#ffffff");
+      k.add("matte", new THREE5.TorusGeometry(0.0815, 0.01, 8, 40), "#ffe29a", [0, 0, 0], [PI / 2, 0, 0]);
+    });
+    this.ball.vel = V3();
+    this.ball.r = 0.082;
+    this.bone = grp((k) => {
+      k.add("gloss", cap(0.026, 0.13), "#fff6e6", [0, 0, 0], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) for (const q2 of [-1, 1]) k.add("gloss", sph(0.036, 16), "#fff6e6", [s * 0.085, q2 * 0.026, 0]);
+    });
+    this.floorToys = { yarn: this.yarn, fly: this.fly, bowl: this.bowl, ball: this.ball, bone: this.bone };
     for (const k in this.floorToys) {
       const o = this.floorToys[k];
       o.visible = false;
@@ -1284,11 +1357,12 @@ var Life = class {
       o.s = 0;
       h.scene.add(o);
     }
-    this.yv = V3();
+    this.yv = this.yarn.vel = V3();
+    this.yarn.r = 0.105;
     this.dt = 0;
   }
   all() {
-    return [...Object.values(this.held), this.drops[0], this.steam[0], this.yarn, this.fly, this.bowl];
+    return [...Object.values(this.held), this.drops[0], this.steam[0], this.yarn, this.fly, this.bowl, this.ball, this.bone];
   }
   // ---------- ท่าถือของ (เขียนลง p ทุกเฟรม ขนาดของ = p.can, p.mug ฯลฯ 0-1) ----------
   step(dt) {
@@ -1357,26 +1431,17 @@ var Life = class {
       o.visible = o.s > 0.02 && h.showCat;
       o.scale.setScalar(max(0.01, o.s));
     }
-    if (this.yarn.visible) {
-      const p = this.yarn.position, v = this.yv, x = p.x, z = p.z;
-      p.addScaledVector(v, dt);
-      p.y = max(0.105, p.y);
-      v.y -= 9 * dt;
-      if (p.y <= 0.106) v.y = abs(v.y) > 0.5 ? abs(v.y) * 0.45 : 0;
-      v.x *= exp(-dt * 1.1);
-      v.z *= exp(-dt * 1.1);
-      const X = p.x, Z = p.z;
-      h.room3.push(p, 0.12);
-      const w = h.room3.half - 0.2;
-      p.x = clamp(p.x, -w, w);
-      p.z = clamp(p.z, h.zr[0] - 0.3, h.zr[1] + 0.5);
-      if (abs(p.x - X) > 1e-4) v.x *= -0.6;
-      if (abs(p.z - Z) > 1e-4) v.z *= -0.6;
-      const dx = p.x - x, dz = p.z - z, l = hypot(dx, dz);
-      if (l > 1e-5) this.yarn.quaternion.premultiply(this.q.setFromAxisAngle(this.ax.set(dz / l, 0, -dx / l), l / 0.105));
+    if (this.yarn.visible) this.roll(this.yarn, dt);
+    if (this.ball.visible) {
+      const b = this.ball;
+      if (b.by) {
+        b.by.mouthAt(this.ax);
+        b.position.lerp(this.ax, 1 - exp(-dt * 40));
+        b.vel.set(0, 0, 0);
+      } else if (!b.hand) this.roll(b, dt);
     }
     if (this.fly.visible) {
-      const p = this.fly.position, g = this.fg ??= V3(), k = h.cat, a = this.flyT = (this.flyT || 0) + dt;
+      const p = this.fly.position, g = this.fg ??= V3(), k = h.pets.cat ?? h.cat, a = this.flyT = (this.flyT || 0) + dt;
       if (this.land) g.copy(k.head()).add(this.ax.set(0, 0.06, 0.02));
       else g.set(k.pos.x + sin(a * 0.9) * 0.55 + sin(a * 2.3) * 0.12, 0.66 + sin(a * 2.7) * 0.15 + sin(a * 5.1) * 0.04, k.pos.z + 0.28 + cos(a * 0.7) * 0.22);
       const x = p.x;
@@ -1402,16 +1467,48 @@ var Life = class {
     d.t = 0;
     d.visible = true;
   }
-  toy(k, on) {
+  // ลูกบอลอยู่ได้สามที่: กลิ้งบนพื้น (by = null) ในปากหมา หรือในมือจิบิ
+  drop(p, up = 0.4) {
+    const b = this.ball;
+    if (b.by !== p) return;
+    b.by = null;
+    b.vel.set(sin(p.yaw) * rand(0.25, 0.5), up, cos(p.yaw) * rand(0.25, 0.5));
+  }
+  toy(k, on, who = "cat") {
     const o = this.floorToys[k];
-    if (o) o.on = on;
+    if (o) {
+      o.on = on;
+      if (on) o.who = who;
+    }
+    if (k === "ball" && !on) this.ball.by = null;
     if (k === "fly" && on) {
       this.land = false;
-      this.fly.position.copy(this.h.cat.pos).add(this.ax.set(-1.1, 1.3, -0.2));
+      this.fly.position.copy((this.h.pets.cat ?? this.h.cat).pos).add(this.ax.set(-1.1, 1.3, -0.2));
     }
   }
-  clearToys() {
-    for (const k in this.floorToys) this.floorToys[k].on = 0;
+  clearToys(who) {
+    for (const k in this.floorToys) {
+      const o = this.floorToys[k];
+      if (!who || (o.who ?? "cat") === who) this.toy(k, 0);
+    }
+  }
+  roll(o, dt) {
+    const h = this.h, r = o.r, p = o.position, v = o.vel, x = p.x, z = p.z;
+    p.addScaledVector(v, dt);
+    p.y = max(r, p.y);
+    v.y -= 9 * dt;
+    if (p.y <= r + 1e-3) v.y = abs(v.y) > 0.5 ? abs(v.y) * 0.45 : 0;
+    v.x *= exp(-dt * 1.1);
+    v.z *= exp(-dt * 1.1);
+    const X = p.x, Z = p.z;
+    h.room3.push(p, r + 0.015);
+    const w = h.room3.half - 0.2;
+    p.x = clamp(p.x, -w, w);
+    p.z = clamp(p.z, h.zr[0] - 0.3, h.zr[1] + 0.5);
+    if (abs(p.x - X) > 1e-4) v.x *= -0.6;
+    if (abs(p.z - Z) > 1e-4) v.z *= -0.6;
+    const dx = p.x - x, dz = p.z - z, l = hypot(dx, dz);
+    if (l > 1e-5) o.quaternion.premultiply(this.q.setFromAxisAngle(this.ax.set(dz / l, 0, -dx / l), l / r));
   }
 };
 
@@ -1510,10 +1607,10 @@ var MAPS = {
     g.fill();
   }))),
   fire: () => cv(256, 256, (g) => {
-    const H = ["#ffe08a", "#ff9fb8", "#9fdcff", "#ffffff"];
+    const H2 = ["#ffe08a", "#ff9fb8", "#9fdcff", "#ffffff"];
     for (let r = 0; r < 4; r++) for (let i = 0; i < 18; i++) {
       const a = i / 18 * 2 * PI + r * 0.17, d = 34 + r * 28;
-      g.strokeStyle = H[(r + i) % 4];
+      g.strokeStyle = H2[(r + i) % 4];
       g.globalAlpha = 0.55 + r * 0.14;
       g.lineWidth = 5 - r * 0.5;
       g.lineCap = "round";
@@ -1578,7 +1675,7 @@ var Sky = class {
     return this.weather === "auto" ? this.auto : this.weather;
   }
   step(dt, sleep) {
-    const h = this.h, v = this.v, H = this.hourNow(), w = this.weatherNow(), sp = this.r.cfg.view === "space", to = (k, x, s = 1.2) => {
+    const h = this.h, v = this.v, H2 = this.hourNow(), w = this.weatherNow(), sp = this.r.cfg.view === "space", to = (k, x, s = 1.2) => {
       v[k] += (x - v[k]) * (1 - exp(-dt * s));
       if (abs(v[k] - x) < 2e-3) v[k] = x;
     };
@@ -1587,8 +1684,8 @@ var Sky = class {
       const m = (/* @__PURE__ */ new Date()).getMonth(), q2 = Math.random();
       this.auto = q2 < 0.5 ? "clear" : q2 < 0.68 ? "cloud" : m === 11 || m < 2 ? q2 < 0.9 ? "snow" : "rain" : "rain";
     }
-    this.nightT = H === null ? 0 : 1 - ss(5.2, 6.6, H) * (1 - ss(17.7, 19.1, H));
-    to("warm", H === null || sp ? 0 : max(0.72 * max(0, 1 - ((H - 6.5) / 1.5) ** 2), max(0, 1 - ((H - 17.9) / 1.4) ** 2)) * (w === "clear" ? 1 : 0.35));
+    this.nightT = H2 === null ? 0 : 1 - ss(5.2, 6.6, H2) * (1 - ss(17.7, 19.1, H2));
+    to("warm", H2 === null || sp ? 0 : max(0.72 * max(0, 1 - ((H2 - 6.5) / 1.5) ** 2), max(0, 1 - ((H2 - 17.9) / 1.4) ** 2)) * (w === "clear" ? 1 : 0.35));
     to("grey", sp ? 0 : { cloud: 0.62, rain: 0.85, snow: 0.6 }[w] || 0);
     to("snow", w === "snow" && !sp ? 1 : 0, w === "snow" ? 0.16 : 0.3);
     const n = h.night || 0, wet = !sp && (w === "rain" || w === "snow"), sid = this.r.seasonId(), want = wet ? w : n > 0.55 && FX[sid] ? sid : null;
@@ -1659,8 +1756,8 @@ var Sky = class {
 };
 
 // src/chibi.js
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { GLTFLoader as GLTFLoader2 } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder as MeshoptDecoder2 } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoundedBoxGeometry as RoundedBoxGeometry4 } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // src/cat.js
@@ -1833,9 +1930,63 @@ var POSES = {
 };
 var FACES = { groom: "lick", sleep: "closed", loaf: "half", pet: "happy", belly: "happy", stretch: "yawn", bat: "big", pounce: "big", held: "big", yawn: "yawn", knead: "happy", groove: "happy", eat: "lick", swat: "big" };
 var HOLD = { stretch: 2.6, belly: 5, pounce: 0.8, land: 0.36, groom: 5, bat: 3, yawn: 2.4, knead: 5, tilt: 2.5, groove: 6, eat: 6, swat: 2.6 };
+var BLUE = ["#1767ad", "#46a9f5", "#a6f0ff"];
+var GOLD = ["#4a3208", "#c98f1e", "#ffe07a"];
+var near = (x, y, z, L) => L.reduce((m, [a, b, c, r]) => max(m, ss(r, r * 0.72, hypot(x - a, y - b, z - c) + sin(x * 60 + y * 40) * 6e-3)), 0);
+var pale = (x, y, z) => {
+  const X = abs(x);
+  return max(ss(0.075, 0.045, hypot(X, (y - 0.425) * 1.3)) * ss(0.3, 0.34, z), ss(0.09, 0.14, z) * ss(0.44, 0.38, y) * ss(0.35, 0.28, z), ss(0.1, 0.06, y), ss(0.19, 0.15, y) * ss(0.11, 0.07, X));
+};
+var CATS = [
+  { id: "white", name: "เปอร์เซียขาว", coat: ["#ffffff", "#ffffff", "#ffffff"], iris: BLUE },
+  { id: "orange", name: "ส้ม", coat: ["#f2ab66", "#fff3e4", "#d9803f"], iris: GOLD, at: (x, y, z, head) => {
+    const w = pale(x, y, z);
+    if (w > 0.4) return 0.5 + w * 0.5;
+    const u = head ? max(ss(0.45, 0.8, cos(x * 105)) * ss(0.535, 0.56, y) * ss(0.65, 0.6, y), ss(0.5, 0.85, sin(y * 105)) * ss(0.115, 0.14, abs(x)) * ss(0.55, 0.52, y)) : ss(0.35, 0.75, sin((z < -0.33 ? y * 55 : z * 62) + abs(x) * 9)) * ss(0.2, 0.27, y);
+    return 0.5 - u * 0.5 + w * 0.5;
+  } },
+  { id: "calico", name: "สามสี", coat: ["#f0a35c", "#ffffff", "#3f3a44"], iris: GOLD, at: (x, y, z, head) => {
+    const o = near(x, y, z, head ? [[0.125, 0.585, 0.2, 0.105]] : [[0.12, 0.36, -0.06, 0.115], [-0.05, 0.4, -0.2, 0.09], [0, 0.56, -0.47, 0.11]]), k = near(x, y, z, head ? [[-0.125, 0.59, 0.19, 0.105]] : [[-0.12, 0.34, -0.12, 0.11], [0.08, 0.33, -0.27, 0.1], [0, 0.76, -0.44, 0.13]]);
+    return clamp(1 - o * 0.5 - k, 0, 1);
+  } },
+  { id: "siamese", name: "วิเชียรมาศ", coat: ["#f3e4cf", "#fbf3e6", "#5d4840"], iris: BLUE, at: (x, y, z, head) => 0.5 - 0.5 * clamp(head ? max(ss(0.125, 0.06, hypot(x, (y - 0.45) * 1.05)) * ss(0.27, 0.33, z), ss(0.585, 0.62, y)) : max(ss(0.135, 0.07, y), ss(-0.3, -0.36, z) * ss(0.26, 0.34, y)), 0, 1) },
+  { id: "black", name: "ดำ", coat: ["#45424e", "#5a5664", "#34313c"], iris: GOLD },
+  { id: "grey", name: "เทา", coat: ["#98a1b3", "#b9c0ce", "#7c8598"], iris: GOLD }
+];
 var Cat = class {
-  constructor(host) {
+  /* แต่งขน ตา และขนาดตามสายพันธุ์ · at = ลายที่คิดจากตำแหน่ง (แมว) หมามีลายฝังมากับโมเดล */
+  dress(d) {
+    const U = this.U;
+    this.breed = d.id;
+    U.uBase.value.set(d.coat[0]);
+    U.uLite.value.set(d.coat[1]);
+    U.uDeep.value.set(d.coat[2]);
+    this.iris = d.iris;
+    this.lid = d.id === "white" ? "#eef2fb" : d.coat[0];
+    this.scale = d.scale ?? 1.14;
+    if (this.kind === "cat") this.mark(d.at ?? (() => 0.5));
+    this.fk = null;
+    this.drawFace("open", 0);
+  }
+  mark(f) {
+    for (const [i, k] of ["body", "head"].entries()) {
+      const g = this.m[k].geometry, P2 = g.attributes.position, A = g.attributes.aBake, S = this.furs[i].geometry.attributes.aBake, n = P2.count;
+      for (let v = 0; v < n; v++) {
+        const a = f(P2.getX(v), P2.getY(v), P2.getZ(v), k === "head");
+        A.setW(v, a);
+        for (let q2 = v; q2 < S.count; q2 += n) S.setW(q2, a);
+      }
+      (A.data ?? A).needsUpdate = true;
+      S.needsUpdate = true;
+    }
+  }
+  constructor(host, kind = "cat") {
     this.h = host;
+    this.kind = kind;
+    this.slot = "pet";
+    this.P = POSES;
+    this.F = FACES;
+    this.H = HOLD;
     this.pos = V3(-1, 0, 0.35);
     this.vel = V3(0, 0, 0);
     this.yaw = 0.5;
@@ -1877,12 +2028,13 @@ var Cat = class {
     this.tex.colorSpace = THREE7.SRGBColorSpace;
     this.tex.flipY = false;
     this.tex.anisotropy = 4;
-    const U = this.U = { uTime: { value: 0 }, uWind: { value: V3(0, 0, 0) }, uCut: { value: 1 }, uFur: { value: furTex() } };
+    const U = this.U = { uTime: { value: 0 }, uWind: { value: V3(0, 0, 0) }, uCut: { value: 1 }, uFur: { value: furTex() }, uBase: { value: new THREE7.Color("#ffffff") }, uLite: { value: new THREE7.Color("#ffffff") }, uDeep: { value: new THREE7.Color("#ffffff") } };
     const skin = new THREE7.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9 });
     skin.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aBake; varying vec4 vBake;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBake=aBake;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vBake;").replace("#include <color_fragment>", `#include <color_fragment>
-diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.68),vBake.g);`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vBake;\nuniform vec3 uBase,uLite,uDeep; vec3 coat(float a){ return mix(mix(uDeep,uBase,smoothstep(.0,.5,a)),uLite,smoothstep(.5,1.,a)); }").replace("#include <color_fragment>", `#include <color_fragment>
+diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.68),vBake.g);`);
     };
     const fur = this.fur = new THREE7.MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, depthWrite: true });
     fur.onBeforeCompile = (s) => {
@@ -1891,9 +2043,10 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
         vBake=aBake; vR=position; vS=aSh; float cl=.80+.20*sin(position.x*61.+sin(position.y*47.))*sin(position.y*53.+position.z*39.); float ln=.062*aBake.b*cl;
         vec3 comb=vec3(sign(position.x)*.10,-.80,-.42)+uWind*2.+vec3(.05*sin(uTime*1.7+position.y*14.),0.,.03*sin(uTime*1.3+position.x*11.)); transformed+=normalize(normal)*ln*aSh+comb*ln*aSh*aSh*.85;`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-        varying vec4 vBake; varying vec3 vR; varying float vS; uniform float uCut; uniform highp sampler3D uFur;`).replace("#include <color_fragment>", `#include <color_fragment>
+        varying vec4 vBake; varying vec3 vR; varying float vS; uniform float uCut; uniform highp sampler3D uFur;
+        uniform vec3 uBase,uLite,uDeep; vec3 coat(float a){ return mix(mix(uDeep,uBase,smoothstep(.0,.5,a)),uLite,smoothstep(.5,1.,a)); }`).replace("#include <color_fragment>", `#include <color_fragment>
         if(vS>uCut||vBake.b<.03) discard; ${FUR_FRAG(168)} al*=mix(1.,smoothstep(.0,.42,abs(dot(normalize(vNormal),normalize(vViewPosition)))+.42*(1.-vS)),.85); if(al<.20) discard; diffuseColor.a=al;
-        diffuseColor.rgb*=mix(vec3(.76,.84,.98),vec3(1.05),smoothstep(-.15,.85,vS)*(.55+.45*vBake.r)+.10*rn);`).replace("#include <opaque_fragment>", `{ float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=vec3(.80,.90,1.)*f*.22*vS; }
+        diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.76,.84,.98),vec3(1.05),smoothstep(-.15,.85,vS)*(.55+.45*vBake.r)+.10*rn);`).replace("#include <opaque_fragment>", `{ float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=vec3(.80,.90,1.)*f*.22*vS; }
 #include <opaque_fragment>`);
     };
     const pink = new THREE7.MeshPhysicalMaterial({ color: "#ff9fa8", roughness: 0.35, clearcoat: 0.5 }), face = new THREE7.MeshPhysicalMaterial({ map: this.tex, transparent: true, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.15, polygonOffset: true, polygonOffsetFactor: -2 }), wh = new THREE7.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6 });
@@ -1908,9 +2061,10 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     }
     {
       const q2 = m.face.geometry.attributes.position, uv = new Float32Array(q2.count * 2);
+      const y0 = 0.375 + this.b.chead.getWorldPosition(V3()).y - 0.42;
       for (let i = 0; i < q2.count; i++) {
         uv[i * 2] = (q2.getX(i) + 0.15) / 0.3;
-        uv[i * 2 + 1] = 1 - (q2.getY(i) - 0.375) / 0.18;
+        uv[i * 2 + 1] = 1 - (q2.getY(i) - y0) / 0.18;
       }
       m.face.geometry.setAttribute("uv", new THREE7.BufferAttribute(uv, 2));
       m.face.renderOrder = 3;
@@ -1951,16 +2105,16 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       g.fillRect(-80, 0, 170, 120);
       const cl = e === "half" ? max(b, 0.42) : b;
       if (shut || cl > 0.85) {
-        const P2 = shut ? max(0.25, 1 - b) : 1;
+        const P3 = shut ? max(0.25, 1 - b) : 1;
         g.strokeStyle = "#5b5566";
         g.lineWidth = 7.5;
         g.beginPath();
         if (e === "happy") {
           g.moveTo(-32, 12);
-          g.quadraticCurveTo(0, 12 - 46 * P2, 32, 12);
+          g.quadraticCurveTo(0, 12 - 46 * P3, 32, 12);
         } else {
           g.moveTo(-32, 0);
-          g.quadraticCurveTo(0, 30 * P2, 32, 0);
+          g.quadraticCurveTo(0, 30 * P3, 32, 0);
         }
         g.stroke();
         g.lineWidth = 5;
@@ -1986,15 +2140,16 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       g.ellipse(0, 1, R3, R3, 0, 0, 7);
       g.clip();
       let r = g.createLinearGradient(0, -R3, 0, R3);
-      r.addColorStop(0, "#1767ad");
-      r.addColorStop(0.5, "#46a9f5");
-      r.addColorStop(1, "#a6f0ff");
+      const I = this.iris ?? BLUE, brown = I !== BLUE;
+      r.addColorStop(0, I[0]);
+      r.addColorStop(0.5, I[1]);
+      r.addColorStop(1, I[2]);
       g.fillStyle = r;
       g.fillRect(-60, -60, 120, 120);
       const lx = this.ls[0] * 7, ly = this.ls[1] * 6;
       for (let i = 0; i < 34; i++) {
         const a = i / 34 * 2 * PI, q3 = i % 3 * 4;
-        g.strokeStyle = i & 1 ? "rgba(230,252,255,.30)" : "rgba(8,60,130,.20)";
+        g.strokeStyle = i & 1 ? "rgba(230,252,255,.30)" : brown ? "rgba(50,20,8,.20)" : "rgba(8,60,130,.20)";
         g.lineWidth = 1.8;
         g.beginPath();
         g.moveTo(lx + cos(a) * 20, ly + sin(a) * 24);
@@ -2002,8 +2157,8 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
         g.stroke();
       }
       r = g.createRadialGradient(0, 0, R3 * 0.72, 0, 0, R3);
-      r.addColorStop(0, "rgba(12,58,120,0)");
-      r.addColorStop(1, "rgba(12,58,120,.75)");
+      r.addColorStop(0, brown ? "rgba(40,18,8,0)" : "rgba(12,58,120,0)");
+      r.addColorStop(1, brown ? "rgba(40,18,8,.75)" : "rgba(12,58,120,.75)");
       g.fillStyle = r;
       g.fillRect(-60, -60, 120, 120);
       g.strokeStyle = "rgba(255,255,255,.45)";
@@ -2040,7 +2195,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       g.globalAlpha = 1;
       if (cl > 0.05) {
         const h = -R3 - 6 + cl * 88;
-        g.fillStyle = "#eef2fb";
+        g.fillStyle = this.lid ?? "#eef2fb";
         g.beginPath();
         g.moveTo(-60, -60);
         g.lineTo(60, -60);
@@ -2057,9 +2212,9 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       g.restore();
       g.restore();
     }
-    const y = Y(0.433), P = max(0.15, 1 - b);
+    const y = Y(0.433), P2 = max(0.15, 1 - b);
     g.fillStyle = "rgba(150,130,150,.55)";
-    for (const s of [-1, 1]) for (const [a, c] of [[36, 6], [47, 13], [38, 19]]) {
+    if (this.kind !== "dog") for (const s of [-1, 1]) for (const [a, c] of [[36, 6], [47, 13], [38, 19]]) {
       g.beginPath();
       g.arc(240 + s * a, y + c, 1.9, 0, 7);
       g.fill();
@@ -2067,11 +2222,11 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     if (e === "yawn") {
       g.fillStyle = "#9c4456";
       g.beginPath();
-      g.ellipse(240, y + 6 + 17 * P, 17, 19 * P, 0, 0, 7);
+      g.ellipse(240, y + 6 + 17 * P2, 17, 19 * P2, 0, 0, 7);
       g.fill();
       g.fillStyle = "#f58a9c";
       g.beginPath();
-      g.ellipse(240, y + 8 + 27 * P, 11, 9 * P, 0, 0, 7);
+      g.ellipse(240, y + 8 + 27 * P2, 11, 9 * P2, 0, 0, 7);
       g.fill();
       g.fillStyle = "#fff";
       for (const s of [-1, 1]) {
@@ -2081,6 +2236,27 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
         g.lineTo(240 + s * 7, y + 8);
         g.fill();
       }
+    }
+    if (e === "pant") {
+      g.fillStyle = "#8f3d50";
+      g.beginPath();
+      g.moveTo(217, y + 11);
+      g.quadraticCurveTo(240, y + 15, 263, y + 11);
+      g.quadraticCurveTo(259, y + 36, 240, y + 37);
+      g.quadraticCurveTo(221, y + 36, 217, y + 11);
+      g.fill();
+      g.fillStyle = "#f58a9c";
+      g.beginPath();
+      g.moveTo(228, y + 23);
+      g.bezierCurveTo(227, y + 55, 253, y + 55, 252, y + 23);
+      g.quadraticCurveTo(240, y + 18, 228, y + 23);
+      g.fill();
+      g.strokeStyle = "rgba(180,70,95,.5)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(240, y + 25);
+      g.lineTo(240, y + 40);
+      g.stroke();
     }
     if (e === "lick" || e === "happy" || big) {
       const l = e === "lick" ? 15 : 8;
@@ -2096,7 +2272,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       g.lineTo(240, y + 10 + l * 0.8);
       g.stroke();
     }
-    g.strokeStyle = "#8a5b66";
+    g.strokeStyle = this.kind === "dog" ? "#4a3038" : "#8a5b66";
     g.lineWidth = 4.8;
     g.beginPath();
     g.moveTo(240, y - 6);
@@ -2111,7 +2287,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     if (n === "held") this.up = this.arc = null;
     this.state = n;
     this.st = 0;
-    this.hold = HOLD[n] ?? rand(4, 8);
+    this.hold = this.H[n] ?? rand(4, 8);
     this.bl.start({ land: 0.1, pounce: 0.14, held: 0.2, walk: 0.3, belly: 0.6, sleep: 0.8, loaf: 0.6 }[n] ?? 0.45);
     if (n !== "walk") this.target = null;
     this.z = 0.8;
@@ -2135,16 +2311,23 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     this.tyaw = atan2(x - p.x, z - p.z + 1e-3);
   }
   perch() {
-    const r = this.h.room3, u = r?.on.pet?.userData;
+    const r = this.h.room3, u = r?.on[this.slot]?.userData;
     if (!u?.cat) return this.enter("groom");
-    const s = r.spotOf("pet"), d = u.fp ? u.fp[1] / 2 + 0.22 : 0.34, at = (q2) => [s.x + q2[0], q2[1], s.z + q2[2]], end = () => {
-      this.up = "pet";
-      this.enter(pick(["loaf", "sleep", "sit", "groom"]));
+    const s = r.spotOf(this.slot), d = u.fp ? u.fp[1] / 2 + 0.22 : 0.34, at = (q2) => [s.x + q2[0], q2[1], s.z + q2[2]], end = () => {
+      this.up = this.slot;
+      this.enter(pick(u.low ? ["loaf", "sleep"] : ["loaf", "sleep", "sit", "groom"]));
       this.hold = rand(10, 18);
       this.tyaw = rand(-0.4, 0.4);
     };
-    this.walkTo(s.x + (u.mid ? -0.1 : 0), min(1.05, s.z + d), () => u.mid ? this.jump(...at(u.mid), () => this.jump(...at(u.cat), end)) : this.jump(...at(u.cat), end));
+    const fz = min(1.05, s.z + d), go = () => this.walkTo(s.x + (u.mid ? -0.1 : 0), fz, () => u.mid ? this.jump(...at(u.mid), () => this.jump(...at(u.cat), end)) : u.low ? (this.enter("stand"), this.tyaw = 0, this.hold = 0.55, this.then = () => {
+      this.jump(...at(u.cat), end);
+      this.tyaw = 0;
+    }) : this.jump(...at(u.cat), end));
+    const sx = this.pos.x > s.x ? 1 : -1, w = (u.fp?.[0] ?? 0) / 2;
+    if (u.fp && !this.up && this.pos.z < fz - 0.1 && abs(this.pos.x - s.x) > w) this.walkTo(s.x + sx * (w + 0.28), fz, go);
+    else go();
   }
+  // อ้อมมุมไปด้านหน้าก่อน
   // ชามขนม: วิ่งไปกิน แล้วเลียปากพอใจ
   eat(q2, show) {
     show?.();
@@ -2157,7 +2340,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       this.then = () => {
         L.toy("bowl", 0);
         this.busy = null;
-        this.h.emitAt(this.head(), "cat", 3);
+        this.h.emitAt(this.head(), this.kind, 3);
         this.enter("groom");
       };
     }, true);
@@ -2165,7 +2348,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
   // ไหมพรม: วิ่งตามแล้วตะปบให้กลิ้งต่อ
   playYarn() {
     const L = this.h.life, h = this.h, [x, z] = this.spot();
-    L.clearToys();
+    L.clearToys("cat");
     L.yarn.position.set(x, 0.5, z);
     L.yv.set(0, 0, 0);
     L.toy("yarn", 1);
@@ -2195,7 +2378,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
   playFly() {
     const L = this.h.life;
     let n = 0;
-    L.clearToys();
+    L.clearToys("cat");
     L.toy("fly", 1);
     const loop2 = () => {
       if (this.busy?.k !== "fly") return;
@@ -2222,17 +2405,27 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     this.stall = 0;
     this.near = 9;
     if (this.up) {
-      const s = this.h.room3.spotOf("pet");
+      const s = this.h.room3.spotOf(this.slot);
       this.up = null;
       const go = [x, z, then, run];
       return this.jump(s.x + 0.1, 0, min(1.1, s.z + 0.62), () => this.walkTo(...go));
     }
-    this.target = { x, z };
     this.then = then;
     this.run = run;
+    this.path = [];
+    const h = this.h, w = h.room3 && max(h.bound[1] + 0.45, h.room3.half - 0.25), o = w && h.decor ? h.room3.route(this.pos, x, z, 0.175, [-w, w], [h.zr[0] - 0.3, h.zr[1] + 0.55]) : { path: [[x, z]] };
+    if (o.jump) return this.jump(o.jump[0], 0, o.jump[1], () => this.walkTo(x, z, then, run));
+    this.path = o.path;
+    this.leg();
+  }
+  leg() {
+    const q2 = this.path.shift();
+    this.target = { x: q2[0], z: q2[1] };
+    this.stall = 0;
+    this.near = 9;
   }
   free() {
-    this.h.life?.clearToys();
+    this.h.life?.clearToys(this.kind);
     this.arc = null;
     if (this.busy) {
       this.busy = null;
@@ -2274,7 +2467,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
   react() {
     this.mood = "happy";
     this.mt = 1.6;
-    this.h.emitAt(this.head(), "cat", 4);
+    this.h.emitAt(this.head(), this.kind, 4);
     if (!this.busy && this.state !== "walk") this.enter(this.state === "sleep" ? "yawn" : pick(["belly", "pet", "knead", "tilt"]));
     this.h.onMeow?.();
   }
@@ -2311,7 +2504,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
         this.enter("land");
       }
     } else if (this.state === "walk" && this.target) {
-      const dx = this.target.x - ps.x, dz = this.target.z - ps.z, d = hypot(dx, dz), v = (this.run ? 1.7 : 0.52) * ss(0, 0.3, this.st) * (0.35 + 0.65 * min(1, d / 0.25));
+      const dx = this.target.x - ps.x, dz = this.target.z - ps.z, d = hypot(dx, dz), v = (this.run ? 1.7 : 0.52) * ss(0, 0.3, this.st) * (this.path.length ? 1 : 0.35 + 0.65 * min(1, d / 0.25));
       this.tyaw = atan2(dx, dz);
       const k = max(0, cos(wrap(this.tyaw - this.yaw)));
       ps.x += dx / (d || 1) * v * dt * k;
@@ -2321,9 +2514,12 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
         this.near = d;
         this.stall = 0;
       } else this.stall += dt;
-      if (d < 0.035 || this.stall > 1) {
-        this.target = null;
-        this.next();
+      if (d < (this.path.length ? 0.09 : 0.035) || this.stall > 1) {
+        if (this.path.length) this.leg();
+        else {
+          this.target = null;
+          this.next();
+        }
       }
     } else {
       if (!this.up) ps.y += (0 - ps.y) * min(1, dt * 16);
@@ -2359,7 +2555,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       }
     }
     if (this.mood && (this.mt -= dt) < 0) this.mood = null;
-    const L = this.busy?.k === "yarn" ? h.life.yarn.position : this.busy?.k === "fly" && !h.life.land ? h.life.fly.position : this.lookAt, tl = [0, 0];
+    const L = this.busy?.k === "yarn" ? h.life.yarn.position : /^(ball|fetch)$/.test(this.busy?.k) && h.life.ball.visible && !this.mouth ? h.life.ball.position : this.busy?.k === "fly" && !h.life.land ? h.life.fly.position : this.lookAt, tl = [0, 0];
     if (L && this.state !== "sleep") {
       const a = wrap(atan2(L.x - ps.x, L.z - ps.z) - this.yaw);
       tl[0] = clamp(a, -1, 1);
@@ -2377,7 +2573,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     }
     this.pose(dt);
     {
-      const w2 = this.mood || FACES[this.state] || (this.state === "sit" && this.st > 2 && sin(h.time * 0.5) > 0.55 ? "half" : "open"), T3 = this.ft ??= { e: w2, t: 1 };
+      const w2 = this.mood || this.F[this.state] || (this.state === "sit" && this.st > 2 && sin(h.time * 0.5) > 0.55 ? "half" : "open"), T3 = this.ft ??= { e: w2, t: 1 };
       if (w2 !== T3.e && T3.t >= 1) {
         T3.t = 0;
         T3.s = false;
@@ -2392,7 +2588,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
   }
   pose(dt) {
     const p = { ...REST };
-    POSES[this.state](this.st, p, this);
+    this.P[this.state](this.st, p, this);
     const c = this.fo.apply(this.bl.apply(p, dt), dt), b = this.b;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
@@ -2424,9 +2620,550 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     b.ct1.rotation.set(c.tx, 0, c.ty * 0.5);
     for (let i = 2; i < 5; i++) b["ct" + i].rotation.set(c.tc * -0.35 + c.tx * 0.12, 0, c.ty * 0.55 + sin(this.U.uTime.value * 1.6 - i * 0.8) * 0.07);
   }
+  /* อยู่กันหลายตัว: วาดขนชั้นเว้นชั้น (เก็บชั้นนอกสุดไว้ ขนจึงยาวเท่าเดิม) ภาระรวมไม่บวกตรงๆ */
+  sparse(on) {
+    for (const [i, f] of this.furs.entries()) {
+      const g = f.geometry, u = g.userData;
+      u.all ??= g.index;
+      if (on && !u.few) {
+        const P2 = u.per, N = u.all.count / P2, K = i ? 6 : 5, a = new Uint32Array(P2 * K);
+        for (let k = 0; k < K; k++) {
+          const q2 = Math.round((k + 1) * N / K) - 1;
+          a.set(u.all.array.subarray(q2 * P2, (q2 + 1) * P2), k * P2);
+        }
+        u.few = new THREE7.BufferAttribute(a, 1);
+      }
+      const x = on ? u.few : u.all;
+      if (g.index !== x) g.setIndex(x);
+    }
+  }
   lite() {
     this.U.uCut.value = 1;
     for (const f of this.furs) f.geometry.setDrawRange(0, f.geometry.userData.per * 6);
+  }
+};
+
+// src/pets.js
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+// src/dog.js
+var BROWN = ["#2a1410", "#7a4526", "#d08a4c"];
+var DOGS = [
+  { id: "shiba", name: "ชิบะ", scale: 1.2, coat: ["#e39a55", "#fff6e8", "#b9713a"], iris: BROWN },
+  { id: "corgi", name: "คอร์กี้", scale: 1.18, coat: ["#e8a25c", "#ffffff", "#c07a3e"], iris: BROWN },
+  { id: "golden", name: "โกลเดน", scale: 1.42, coat: ["#f2bd74", "#fff0d6", "#c98540"], iris: BROWN },
+  { id: "pom", name: "ปอม", scale: 1.02, coat: ["#f3b273", "#fff1dc", "#d98f4e"], iris: BROWN },
+  { id: "poodle", name: "พุดเดิ้ล", scale: 1.14, coat: ["#d9a47a", "#ecc7a2", "#a8734e"], iris: BROWN },
+  { id: "husky", name: "ฮัสกี้", scale: 1.42, coat: ["#a9b2c2", "#ffffff", "#5d6779"], iris: BLUE },
+  { id: "beagle", name: "บีเกิล", scale: 1.22, coat: ["#cf8f55", "#ffffff", "#4a3c3a"], iris: BROWN },
+  { id: "thai", name: "ไทยหลังอาน", scale: 1.34, coat: ["#cc9160", "#f0d3b0", "#54403a"], iris: ["#33220f", "#9a6a2c", "#e6b765"] }
+];
+var wag = (p, t, a = 0.45, v = 9) => {
+  const s = sin(t * v);
+  p.ty = s * a;
+  p.br += s * a * 0.06;
+  p.bz += s * a * 0.05;
+};
+var sit = (t, p) => {
+  POSES.sit(t, p);
+  p.tx = -0.45;
+  p.tc = 0.1;
+  p.hx = 0.4;
+};
+var P = {
+  ...POSES,
+  stand(t, p) {
+    POSES.stand(t, p);
+    wag(p, t, 0.4);
+  },
+  walk(t, p, c) {
+    POSES.walk(t, p, c);
+    p.hx = c.run ? -0.05 : 0.02 + sin(c.phase * 2) * 0.03;
+    p.tx = c.run ? 0.05 : 0.12;
+    p.ear = abs(sin(c.phase)) * (c.run ? 0.3 : 0.12);
+    wag(p, t, c.run ? 0.3 : 0.42, 10);
+    if (c.mouth) p.hx -= 0.12;
+  },
+  sit(t, p) {
+    sit(t, p);
+    wag(p, t, 0.42 * ss(-0.3, 0.5, sin(t * 0.7)), 9);
+    p.hr = sin(t * 0.7) * 0.09;
+  },
+  pant(t, p) {
+    sit(t, p);
+    wag(p, t, 0.5, 10);
+    const b = sin(t * 11);
+    p.hx = 0.34 + b * 0.012;
+    p.by += b * 25e-4;
+    p.cp = b * 0.012;
+  },
+  bow(t, p) {
+    const u = ss(0, 0.3, t) * (1 - ss(2, 2.4, t));
+    p.bp = 0.4 * u;
+    p.by = -0.045 * u + abs(sin(t * 6)) * 0.018 * u;
+    p.flu = p.fru = -1.2 * u;
+    p.rlu = p.rru = -0.36 * u;
+    p.hx = -0.5 * u;
+    p.tx = 0.25 * u;
+    wag(p, t, 0.6 * u, 14);
+  },
+  paw(t, p) {
+    sit(t, p);
+    const u = ss(0.1, 0.45, t);
+    p.fru = lerp(0.5, -1.35 + sin(t * 5) * 0.16, u);
+    p.frl = -0.35 * u;
+    p.hr = 0.16 * u;
+    p.br = -0.05 * u;
+    wag(p, t, 0.4, 9);
+  },
+  shake(t, p) {
+    const e = ss(0, 0.15, t) * (1 - ss(1.1, 1.5, t));
+    p.br = sin(t * 36) * 0.24 * e;
+    p.hr = sin(t * 36 + 0.9) * 0.34 * e;
+    p.ear = abs(sin(t * 36)) * 0.55 * e;
+    p.ty = sin(t * 36 - 0.9) * 0.7 * e;
+    p.by = -0.012 * e;
+    p.flu = p.rru = 0.08 * e;
+    p.fru = p.rlu = -0.08 * e;
+  },
+  scratch(t, p) {
+    sit(t, p);
+    const s = sin(t * 24);
+    p.rlu = -1.75 + s * 0.2;
+    p.rll = 1.75 - s * 0.15;
+    p.hr = -0.34 + s * 0.02;
+    p.hy = 0.25;
+    p.br = 0.16;
+    p.ear = 0.1 + s * 0.04;
+  },
+  bark(t, p) {
+    POSES.stand(t, p);
+    const b = max(0, sin(t * 9)) ** 3;
+    p.bp = -0.06 * b;
+    p.by = 0.01 * b;
+    p.hx = -0.08 - 0.24 * b;
+    p.cp = -0.08 * b;
+    p.flu = p.fru = -0.1 * b;
+    p.ear = b * 0.25;
+    wag(p, t, 0.5, 11);
+  },
+  chew(t, p) {
+    POSES.loaf(t, p);
+    const n = abs(sin(t * 7));
+    p.fll = p.frl = 0.1;
+    p.hx = 0.52 + n * 0.07;
+    p.hr = sin(t * 2.6) * 0.16;
+    p.tx = -0.55;
+    p.tc = 0.1;
+    wag(p, t, 0.35, 7);
+  },
+  loaf(t, p) {
+    POSES.loaf(t, p);
+    p.tx = -0.55;
+    p.tc = 0.1;
+    p.fll = p.frl = 0.15;
+    p.ty = sin(t * 1.6) * 0.25;
+  },
+  sleep(t, p) {
+    POSES.sleep(t, p);
+    p.tx = -0.6;
+    p.tc = 0.1;
+    p.ty = 0.3;
+    const k = sin(t * 0.45);
+    if (k > 0.9) {
+      p.fll += sin(t * 22) * 0.1;
+      p.rll += sin(t * 20) * 0.08;
+      p.ear = 0.12;
+    }
+  },
+  // ฝันว่าวิ่ง ขากระตุก
+  sniff(t, p) {
+    POSES.stand(t, p);
+    p.hx = 0.78 + sin(t * 13) * 0.035;
+    p.hy = sin(t * 1.4) * 0.35;
+    p.bp = 0.1;
+    p.by = -0.012;
+    p.tx = 0.15;
+    wag(p, t, 0.25, 6);
+  },
+  dig(t, p) {
+    const s = sin(t * 17);
+    p.bp = 0.24;
+    p.by = -0.022;
+    p.flu = -0.55 + s * 0.55;
+    p.fll = 0.25 - s * 0.2;
+    p.fru = -0.55 - s * 0.55;
+    p.frl = 0.25 + s * 0.2;
+    p.hx = 0.35;
+    p.rlu = p.rru = -0.2;
+    p.tx = 0.3;
+    wag(p, t, 0.6, 13);
+  },
+  tail(t, p, c) {
+    POSES.walk(t, p, { phase: t * 13, run: false });
+    p.hy = 0.75;
+    p.hx = 0.15;
+    p.bz = 0.12;
+    p.ty = 0.9;
+    p.tx = -0.1;
+  },
+  pet(t, p) {
+    sit(t, p);
+    const s = sin(t * 3);
+    p.hx = 0.24 + s * 0.05;
+    p.hr = s * 0.15;
+    p.ear = 0.22;
+    wag(p, t, 0.6, 13);
+  },
+  groove(t, p) {
+    sit(t, p);
+    const b = t * 2.2;
+    p.hr = sin(b) * 0.22;
+    p.hx = 0.3 + abs(sin(b)) * 0.06;
+    wag(p, t, 0.55, 4.4);
+  },
+  eat(t, p) {
+    POSES.eat(t, p);
+    wag(p, t, 0.5, 10);
+  }
+};
+var F = { ...FACES, stand: "open", pant: "pant", bow: "pant", paw: "pant", bark: "pant", pet: "pant", belly: "pant", groove: "happy", chew: "happy", scratch: "closed", shake: "closed", dig: "big", tail: "big", loaf: "open", sit: "open" };
+var H = { ...HOLD, bow: 2.4, paw: 4, shake: 1.55, scratch: 2.4, bark: 1.8, chew: 9, sniff: 4, dig: 3, tail: 2.6, pant: 5 };
+var FUR = { thai: 3, beagle: 4, poodle: 4, corgi: 5, shiba: 5 };
+var Dog = class extends Cat {
+  constructor(host, id) {
+    super(host, "dog");
+    const n = FUR[id] ?? 6;
+    this.shells = { body: n, head: n + 1 };
+    this.slot = "dog";
+    this.P = P;
+    this.F = F;
+    this.H = H;
+    this.pos.set(0.95, 0, 0.45);
+    this.yaw = this.tyaw = -0.4;
+  }
+  step(dt) {
+    if (this.state === "tail") this.tyaw += dt * 5.4;
+    this.mouth = this.h.life?.ball.by === this;
+    super.step(dt);
+  }
+  mouthAt(v) {
+    return this.b.chead.localToWorld(v.set(0, 5e-3, this.nose ?? 0.27));
+  }
+  lite() {
+    for (const f of this.furs) f.geometry.setDrawRange(0, f.geometry.userData.per * 5);
+  }
+  build(gl) {
+    super.build(gl);
+    const q2 = this.m.nose.geometry;
+    q2.computeBoundingBox();
+    this.nose = q2.boundingBox.max.z - 0.175;
+    this.m.nose.material.color.set("#38303a");
+    this.m.nose.material.roughness = 0.28;
+  }
+  react() {
+    this.mood = "pant";
+    this.mt = 1.8;
+    this.h.emitAt(this.head(), "dog", 4);
+    if (!this.busy && this.state !== "walk") {
+      this.unperch();
+      this.enter(this.state === "sleep" ? "stretch" : pick(["belly", "pet", "paw", "bow", "bark"]));
+      if (!"belly".includes(this.state)) this.tyaw = rand(-0.3, 0.3);
+    }
+    this.h.onMeow?.("dog");
+  }
+  // ลูกบอล: วิ่งไปคาบ เอามาวาง แล้วย่อตัวชวนเล่น
+  grab(then) {
+    const L = this.h.life, b = L.ball.position, on = () => this.busy && !this.held;
+    let n = 0;
+    const go = () => {
+      if (!on()) return;
+      const a = atan2(b.x - this.pos.x, b.z - this.pos.z), r = this.nose * this.scale + 0.02;
+      this.walkTo(b.x - sin(a) * r, b.z - cos(a) * r, () => {
+        if (!on()) return;
+        if (hypot(b.x - this.pos.x, b.z - this.pos.z) > r + 0.22 && ++n < 7) return go();
+        L.ball.by = this;
+        then();
+      }, true);
+    };
+    go();
+  }
+  playBall() {
+    const L = this.h.life, [x, z] = this.spot();
+    let n = 0;
+    L.clearToys("dog");
+    L.ball.position.set(x, 0.6, z);
+    L.ball.vel.set(rand(-0.6, 0.6), 0, rand(-0.3, 0.3));
+    L.toy("ball", 1, "dog");
+    const end = () => {
+      this.busy = null;
+      this.enter("pant");
+      L.toy("ball", 0);
+    }, loop2 = () => {
+      if (this.busy?.k !== "ball") return;
+      if (++n > 3) return end();
+      this.grab(() => {
+        const [a, c] = this.spot();
+        this.walkTo(a, c, () => {
+          L.drop(this, rand(0.7, 1.3));
+          this.enter("bow");
+          this.hold = 1.5;
+        });
+      });
+    };
+    this.busy = { k: "ball", loop: loop2 };
+    loop2();
+  }
+  chewBone() {
+    const L = this.h.life;
+    L.clearToys("dog");
+    const [x, z] = this.spot();
+    this.busy = { k: "bone", loop: () => {
+      if (this.state === "chew") {
+        this.busy = null;
+        L.toy("bone", 0);
+        this.enter("groom");
+      }
+    } };
+    this.walkTo(x, z, () => {
+      this.tyaw = pick([-0.5, 0.5]);
+      this.enter("chew");
+      const a = this.tyaw, r = this.nose * this.scale * 0.92;
+      L.bone.position.set(this.pos.x + sin(a) * r, 0.05, this.pos.z + cos(a) * r);
+      L.bone.rotation.y = a;
+      L.toy("bone", 1, "dog");
+    });
+  }
+  // ไปทักเพื่อนร่วมบ้าน
+  greet(k) {
+    const s = this.pos.x > k.pos.x ? 1 : -1;
+    this.busy = { k: "greet", loop: () => {
+      this.busy = null;
+      this.enter(pick(["bow", "pant"]));
+    } };
+    k.hold = max(k.hold, k.st + 5);
+    this.walkTo(k.pos.x + s * 0.62, k.pos.z + 0.06, () => {
+      this.enter("sniff");
+      this.hold = 1.8;
+      this.tyaw = -s * 1.5;
+      if (!k.busy && !k.up && k.state !== "sleep" && k.state !== "walk") {
+        k.enter(pick(["tilt", "sit", "swat"]));
+        k.tyaw = s * 1.2;
+      }
+    });
+  }
+  next() {
+    if (this.then) {
+      const f = this.then;
+      this.then = null;
+      return f();
+    }
+    if (this.busy) return this.busy.loop?.();
+    const h = this.h, r = Math.random();
+    if (!h.auto) {
+      if (this.state !== "sleep" && this.state !== "loaf") this.enter("sit");
+      return;
+    }
+    if (this.state === "sleep") return this.enter(pick(["stretch", "shake"]));
+    const free = !this.up && this.state !== "walk" && this.state !== "sleep";
+    if (free && h.life) {
+      if (r < 0.1) return this.playBall();
+      if (r < 0.17) return this.chewBone();
+      const k = h.pets.cat;
+      if (r < 0.24 && k && !k.busy && !k.up && !k.held) return this.greet(k);
+      if (r < 0.38 && h.room3?.on.dog?.userData.cat) return this.perch();
+    }
+    const q2 = Math.random();
+    if (this.state !== "walk" && q2 < 0.5) {
+      const [x, z] = this.spot();
+      this.walkTo(x, z, null, Math.random() < 0.25);
+      return;
+    }
+    this.enter(pick(["sit", "sit", "pant", "pant", "loaf", "sniff", "scratch", "shake", "bow", "belly", "tilt", "stretch", "tail", "bark", "dig", "yawn", "sleep"]));
+    if (this.state !== "tail") this.tyaw = rand(-0.7, 0.7);
+    if (this.state === "sleep") this.hold = rand(12, 20);
+  }
+  pose(dt) {
+    super.pose(dt);
+    if (this.up && this.h.room3?.on.dog?.userData.low) {
+      this.b.ct1.rotation.x -= 0.5;
+    }
+  }
+  // อยู่ในบ้าน หางไม่ทะลุหลังคา
+  perch() {
+    const u = this.h.room3?.on.dog?.userData;
+    if (u?.toys) return this.playBall();
+    super.perch();
+  }
+};
+P.groom = (t, p) => {
+  P.loaf(t, p);
+  p.hx = 0.2 + abs(sin(t * 5)) * 0.05;
+};
+F.groom = "lick";
+H.groom = 2.4;
+
+// src/pets.js
+var PET_V = 1;
+var PETS = [{ key: "cat", name: "แมว", items: CATS }, { key: "dog", name: "หมา", items: DOGS }];
+var DEFAULT_PETS = { cat: "white", dog: "none" };
+var tidyPets = (o) => Object.fromEntries(PETS.map((p) => [p.key, o?.[p.key] === "none" || p.items.some((i) => i.id === o?.[p.key]) ? o[p.key] : DEFAULT_PETS[p.key]]));
+var petKit = {
+  petAll() {
+    return Object.values(this.pets);
+  },
+  petShow() {
+    const on = !!this.decor;
+    this.petBox.cat?.sparse(this.petAll().length > 1);
+    for (const k in this.petBox) {
+      const p = this.petBox[k], v = on && this.pets[k] === p;
+      p.root.visible = p.blob.visible = v;
+    }
+  },
+  petAdd(k, p) {
+    p.blob = this.blob.clone();
+    p.blob.material = this.blob.material.clone();
+    this.scene.add(p.root, p.blob);
+    this.petBox[k] = p;
+  },
+  petDrop(k) {
+    const p = this.petBox[k];
+    if (!p) return;
+    p.root.removeFromParent();
+    p.blob.removeFromParent();
+    p.blob.material.dispose();
+    p.tex.dispose();
+    p.root.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.dispose();
+        o.material.dispose();
+        o.skeleton?.dispose();
+      }
+    });
+    delete this.petBox[k];
+  },
+  /* เปลี่ยนสัตว์เลี้ยง · คืน Promise ที่จบเมื่อขึ้นจอแล้ว · โหลดไม่ได้ = อยู่แบบเดิม สั่งใหม่ได้ · สั่งซ้อนกันใช้คำสั่งล่าสุด */
+  setPets(o) {
+    this.wake?.();
+    const c = this.petCfg = tidyPets({ ...this.petCfg, ...o });
+    if (!this.ready) return Promise.resolve();
+    return this.petP = (this.petP ?? Promise.resolve()).catch(() => {
+    }).then(async () => {
+      if (c !== this.petCfg) return;
+      this.petWait = true;
+      try {
+        await this.petPut(c);
+      } finally {
+        this.petWait = false;
+      }
+    });
+  },
+  async petPut(c) {
+    const out = (k) => {
+      const p = this.pets[k];
+      if (!p) return;
+      if (this.duo && this.cat === p) this.endScene();
+      p.free();
+      p.held = null;
+      delete this.pets[k];
+    };
+    {
+      const p = this.petBox.cat;
+      if (p) {
+        if (c.cat === "none") out("cat");
+        else {
+          if (p.breed !== c.cat) {
+            p.dress(CATS.find((i) => i.id === c.cat));
+            if (this.pets.cat) this.petPuff(p);
+          }
+          if (!this.pets.cat) {
+            this.pets.cat = p;
+            p.enter("sit");
+            this.petPuff(p);
+          }
+        }
+      }
+    }
+    if (c.dog === "none") {
+      out("dog");
+      this.petDrop("dog");
+    } else if (this.pets.dog?.breed !== c.dog) {
+      let g;
+      try {
+        const r = await fetch(`${this.petUrl ?? "pets/"}dog-${c.dog}.glb?v=${PET_V}`).catch(() => ({}));
+        if (!r.ok) throw new Error("โหลดสัตว์เลี้ยงไม่ได้ เช็คอินเทอร์เน็ตแล้วลองอีกครั้ง");
+        const L = new GLTFLoader();
+        L.setMeshoptDecoder(MeshoptDecoder);
+        g = await L.parseAsync(await r.arrayBuffer(), "");
+      } catch (e) {
+        this.petShow();
+        this.catHat();
+        if (c === this.petCfg) this.petCfg = { ...c, dog: this.pets.dog?.breed ?? "none" };
+        throw e;
+      }
+      if (c !== this.petCfg) return;
+      const old = this.pets.dog, p = new Dog(this, c.dog);
+      p.build(g);
+      if (this.thinK && this.thinK < 4) p.lite();
+      p.dress(DOGS.find((i) => i.id === c.dog));
+      if (old) {
+        p.pos.copy(old.pos);
+        p.pos.y = 0;
+        p.yaw = p.tyaw = old.yaw;
+      }
+      out("dog");
+      this.petDrop("dog");
+      this.petAdd("dog", p);
+      p.root.visible = p.blob.visible = false;
+      if (!this.sync) await new Promise((ok) => {
+        (this.jobs ??= []).unshift(() => this.warmDraw([p.root, p.blob]), ok);
+        this.warmed = false;
+        this.wake?.();
+      });
+      this.pets.dog = p;
+      this.petSpot(p);
+      p.enter("sit");
+      this.petPuff(p);
+    }
+    this.petShow();
+    this.catHat();
+    this.wake?.();
+  },
+  /* ตัวใหม่ลงที่ว่างใกล้จุดเดิม ไม่ไปโผล่หลังของในซอก */
+  petSpot(p) {
+    const r = this.room3;
+    if (!r) return;
+    const w = Math.max(this.bound[1] + 0.35, r.half - 0.35), q2 = r.nook(p.pos.x, p.pos.z, 0.2, [-w, w], [0, this.zr[1] + 0.4]);
+    if (!q2) return;
+    const o = r.route({ x: this.pos.x + (q2.x > this.pos.x ? 0.4 : -0.4), z: 0.55 }, q2.x, q2.z, 0.175, [-w, w], [this.zr[0] - 0.3, this.zr[1] + 0.55]), e = o.jump ?? [q2.x, q2.z];
+    p.pos.x = e[0];
+    p.pos.z = e[1];
+  },
+  petPuff(p) {
+    if (this.decor && !this.sync) {
+      p.root.position.copy(p.pos);
+      p.root.updateMatrixWorld(true);
+      this.emitAt(p.head(), "wear", 4);
+    }
+  },
+  petStep(dt, look) {
+    const L = this.petAll();
+    for (const p of L) {
+      p.lookAt = look(p);
+      p.step(dt);
+    }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j];
+      if ([a, b].some((p) => p.up || p.arc || p.held || p.falling)) continue;
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = hypot(dx, dz), R3 = 0.46;
+      if (d >= R3) continue;
+      const k = (R3 - d) * Math.min(1, dt * 4), w = !a.busy === !b.busy ? 0.5 : a.busy ? 0 : 1, x = d > 0.01 ? dx / d : 1, z = d > 0.01 ? dz / d : 0;
+      a.pos.x -= x * k * w;
+      a.pos.z -= z * k * w;
+      b.pos.x += x * k * (1 - w);
+      b.pos.z += z * k * (1 - w);
+    }
   }
 };
 
@@ -2995,15 +3732,15 @@ var SILL = 1.02;
 var SPRING = 1.72;
 var WR = WW / 2;
 var ZF = ZB + 0.11;
-var FURN2 = ["bed", "desk", "plant", "lamp", "rug", "shelf", "deco", "side", "hobby", "pet", "season", "seasonwall"];
-var COLORED = { rug: "rugColor", bed: "bedColor", chair: "chairColor", pet: "petColor" };
+var FURN2 = ["bed", "desk", "plant", "lamp", "rug", "shelf", "deco", "side", "hobby", "pet", "dog", "season", "seasonwall"];
+var COLORED = { rug: "rugColor", bed: "bedColor", chair: "chairColor", pet: "petColor", dog: "dogColor" };
 var Room = class {
   constructor(lights, cfg = {}) {
     const g = this.g = new THREE9.Group(), std = (o) => new THREE9.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6, sheenColor: "#ffffff", ...o }), two2 = { side: 2, shadowSide: THREE9.BackSide };
     const M = this.M = { matte: std({}), gloss: std({ roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.5 }), leaf: std({ roughness: 0.7, ...two2 }), glow: new THREE9.MeshBasicMaterial({ vertexColors: true }), curtain: std({ ...two2, transparent: true, opacity: 0.8, forceSinglePass: true }) };
     const fur = () => {
       const m = new THREE9.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, depthWrite: true });
-      m.onBeforeCompile = FUR;
+      m.onBeforeCompile = FUR2;
       return m;
     };
     M.fur = fur();
@@ -3034,10 +3771,10 @@ var Room = class {
       this.win = k.into(new THREE9.Group(), M);
       const u = new Kit();
       for (const s of [-1, 1]) {
-        const cu = new THREE9.PlaneGeometry(0.4, 1.72, 60, 20), P2 = cu.attributes.position;
-        for (let i = 0; i < P2.count; i++) {
-          const x = P2.getX(i), y = P2.getY(i), pinch = 1 - 0.42 * Math.exp(-(((y + 0.22) / 0.3) ** 2));
-          P2.setXYZ(i, (x - s * 0.16) * pinch + s * 0.16, y, sin(x * 44 + y * 0.8) * 0.034 * pinch + 0.02);
+        const cu = new THREE9.PlaneGeometry(0.4, 1.72, 60, 20), P3 = cu.attributes.position;
+        for (let i = 0; i < P3.count; i++) {
+          const x = P3.getX(i), y = P3.getY(i), pinch = 1 - 0.42 * Math.exp(-(((y + 0.22) / 0.3) ** 2));
+          P3.setXYZ(i, (x - s * 0.16) * pinch + s * 0.16, y, sin(x * 44 + y * 0.8) * 0.034 * pinch + 0.02);
         }
         cu.computeVertexNormals();
         u.add("curtain", cu, "#ffffff", [WX + s * (WR + 0.1), 1.72, ZF + 0.1]);
@@ -3051,8 +3788,8 @@ var Room = class {
       glass.lineTo(-WR, 0);
       glass.absarc(0, 0, WR, PI, 0, true);
       glass.lineTo(WR, SILL - SPRING);
-      const gg = new THREE9.ShapeGeometry(glass, 48), P = gg.attributes.position, uv = gg.attributes.uv, H = WR + SPRING - SILL;
-      for (let i = 0; i < P.count; i++) uv.setXY(i, (P.getX(i) + WR) / WW, (P.getY(i) - (SILL - SPRING)) / H);
+      const gg = new THREE9.ShapeGeometry(glass, 48), P2 = gg.attributes.position, uv = gg.attributes.uv, H2 = WR + SPRING - SILL;
+      for (let i = 0; i < P2.count; i++) uv.setXY(i, (P2.getX(i) + WR) / WW, (P2.getY(i) - (SILL - SPRING)) / H2);
       this.glassG = gg;
       this.day = new THREE9.Mesh(gg, new THREE9.MeshBasicMaterial({ map: new THREE9.Texture() }));
       this.nite = new THREE9.Mesh(gg, new THREE9.MeshBasicMaterial({ map: new THREE9.Texture(), transparent: true, opacity: 0 }));
@@ -3143,8 +3880,8 @@ var Room = class {
     this.layout(2.45, false);
   }
   mapBox(w, h, d, r, n, p, ax) {
-    const q2 = new RoundedBoxGeometry2(w, h, d, n, r).translate(...p), P = q2.attributes.position, uv = q2.attributes.uv, c = new Float32Array(P.count * 3).fill(1);
-    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i), ax === "xz" ? -P.getZ(i) : P.getY(i));
+    const q2 = new RoundedBoxGeometry2(w, h, d, n, r).translate(...p), P2 = q2.attributes.position, uv = q2.attributes.uv, c = new Float32Array(P2.count * 3).fill(1);
+    for (let i = 0; i < P2.count; i++) uv.setXY(i, P2.getX(i), ax === "xz" ? -P2.getZ(i) : P2.getY(i));
     q2.setAttribute("color", new THREE9.BufferAttribute(c, 3));
     return q2;
   }
@@ -3242,10 +3979,10 @@ var Room = class {
         mesh(this.bgm ??= new THREE9.SphereGeometry(0.03, 12, 9), this.bulbM[i % 3], p, [0, 0, 0], false);
       },
       cover: (L, W2, y) => {
-        const q2 = new THREE9.Group(), kk = new Kit(), g = sph(1, 30).clone(), P = g.attributes.position;
-        for (let i = 0; i < P.count; i++) {
-          const x = P.getX(i), v = P.getY(i), z = P.getZ(i);
-          P.setXYZ(i, x * 0.6, max(-0.02, v) * (0.34 + 0.05 * sin(x * 5) + 0.02 * cos(z * 9)), z * W2 * 0.54);
+        const q2 = new THREE9.Group(), kk = new Kit(), g = sph(1, 30).clone(), P2 = g.attributes.position;
+        for (let i = 0; i < P2.count; i++) {
+          const x = P2.getX(i), v = P2.getY(i), z = P2.getZ(i);
+          P2.setXYZ(i, x * 0.6, max(-0.02, v) * (0.34 + 0.05 * sin(x * 5) + 0.02 * cos(z * 9)), z * W2 * 0.54);
         }
         g.computeVertexNormals();
         kk.add("fuzzA", g, "#ffffff");
@@ -3406,10 +4143,10 @@ var Room = class {
   seasonId() {
     return this.idOf("season");
   }
-  catHat() {
+  catHat(who = "cat") {
     const id = this.seasonId();
     if (!CAT_HAT[id]) return null;
-    return (this.hats ??= {})[id] ??= (() => {
+    return (this.hats ??= {})[who + id] ??= (() => {
       const k = new Kit();
       CAT_HAT[id](k);
       return k.into(new THREE9.Group(), this.M);
@@ -3436,7 +4173,7 @@ var Room = class {
     }
     for (const i of f.gifts) if (!this.cache["gift:" + i]) o.push({ pre: () => this.draft("gift", i), step: () => this.dr["gift:" + i]?.[1].shift()?.(), make: () => this.make("gift", i) });
     if (f.trim !== "none" && !this.trims[f.trim]) o.push({ pre: () => this.trim(f.trim, true), n: 12, step: () => this.trimStep(), make: () => this.trim(f.trim) });
-    for (const [p, k, F] of [["w", "wall", wallTex], ["f", "floor", floorTex], ["v", "view", (i) => viewTex(i, false)], ["n", "view", (i) => viewTex(i, true)]]) if (!this.T[p + f[k]]) o.push({ tex: () => this.tex(p, f[k], () => F(f[k])) });
+    for (const [p, k, F2] of [["w", "wall", wallTex], ["f", "floor", floorTex], ["v", "view", (i) => viewTex(i, false)], ["n", "view", (i) => viewTex(i, true)]]) if (!this.T[p + f[k]]) o.push({ tex: () => this.tex(p, f[k], () => F2(f[k])) });
     return o;
   }
   tex(kind, id, f) {
@@ -3453,9 +4190,9 @@ var Room = class {
     if (any("curtain")) this.curt.visible = f.curtain !== "none";
     if (any("curtainColor")) this.M.curtain.color.set(f.curtainColor);
     if (any("wallColor")) {
-      const P = this.wallMain.geometry.attributes, B = new THREE9.Color(f.wallColor), A = new THREE9.Color(f.wallColor).lerp(new THREE9.Color("#ffffff"), 0.86), q2 = new THREE9.Color();
-      for (let i = 0; i < P.position.count; i++) q2.copy(A).lerp(B, ss(0.2, 3.2, P.position.getY(i))).toArray(P.color.array, i * 3);
-      P.color.needsUpdate = true;
+      const P2 = this.wallMain.geometry.attributes, B = new THREE9.Color(f.wallColor), A = new THREE9.Color(f.wallColor).lerp(new THREE9.Color("#ffffff"), 0.86), q2 = new THREE9.Color();
+      for (let i = 0; i < P2.position.count; i++) q2.copy(A).lerp(B, ss(0.2, 3.2, P2.position.getY(i))).toArray(P2.color.array, i * 3);
+      P2.color.needsUpdate = true;
     }
     if (any("view")) {
       this.day.material.map = this.tex("v", f.view, () => viewTex(f.view, false));
@@ -3518,7 +4255,7 @@ var Room = class {
   // ---------- ตำแหน่ง ----------
   fpOf(k) {
     const u = this.on[k]?.userData;
-    return u?.fp || (k === "rug" ? [2, 1.3] : k === "pet" ? [0.7, 0.6] : [0.4, 0.4]);
+    return u?.fp || (k === "rug" ? [2, 1.3] : k === "pet" || k === "dog" ? [0.7, 0.6] : [0.4, 0.4]);
   }
   lim(k) {
     const [w, d] = this.fpOf(k);
@@ -3534,7 +4271,7 @@ var Room = class {
   }
   // โต๊ะอยู่ฝั่งซ้าย = หันกลับด้าน
   rects(k, p) {
-    if (k === "rug" || ONWALL.has(k) || k === "pet" && !this.on.pet?.userData.fp) return [];
+    if (k === "rug" || ONWALL.has(k) || (k === "pet" || k === "dog") && !this.on[k]?.userData.fp) return [];
     const [x, z] = p || this.at(k), [w, d] = this.fpOf(k), r = [[x - w / 2, x + w / 2, z - d / 2, z + d / 2]];
     if (k === "desk") {
       const s = this.stoolAt(x, z);
@@ -3651,6 +4388,58 @@ var Room = class {
       }
     }
     return best;
+  }
+  /* ทางเดินอ้อมของ: ทางตรงโล่ง = ไปตรงๆ · ไม่โล่ง = ค้นบนตารางหยาบแล้วดึงให้ตรง · ติดอยู่ในซอก = jump บอกจุดที่ต้องกระโดดออกไปก่อน */
+  clear(x0, z0, x1, z1, r) {
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.05);
+    for (let i = 0; i <= n; i++) if (!this.free(lerp(x0, x1, i / n), lerp(z0, z1, i / n), r)) return false;
+    return true;
+  }
+  route(p, x, z, r, bx, bz) {
+    if (this.clear(p.x, p.z, x, z, r)) return { path: [[x, z]] };
+    const S = 0.11, W2 = Math.max(2, Math.ceil((bx[1] - bx[0]) / S)), H2 = Math.max(2, Math.ceil((bz[1] - bz[0]) / S)), X = (i2) => lerp(bx[0], bx[1], i2 / W2), Z = (j) => lerp(bz[0], bz[1], j / H2), id = (i2, j) => j * (W2 + 1) + i2, N = (W2 + 1) * (H2 + 1), ok = new Uint8Array(N), from = new Int32Array(N).fill(-1);
+    for (let j = 0; j <= H2; j++) for (let i2 = 0; i2 <= W2; i2++) ok[id(i2, j)] = this.free(X(i2), Z(j), r) ? 1 : 0;
+    const near2 = (a, b, f) => {
+      let q2 = -1, d = 1e9;
+      for (let j = 0; j <= H2; j++) for (let i2 = 0; i2 <= W2; i2++) {
+        const k2 = id(i2, j), e = Math.hypot(X(i2) - a, Z(j) - b);
+        if (e < d && f(k2)) {
+          d = e;
+          q2 = k2;
+        }
+      }
+      return q2;
+    }, at = (k2) => [X(k2 % (W2 + 1)), Z(k2 / (W2 + 1) | 0)];
+    const goal = near2(x, z, (k2) => ok[k2]);
+    if (goal < 0) return { path: [[x, z]] };
+    const end = this.free(x, z, r) ? [x, z] : at(goal), Q = [goal];
+    from[goal] = goal;
+    for (let h = 0; h < Q.length; h++) {
+      const k2 = Q[h], i2 = k2 % (W2 + 1), j = k2 / (W2 + 1) | 0;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const u = i2 + a, v = j + b, q2 = id(u, v);
+        if (u >= 0 && u <= W2 && v >= 0 && v <= H2 && ok[q2] && from[q2] < 0) {
+          from[q2] = k2;
+          Q.push(q2);
+        }
+      }
+    }
+    let k = near2(p.x, p.z, (q2) => from[q2] >= 0);
+    const s = at(k), out = Math.hypot(s[0] - p.x, s[1] - p.z) > 0.2, C2 = [s];
+    while (k !== goal) {
+      k = from[k];
+      C2.push(at(k));
+    }
+    C2.push(end);
+    const path = [];
+    let c = s, i = 0;
+    while (i < C2.length - 1) {
+      let j = C2.length - 1;
+      while (j > i + 1 && !this.clear(c[0], c[1], C2[j][0], C2[j][1], r - 0.02)) j--;
+      path.push(c = C2[j]);
+      i = j;
+    }
+    return { path, jump: out ? s : null };
   }
   // ---------- โหมดจัดห้อง ----------
   pick(ray) {
@@ -3848,7 +4637,7 @@ var Room = class {
     p.needsUpdate = true;
   }
 };
-function FUR(s) {
+function FUR2(s) {
   s.uniforms.uFur = { value: furTex() };
   s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aSh; varying float vS; varying vec3 vR;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvS=aSh; vR=position; float ln=.052*(.75+.25*sin(position.x*23.+sin(position.y*19.))*sin(position.z*27.+position.y*9.)); transformed+=normalize(normal)*ln*aSh+vec3(.10,-.45,.06)*ln*aSh*aSh;");
   s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vS; varying vec3 vR; uniform highp sampler3D uFur;").replace("#include <color_fragment>", `#include <color_fragment>
@@ -3916,8 +4705,8 @@ var RoomLayer = class {
     if (k !== this.key) {
       this.key = k;
       this.n++;
-      const W2 = h.canvas.width, H = h.canvas.height;
-      if (this.rt.width !== W2 || this.rt.height !== H) this.rt.setSize(W2, H);
+      const W2 = h.canvas.width, H2 = h.canvas.height;
+      if (this.rt.width !== W2 || this.rt.height !== H2) this.rt.setSize(W2, H2);
       this.tag();
       L.set(1);
       h.glow.intensity = 0;
@@ -4074,15 +4863,15 @@ var Stage = class {
       k.into(o, M);
       g.add(o);
       return o;
-    }, BR = tone("#d3a06d", "#e9c297", 0, 0.46), W2 = 1.02, D = 0.6, H = 0.42;
+    }, BR = tone("#d3a06d", "#e9c297", 0, 0.46), W2 = 1.02, D = 0.6, H2 = 0.42;
     this.box = mk((k) => {
       k.add("matte", box(W2, 0.03, D, 0.012), "#b98a5c", [0, 0.02, 0]);
       for (const s of [-1, 1]) {
-        k.add("matte", box(W2, H, 0.03, 0.012), BR, [0, H / 2, s * D / 2]);
-        k.add("matte", box(0.03, H, D, 0.012), BR, [s * W2 / 2, H / 2, 0]);
-        k.add("matte", box(0.21, 0.022, D * 0.95, 0.01), "#efcfa6", [s * (W2 / 2 + 0.085), H - 0.055, 0], [0, 0, -s * 0.62]);
+        k.add("matte", box(W2, H2, 0.03, 0.012), BR, [0, H2 / 2, s * D / 2]);
+        k.add("matte", box(0.03, H2, D, 0.012), BR, [s * W2 / 2, H2 / 2, 0]);
+        k.add("matte", box(0.21, 0.022, D * 0.95, 0.01), "#efcfa6", [s * (W2 / 2 + 0.085), H2 - 0.055, 0], [0, 0, -s * 0.62]);
       }
-      k.add("matte", box(W2 * 0.95, 0.022, 0.19, 0.01), "#efcfa6", [0, H - 0.055, D / 2 + 0.075], [0.72, 0, 0]);
+      k.add("matte", box(W2 * 0.95, 0.022, 0.19, 0.01), "#efcfa6", [0, H2 - 0.055, D / 2 + 0.075], [0.72, 0, 0]);
       k.add("matte", box(0.1, 0.2, 6e-3, 2e-3), "#f7e3bd", [0, 0.1, D / 2 + 0.017]);
       for (const s of [-1, 1]) k.add("matte", new THREE11.SphereGeometry(0.034, 14, 10), "#ff9fb0", [s * 0.022 + 0.32, 0.19, D / 2 + 0.012], [0, 0, 0], [1, 1, 0.3]);
       k.add("matte", new THREE11.ConeGeometry(0.05, 0.062, 16), "#ff9fb0", [0.32, 0.15, D / 2 + 0.012], [PI, 0, 0], [1, 1, 0.3]);
@@ -4138,31 +4927,31 @@ var Stage = class {
   }
 };
 function shoot(h, name, u, ctx, x, y, px, phones = !!h.outfit.headphones) {
-  const F = SCENES[name], R3 = h.renderer, cv2 = h.canvas, S = h.stage3 ??= new Stage(h), S0 = min(cv2.width, cv2.height, px), pr = R3.getPixelRatio();
+  const F2 = SCENES[name], R3 = h.renderer, cv2 = h.canvas, S = h.stage3 ??= new Stage(h), S0 = min(cv2.width, cv2.height, px), pr = R3.getPixelRatio();
   const keep = { state: h.state, st: h.st, bl: h.bl, fo: h.fo, sp: h.sp, seat: h.seat, pops: h.pops, wig: h.wig, pat: h.pat, yaw: h.yaw, tyaw: h.tyaw, cur: h.cur, tune1: h.tune1, held: h.held, falling: h.falling, tail: h.tail }, was = [], hide = (o) => {
     was.push([o, o.visible]);
     o.visible = false;
   };
   const lit = [...h.pl, h.key, h.rim, h.fill].map((l) => [l, l.intensity]), kc = h.key.color.clone(), env = h.scene.environmentIntensity, gp = h.ground.position.clone(), go = h.ground.material.opacity, gs = h.ground.scale.clone(), rp = h.root.position.clone(), ry = h.root.rotation.y, rs = h.root.scale.x, sw = h.sp.sway.clone(), kp = h.key.position.clone(), kt = h.key.target.position.clone();
   try {
-    const at = F.at || [0, 0], thru = { apply: (p) => p };
+    const at = F2.at || [0, 0], thru = { apply: (p) => p };
     Object.assign(h, { st: u, bl: thru, fo: thru, pops: [], seat: false, wig: 0, pat: 0, tune1: null, held: null, falling: false, tail: null, state: "film" });
     h.sp = { ...keep.sp, ax: 0, az: 0, sx: -0.03, sz: 0, swing: 0, sq: 0, lhx: 0, lhy: 0, hood: h.hooded ? 1 : 0, phones: phones ? 1 : 0 };
     h.sp.sway.set(0, 0, 0);
-    h.filming = F;
+    h.filming = F2;
     for (const o of h.scene.children) if (!o.isLight && o !== h.root && o !== h.ground && o !== S.g && !lit.some((l) => l[0].target === o)) hide(o);
     for (const o of Object.values(h.life.held)) hide(o);
     S.g.visible = true;
     S.hide();
     h.ground.visible = true;
     h.root.position.set(at[0], 0, at[1]);
-    h.root.rotation.y = F.yaw;
+    h.root.rotation.y = F2.yaw;
     h.root.scale.setScalar(1);
     h.wear();
     h.pose(0);
     h.console.visible = h.pillow.visible = false;
     h.root.updateMatrixWorld(true);
-    if (F.at) {
+    if (F2.at) {
       if (!S.rel) {
         const p = u;
         h.st = 0.44;
@@ -4174,8 +4963,8 @@ function shoot(h, name, u, ctx, x, y, px, phones = !!h.outfit.headphones) {
         h.root.updateMatrixWorld(true);
       }
     }
-    F.move(u, S);
-    h.face.draw({ eye: "open", mouth: "smile", blush: 1, brow: 0, browy: 0, blink: 0, pop: 1, mpop: 1, t: 0, ...((f) => ({ ...f, lx: f.look?.[0] || 0, ly: f.look?.[1] || 0 }))(F.face(u)) });
+    F2.move(u, S);
+    h.face.draw({ eye: "open", mouth: "smile", blush: 1, brow: 0, browy: 0, blink: 0, pop: 1, mpop: 1, t: 0, ...((f) => ({ ...f, lx: f.look?.[0] || 0, ly: f.look?.[1] || 0 }))(F2.face(u)) });
     for (const l of h.pl) l.intensity = 0;
     h.key.intensity = 0.84;
     h.key.color.set("#fff6ee");
@@ -4185,7 +4974,7 @@ function shoot(h, name, u, ctx, x, y, px, phones = !!h.outfit.headphones) {
     h.ground.material.opacity = 0.15;
     h.key.target.position.set(0, 0.95, 0);
     h.key.position.set(-1.7, 5.15, 3.6);
-    const c = S.cam, q2 = F.cam;
+    const c = S.cam, q2 = F2.cam;
     c.position.set(q2[0], q2[1], q2[2]);
     c.lookAt(q2[3], q2[4], q2[5]);
     c.layers.set(0);
@@ -4392,11 +5181,11 @@ var tor = (R3, r, a = 14, b = 56) => new THREE12.TorusGeometry(R3, r, a, b).rota
 var tube2 = (p, r, n = 40, m = 10, closed = false) => new THREE12.TubeGeometry(new THREE12.CatmullRomCurve3(p.map((q2) => V3(...q2)), closed), n, r, m, closed);
 var lathe2 = (p, n = 72, k = 36) => new THREE12.LatheGeometry(new THREE12.SplineCurve(p.map((q2) => new THREE12.Vector2(...q2))).getPoints(k), n);
 var bend = (g, f) => {
-  const P = g.attributes.position, v = V3(0, 0, 0);
-  for (let i = 0; i < P.count; i++) {
-    v.fromBufferAttribute(P, i);
+  const P2 = g.attributes.position, v = V3(0, 0, 0);
+  for (let i = 0; i < P2.count; i++) {
+    v.fromBufferAttribute(P2, i);
     f(v, i);
-    P.setXYZ(i, v.x, v.y, v.z);
+    P2.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
   return g;
@@ -4704,8 +5493,8 @@ var BAGS = {
       k.add("white", put(box2(0.196, 6e-3, 6e-3, 3e-3), [0, -0.088, 0.0435]));
     },
     strap(k, x, z, s) {
-      const P = [[0.115, 0.515, z[1]], [0.06, 0.64, z[0]], [-0.02, 0.78, z[0] * 1], [-0.1, 0.92, z[0] * 0.8], [-0.155, 1.005, z[0] * 0.32], [-0.15, 1.01, -z[2] * 0.35], [-0.1, 0.92, -z[2] * 0.86], [0, 0.77, -z[2]], [0.12, 0.64, -z[2] * 0.92], [x * 0.94, 0.54, -z[2] * 0.35], [x * 1.02, 0.505, z[1] * 0.35], [0.268, 0.505, z[1] * 0.86]];
-      k.add("main", tube2(P, 0.0115, 110, 8));
+      const P2 = [[0.115, 0.515, z[1]], [0.06, 0.64, z[0]], [-0.02, 0.78, z[0] * 1], [-0.1, 0.92, z[0] * 0.8], [-0.155, 1.005, z[0] * 0.32], [-0.15, 1.01, -z[2] * 0.35], [-0.1, 0.92, -z[2] * 0.86], [0, 0.77, -z[2]], [0.12, 0.64, -z[2] * 0.92], [x * 0.94, 0.54, -z[2] * 0.35], [x * 1.02, 0.505, z[1] * 0.35], [0.268, 0.505, z[1] * 0.86]];
+      k.add("main", tube2(P2, 0.0115, 110, 8));
     }
   },
   hand: { make(k) {
@@ -5244,6 +6033,18 @@ Object.assign(POSES2, {
     p.nr = sin(t * 0.9) * 0.09;
     p.cr = -s * 0.04;
   },
+  // ขว้างลูกบอล: เงื้อไปหลัง แล้วเหวี่ยงไปหน้า (ปล่อยที่ .62 วินาที)
+  throw(t, p, c) {
+    const s = c.side, a = ss(0, 0.42, t), b = ss(0.48, 0.68, t), o = ss(1, 1.4, t);
+    POSES2.idle(t, p);
+    one(p, s, lerp(lerp(0.37, 0.5, a), 0.36, b), lerp(lerp(lerp(0.52, 1.16, a), 0.98, b), 0.56, o), lerp(lerp(lerp(0.05, -0.16, a), 0.46, b), 0.1, o), [0.9, -0.5, -0.3]);
+    p[s > 0 ? "lgrip" : "rgrip"] = 1 - b;
+    p[s > 0 ? "lopen" : "ropen"] = b * (1 - o);
+    p.cy = s * (0.3 * a - 0.55 * b * (1 - o));
+    p.cx = -0.06 * a + 0.16 * b * (1 - o);
+    p.ny = -p.cy * 0.5;
+    p.sq = -0.02 * a + 0.02 * b;
+  },
   feed(t, p, c) {
     const u = ss(0.1, 0.5, t) * (1 - ss(1.1, 1.6, t)), s = c.side;
     POSES2.idle(t, p);
@@ -5302,7 +6103,7 @@ var FACES2 = {
 };
 POSES2.film = (t, p, c) => c.filming.pose(t, p);
 var BLEND = { sleep: 1.1, sit: 0.75, dangle: 0.6, game: 0.7, held: 0.24, land: 0.11, hop: 0.2, cheer: 0.3, walk: 0.42, clap: 0.35, spin: 0.3 };
-var LOOP = { petcat: 9, playcat: 13, desk: 16, wave: 2.6, cheer: 2.55, dance: 7.2, think: 4.5, shy: 3.2, stretch: 3.2, hop: 0.8, land: 0.45, dizzy: 3, look: 4.6, tap: 3.5, wai: 2.7, peace: 3, clap: 2.8, spin: 1.7, water: 8, tea: 15.6, read: 23, guitar: 20, paint: 15, feed: 1.9 };
+var LOOP = { petcat: 9, playcat: 13, desk: 16, wave: 2.6, cheer: 2.55, dance: 7.2, think: 4.5, shy: 3.2, stretch: 3.2, hop: 0.8, land: 0.45, dizzy: 3, look: 4.6, tap: 3.5, wai: 2.7, peace: 3, clap: 2.8, spin: 1.7, water: 8, tea: 15.6, read: 23, guitar: 20, paint: 15, feed: 1.9, throw: 1.7 };
 var SITTING = /* @__PURE__ */ new Set(["sit", "game", "dangle", "sleep", "petcat", "playcat", "desk", "read", "guitar"]);
 var HAIR_FRAG = `vec3 hc=vec3((vBake.b*4.-2.)*2.3,vBake.a*.62,vBake.g*7.); vec2 ft=texture(uFur,hc).rg; float rn=ft.g; float fpx=max(fwidth(hc.x),fwidth(hc.y))*8.; float len=.40+.60*rn; float rad=.74*(1.-vS/len*.72); float w=max(.06,fpx*.4); float al=smoothstep(rad+w,rad-w,ft.r)*smoothstep(len+.12,len-.12,vS); al=mix(al,(1.-vS)*.55,smoothstep(.8,2.2,fpx));`;
 var HAIR_COL = `float hu=vBake.b*4.-2.; vec3 hq=vec3(hu*1.35,vBake.a*.30,vBake.g*7.); float hp=max(fwidth(hq.x),fwidth(hq.y))*8.; float hn=mix(textureGrad(uFur,hq,dFdx(hq),dFdy(hq)).g,.5,smoothstep(1.,3.,hp)); float hm=.5+.5*sin(hu*9.+vBake.g*40.);
@@ -5410,7 +6211,7 @@ var Face = class {
     g.translate(x, y);
     g.scale(1.68, 1.68);
     g.lineCap = g.lineJoin = "round";
-    const W2 = 97, H = 92, dark = this.ink, by = -124 - s.browy, tl = s.brow * 11 * sd;
+    const W2 = 97, H2 = 92, dark = this.ink, by = -124 - s.browy, tl = s.brow * 11 * sd;
     {
       const k = sd, a = by + tl * k * k;
       g.fillStyle = "rgba(98,80,84,.92)";
@@ -5421,9 +6222,9 @@ var Face = class {
       g.quadraticCurveTo(-k * 41, by - s.brow * 11 + 8, -k * 37, by - s.brow * 11 + 4);
       g.fill();
     }
-    const P = max(0.12, s.pop);
+    const P2 = max(0.12, s.pop);
     const arc = (up, w2 = 78, h = 46, lw = 15) => {
-      const k = up ? -1 : 1, y0 = up ? h * 0.45 : -h * 0.1, m = (up ? h * 1.95 : h * 1.55) * P;
+      const k = up ? -1 : 1, y0 = up ? h * 0.45 : -h * 0.1, m = (up ? h * 1.95 : h * 1.55) * P2;
       g.fillStyle = dark;
       g.beginPath();
       g.moveTo(-w2 - 3, y0);
@@ -5470,15 +6271,15 @@ var Face = class {
       g.strokeStyle = dark;
       g.lineWidth = 15;
       g.beginPath();
-      g.moveTo(sd * 52, -48 * P + 4);
+      g.moveTo(sd * 52, -48 * P2 + 4);
       g.lineTo(-sd * 40, 4);
-      g.lineTo(sd * 52, 46 * P + 4);
+      g.lineTo(sd * 52, 46 * P2 + 4);
       g.stroke();
       g.restore();
       return;
     }
     if (e === "heart") {
-      g.scale(0.4 + 0.85 * P, 0.4 + 0.85 * P);
+      g.scale(0.4 + 0.85 * P2, 0.4 + 0.85 * P2);
       const k = g.createLinearGradient(0, -60, 0, 60);
       k.addColorStop(0, "#ff7f9f");
       k.addColorStop(1, "#f2466f");
@@ -5504,24 +6305,24 @@ var Face = class {
       g.restore();
       return;
     }
-    const top = lerp(-H * (big ? 1.05 : 0.92), H * 0.42, b);
+    const top = lerp(-H2 * (big ? 1.05 : 0.92), H2 * 0.42, b);
     g.scale(wide, 1);
     g.save();
     g.beginPath();
-    g.ellipse(0, 0, W2, H * wide, 0, 0, 7);
+    g.ellipse(0, 0, W2, H2 * wide, 0, 0, 7);
     g.clip();
     g.beginPath();
-    g.moveTo(-W2 - 20, H * 2);
+    g.moveTo(-W2 - 20, H2 * 2);
     g.lineTo(-W2 - 20, top + (b > 0.02 ? 34 : 0));
     g.quadraticCurveTo(0, top - (b > 0.02 ? 34 : 60), W2 + 20, top + (b > 0.02 ? 34 : 0));
-    g.lineTo(W2 + 20, H * 2);
+    g.lineTo(W2 + 20, H2 * 2);
     g.clip();
-    const w = g.createLinearGradient(0, -H, 0, H);
+    const w = g.createLinearGradient(0, -H2, 0, H2);
     w.addColorStop(0, "#c9cee0");
     w.addColorStop(0.36, "#f1f4fb");
     w.addColorStop(1, "#ffffff");
     g.fillStyle = w;
-    g.fillRect(-W2, -H * 1.2, W2 * 2, H * 2.4);
+    g.fillRect(-W2, -H2 * 1.2, W2 * 2, H2 * 2.4);
     if (e === "dizzy") {
       g.strokeStyle = dark;
       g.lineWidth = 9;
@@ -5618,16 +6419,16 @@ var Face = class {
       if (e === "teary") {
         g.fillStyle = "rgba(214,240,255,.88)";
         g.beginPath();
-        g.moveTo(-W2, H);
-        g.lineTo(-W2, H * 0.52);
-        g.quadraticCurveTo(-W2 * 0.4, H * 0.38, 0, H * 0.56);
-        g.quadraticCurveTo(W2 * 0.4, H * 0.38, W2, H * 0.52);
-        g.lineTo(W2, H * 1.2);
+        g.moveTo(-W2, H2);
+        g.lineTo(-W2, H2 * 0.52);
+        g.quadraticCurveTo(-W2 * 0.4, H2 * 0.38, 0, H2 * 0.56);
+        g.quadraticCurveTo(W2 * 0.4, H2 * 0.38, W2, H2 * 0.52);
+        g.lineTo(W2, H2 * 1.2);
         g.fill();
         g.fillStyle = "#fff";
         g.beginPath();
-        g.ellipse(-30, H * 0.68, 9, 6, 0, 0, 7);
-        g.ellipse(26, H * 0.74, 6, 4, 0, 0, 7);
+        g.ellipse(-30, H2 * 0.68, 9, 6, 0, 0, 7);
+        g.ellipse(26, H2 * 0.74, 6, 4, 0, 0, 7);
         g.fill();
       }
       g.restore();
@@ -5635,24 +6436,24 @@ var Face = class {
     if (b < 0.02) {
       g.fillStyle = dark;
       g.beginPath();
-      g.ellipse(0, 0, W2 + 6, H * wide + 10, 0, PI * 1.03, PI * 1.97);
-      g.ellipse(-sd * 3, 9, W2 - 3, H * wide, 0, PI * 1.97, PI * 1.03, true);
+      g.ellipse(0, 0, W2 + 6, H2 * wide + 10, 0, PI * 1.03, PI * 1.97);
+      g.ellipse(-sd * 3, 9, W2 - 3, H2 * wide, 0, PI * 1.97, PI * 1.03, true);
       g.fill();
       lash(sd * 98, -16, sd * 17, -8, 11);
       lash(sd * 90, -38, sd * 13, -11, 8);
       g.strokeStyle = "rgba(150,104,104,.34)";
       g.lineWidth = 4;
       g.beginPath();
-      g.ellipse(0, -2, W2 - 2, H * wide + 24, 0, PI * 1.2, PI * 1.8);
+      g.ellipse(0, -2, W2 - 2, H2 * wide + 24, 0, PI * 1.2, PI * 1.8);
       g.stroke();
     } else {
       g.save();
       g.beginPath();
-      g.rect(-W2 * 1.5, top - 80, W2 * 3, H * 2.6);
+      g.rect(-W2 * 1.5, top - 80, W2 * 3, H2 * 2.6);
       g.clip();
       g.strokeStyle = dark;
       g.lineWidth = 14;
-      const q2 = W2 * Math.sqrt(max(0.12, 1 - ((top + 20) / H) ** 2));
+      const q2 = W2 * Math.sqrt(max(0.12, 1 - ((top + 20) / H2) ** 2));
       g.beginPath();
       g.moveTo(-q2, top + 26);
       g.quadraticCurveTo(0, top - 26, q2, top + 26);
@@ -5663,12 +6464,12 @@ var Face = class {
     g.strokeStyle = "rgba(140,104,114,.30)";
     g.lineWidth = 4;
     g.beginPath();
-    g.ellipse(0, 0, W2 + 1, H * wide + 1, 0, PI * 0.16, PI * 0.84);
+    g.ellipse(0, 0, W2 + 1, H2 * wide + 1, 0, PI * 0.16, PI * 0.84);
     g.stroke();
     g.strokeStyle = "rgba(100,80,88,.45)";
     g.lineWidth = 5;
     g.beginPath();
-    g.ellipse(0, 0, W2 + 1, H * wide + 1, 0, sd > 0 ? PI * 0.06 : PI * 0.72, sd > 0 ? PI * 0.28 : PI * 0.94);
+    g.ellipse(0, 0, W2 + 1, H2 * wide + 1, 0, sd > 0 ? PI * 0.06 : PI * 0.72, sd > 0 ? PI * 0.28 : PI * 0.94);
     g.stroke();
     g.restore();
   }
@@ -5805,14 +6606,14 @@ var Face = class {
     g.restore();
   }
 };
-var EMO = { wear: ["✨", "💫", "🤍"], head: ["🥰", "💖", "✨", "😚", "🫶"], face: ["😳", "💗", "😝", "🤭", "☺️"], belly: ["🤣", "😆", "💫", "🫧"], hand: ["🤝", "✌️", "👋", "🙌"], feet: ["👟", "💨", "🐾", "😗"], sleep: ["💢", "😪", "🥱"], game: ["🎮", "🔥", "👾", "⭐"], dance: ["🎵", "🎶", "💃", "✨"], held: ["😱", "🙀", "💦"], dizzy: ["😵‍💫", "💫", "⭐"], hi: ["👋", "💙", "✨"], cheer: ["🎉", "🎊", "⭐", "💙"], cat: ["🐾", "💗", "😻", "🐱", "✨"], desk: ["💻", "✨", "📁", "☕"], think: ["💡", "🤔", "❓"], wai: ["🙏", "🤍", "✨"], peace: ["✌️", "✨", "💙"], clap: ["👏", "✨"], spin: ["💫", "✨"], water: ["💧", "🌱", "🌿", "✨"], tea: ["🍵", "🍪", "🤍"], read: ["📖", "💭", "✨"], guitar: ["🎵", "🎶", "🎸", "💙"], paint: ["🎨", "✨", "💗"], feed: ["🐟", "😺"], rain: ["☔", "🌧️", "💧"], snow: ["❄️", "⛄", "🤍"] };
+var EMO = { wear: ["✨", "💫", "🤍"], head: ["🥰", "💖", "✨", "😚", "🫶"], face: ["😳", "💗", "😝", "🤭", "☺️"], belly: ["🤣", "😆", "💫", "🫧"], hand: ["🤝", "✌️", "👋", "🙌"], feet: ["👟", "💨", "🐾", "😗"], sleep: ["💢", "😪", "🥱"], game: ["🎮", "🔥", "👾", "⭐"], dance: ["🎵", "🎶", "💃", "✨"], held: ["😱", "🙀", "💦"], dizzy: ["😵‍💫", "💫", "⭐"], hi: ["👋", "💙", "✨"], cheer: ["🎉", "🎊", "⭐", "💙"], cat: ["🐾", "💗", "😻", "🐱", "✨"], dog: ["🐾", "💗", "🐶", "🦴", "✨"], throw: ["🎾", "✨"], feeddog: ["🦴", "🐶"], desk: ["💻", "✨", "📁", "☕"], think: ["💡", "🤔", "❓"], wai: ["🙏", "🤍", "✨"], peace: ["✌️", "✨", "💙"], clap: ["👏", "✨"], spin: ["💫", "✨"], water: ["💧", "🌱", "🌿", "✨"], tea: ["🍵", "🍪", "🤍"], read: ["📖", "💭", "✨"], guitar: ["🎵", "🎶", "🎸", "💙"], paint: ["🎨", "✨", "💗"], feed: ["🐟", "😺"], rain: ["☔", "🌧️", "💧"], snow: ["❄️", "⛄", "🤍"] };
 var MAKE = {
   hat(id, big, M) {
-    const H = HATS[id], k = new Kit2(M.hat);
-    H.make(k);
+    const H2 = HATS[id], k = new Kit2(M.hat);
+    H2.make(k);
     const g = k.build(), q2 = new THREE13.Group();
-    g.position.set(...H.at || [0, 0, 0]);
-    g.rotation.set(...H.rot || [0, 0, 0]);
+    g.position.set(...H2.at || [0, 0, 0]);
+    g.rotation.set(...H2.rot || [0, 0, 0]);
     q2.add(g);
     q2.position.set(0, 1.615 - 1.14, -0.025);
     q2.rotation.x = -0.2;
@@ -5910,6 +6711,9 @@ var HANDY = /* @__PURE__ */ new Set(["idle", "look", "tap", "walk", "wave", "pea
 var HAIR_V = 2;
 var Chibi = class {
   constructor({ canvas: canvas2 = document.createElement("canvas"), layer = document.createElement("div"), onState } = {}) {
+    this.pets = {};
+    this.petBox = {};
+    this.petCfg = { ...DEFAULT_PETS };
     canvas2.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent";
     layer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:visible";
     canvas2.setAttribute("role", "img");
@@ -6044,16 +6848,15 @@ var Chibi = class {
     this.scene.add(this.blob);
   }
   async load(buf, catBuf) {
-    const L = new GLTFLoader();
-    L.setMeshoptDecoder(MeshoptDecoder);
+    const L = new GLTFLoader2();
+    L.setMeshoptDecoder(MeshoptDecoder2);
     const [gl, cg] = await Promise.all([L.parseAsync(buf, ""), catBuf ? L.parseAsync(catBuf, "") : null]);
     if (cg) {
-      this.cat = new Cat(this);
-      this.cat.build(cg);
-      this.scene.add(this.cat.root);
-      this.catBlob = this.blob.clone();
-      this.catBlob.material = this.blob.material.clone();
-      this.scene.add(this.catBlob);
+      const k = new Cat(this);
+      k.build(cg);
+      this.petAdd("cat", k);
+      k.dress(CATS[0]);
+      if (this.petCfg.cat !== "none") this.pets.cat = k;
     }
     this.pivot.add(gl.scene);
     this.m = {};
@@ -6157,6 +6960,7 @@ var Chibi = class {
     this.resize();
     if (!this.big) this.thin(3);
     await this.compile();
+    if (this.petBox.cat) this.setPets({}).catch((e) => console.warn(e));
   }
   // ลงทะเบียนชิ้นส่วนหนึ่งชิ้นกับโครงกระดูกหลัก · ชิ้นข้างซ้ายสร้างข้างขวาให้ด้วย · คืนเมชที่เพิ่ม
   own(n, g) {
@@ -6171,9 +6975,9 @@ var Chibi = class {
       this.body.add(o);
       this.m[n2] = o;
       out.push(o);
-      const F = this.furM[FUZZ[n2.replace(/[LR]$/, "")]];
-      if (F) {
-        const f = new THREE13.SkinnedMesh(shellGeo(g2, F[1].n, F[1].useB), F[0]);
+      const F2 = this.furM[FUZZ[n2.replace(/[LR]$/, "")]];
+      if (F2) {
+        const f = new THREE13.SkinnedMesh(shellGeo(g2, F2[1].n, F2[1].useB), F2[0]);
         f.bind(this.skel, o.bindMatrix);
         f.frustumCulled = false;
         f.receiveShadow = true;
@@ -6234,8 +7038,8 @@ var Chibi = class {
     return this.parts[n] ??= (async () => {
       const r = await fetch(`${this.wearUrl ?? "wear/"}${n}.glb?v=${WEAR_V}`).catch(() => ({}));
       if (!r.ok) throw new Error("โหลดเสื้อผ้าไม่ได้ เช็คอินเทอร์เน็ตแล้วลองอีกครั้ง");
-      const L = new GLTFLoader();
-      L.setMeshoptDecoder(MeshoptDecoder);
+      const L = new GLTFLoader2();
+      L.setMeshoptDecoder(MeshoptDecoder2);
       const gl = await L.parseAsync(await r.arrayBuffer(), "");
       let q2;
       gl.scene.traverse((o) => {
@@ -6281,7 +7085,8 @@ var Chibi = class {
       clearTimeout(t);
     };
     const all = [this.root, sw, this.ground, this.blob, this.wand, this.toyG, this.line, ...this.life.all()];
-    if (this.cat) all.push(this.cat.root, this.catBlob, this.room3.g);
+    const k0 = this.petBox.cat;
+    if (k0) all.push(k0.root, k0.blob, this.room3.g);
     for (const o of all) await go(o);
     this.rain(true);
     await go(this.root);
@@ -6295,9 +7100,9 @@ var Chibi = class {
     one2(this.wand, this.toyG, this.line);
     one2(this.phones);
     for (const o of this.life.all()) one2(o);
-    if (this.cat) {
+    if (k0) {
       one2(this.sky.dusk, this.sky.grey, this.sky.pile, ...this.sky.fx);
-      if (this.cat.hat) one2(this.cat.hat);
+      if (k0.hat) one2(k0.hat);
       for (const f of this.sky.textures()) jobs.push(() => this.renderer.initTexture(typeof f === "function" ? f() : f));
     }
     jobs.push(() => {
@@ -6468,13 +7273,13 @@ var Chibi = class {
     c.rotation.x = 0.55;
     this.b.chest.add(c);
     c.visible = false;
-    const g = new THREE13.SphereGeometry(1, 56, 40), P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) {
-      let a = P.getX(i), b = P.getY(i), d = P.getZ(i);
+    const g = new THREE13.SphereGeometry(1, 56, 40), P2 = g.attributes.position;
+    for (let i = 0; i < P2.count; i++) {
+      let a = P2.getX(i), b = P2.getY(i), d = P2.getZ(i);
       const f = 1 / Math.pow(abs(a) ** 3.2 + abs(d) ** 3.2 + 1e-9, 1 / 3.2) * hypot(a, d) || 0, e = max(abs(a), abs(d));
       a *= f;
       d *= f;
-      P.setXYZ(i, a * 0.5, b * (0.135 * (1 - 0.55 * e ** 4)) - 0.035 * exp(-(a * a + d * d) * 5) * (b > 0 ? 1 : 0), d * 0.36);
+      P2.setXYZ(i, a * 0.5, b * (0.135 * (1 - 0.55 * e ** 4)) - 0.035 * exp(-(a * a + d * d) * 5) * (b > 0 ? 1 : 0), d * 0.36);
     }
     g.computeVertexNormals();
     this.pillow = new THREE13.Mesh(g, new THREE13.MeshPhysicalMaterial({ color: "#8fd9dd", roughness: 0.85, sheen: 0.6, sheenColor: "#ffffff" }));
@@ -6524,8 +7329,7 @@ var Chibi = class {
       this.room3.g.visible = !!d;
       if (this.thinK) this.room3.thin(this.thinK + 1);
     }
-    this.showCat = !!(d && this.cat);
-    if (this.cat) this.cat.root.visible = this.catBlob.visible = this.showCat;
+    this.petShow();
     if (!d) {
       this.endScene();
       if (this.seat) this.leaveSeat();
@@ -6566,7 +7370,7 @@ var Chibi = class {
         this.emitAt(w, "wear", 3);
       }
       r.fresh = [];
-      this.cat?.unperch();
+      for (const p of this.petAll()) p.unperch();
     };
     if (this.sync || !this.ready) {
       done();
@@ -6614,17 +7418,26 @@ var Chibi = class {
     return { hour: this.sky?.hour ?? this.skyCfg?.hour ?? null, weather: this.sky?.weather ?? this.skyCfg?.weather ?? "clear" };
   }
   catHat() {
-    if (!this.cat || !this.room3) return;
-    const g = this.room3.catHat(), was = this.cat.hat;
-    if (was === g) return;
-    if (was) was.parent?.remove(was);
-    this.cat.hat = g;
-    if (g) {
-      g.position.set(0, 0.175, 0.045);
-      g.rotation.x = 0.1;
-      g.scale.setScalar(1.25);
-      this.cat.b.chead.add(g);
+    if (!this.room3) return;
+    for (const k in this.petBox) {
+      const p = this.petBox[k], g = this.room3.catHat(k);
+      if (p.hat === g) continue;
+      if (p.hat?.parent === p.b.chead) p.b.chead.remove(p.hat);
+      p.hat = g;
+      if (g) {
+        g.position.set(0, 0.196, 0.035);
+        g.rotation.x = 0.06;
+        g.scale.setScalar(1.25);
+        p.b.chead.add(g);
+      }
     }
+  }
+  /* ตัวที่กำลังเล่นด้วย: pal = ชนิดที่เลือกไว้ ไม่มีก็ใช้ตัวที่มี */
+  get cat() {
+    return this.pets[this.pal] ?? this.pets.cat ?? this.pets.dog ?? null;
+  }
+  get showCat() {
+    return !!(this.decor && this.cat);
   }
   // โหมดจัดห้อง: แตะเพื่อเลือก (onPick(ช่อง)) ลากเพื่อย้าย ปล่อยแล้ว onArrange(roomSet) เอาไปบันทึก
   arrange(on) {
@@ -6757,8 +7570,8 @@ var Chibi = class {
     return this.hairs[id] ??= (async () => {
       const r = await fetch(`${this.hairUrl ?? "hair/"}${id}.glb?v=${HAIR_V}`);
       if (!r.ok) throw new Error("โหลดทรงผมไม่ได้ ลองอีกครั้ง");
-      const L = new GLTFLoader();
-      L.setMeshoptDecoder(MeshoptDecoder);
+      const L = new GLTFLoader2();
+      L.setMeshoptDecoder(MeshoptDecoder2);
       const gl = await L.parseAsync(await r.arrayBuffer(), "");
       let geo;
       gl.scene.traverse((o) => {
@@ -6786,9 +7599,9 @@ var Chibi = class {
   hugHair(id, g) {
     if (g.userData.hair === this.hairOn.id) return;
     g.userData.hair = this.hairOn.id;
-    const N = 36, H = this.hairOn.geo.attributes.position, ring = id === "ribbon", R3 = new Array(N + 1).fill(0), P = g.position;
-    for (let i = 0; i < H.count; i++) {
-      const x = H.getX(i), y = H.getY(i) - 1.14 - P.y, z = H.getZ(i) - P.z;
+    const N = 36, H2 = this.hairOn.geo.attributes.position, ring = id === "ribbon", R3 = new Array(N + 1).fill(0), P2 = g.position;
+    for (let i = 0; i < H2.count; i++) {
+      const x = H2.getX(i), y = H2.getY(i) - 1.14 - P2.y, z = H2.getZ(i) - P2.z;
       if (ring) {
         if (abs(z) > 0.05 || y < -0.09) continue;
         const j = Math.round(clamp(Math.atan2(y, x) / PI, 0, 1) * N), r = Math.hypot(x, y);
@@ -6796,12 +7609,12 @@ var Chibi = class {
       } else if (x > 0.1 && abs(y + 0.06) < 0.07 && abs(x - z) < 0.1) R3[0] = max(R3[0], Math.hypot(x, z));
     }
     if (!ring) R3.fill(R3[0]);
-    const near = (i) => {
+    const near2 = (i) => {
       for (let k = 0; k <= N; k++) if (R3[i - k] || R3[i + k]) return R3[i - k] || R3[i + k];
       return 0.46;
     }, S = R3.map((_, i) => {
       let a = 0, w = 0;
-      for (let k = -4; k <= 4; k++) if (i + k >= 0 && i + k <= N) a += near(i + k) * (5 - abs(k)), w += 5 - abs(k);
+      for (let k = -4; k <= 4; k++) if (i + k >= 0 && i + k <= N) a += near2(i + k) * (5 - abs(k)), w += 5 - abs(k);
       return a / w;
     });
     const B = R3.map((_, i) => {
@@ -6868,9 +7681,9 @@ var Chibi = class {
       keep(o, "visible");
       o.visible = v;
     };
-    const b = this.b, P = this.pivot, tr = [...Object.values(b), P].map((o) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]), yaw = this.root.rotation.y;
+    const b = this.b, P2 = this.pivot, tr = [...Object.values(b), P2].map((o) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]), yaw = this.root.rotation.y;
     for (const o of S.children) if (!o.isLight && o !== this.root && !o.isDirectionalLight && o.visible) show(o, false);
-    for (const o of this.root.children) if (o !== P && o.visible) show(o, false);
+    for (const o of this.root.children) if (o !== P2 && o.visible) show(o, false);
     show(this.phones, !!this.outfit.headphones);
     show(this.console, false);
     for (const [o, p, q2, s] of this.rest) {
@@ -7015,7 +7828,8 @@ var Chibi = class {
   // ---------- พฤติกรรม ----------
   go(n, { keep = false } = {}) {
     this.wake();
-    if (["desk", "petcat", "playcat", "chase", "nap", "yarn", "fly", ...LIFE].includes(n)) return this.play(n);
+    const [a, who] = n.split(":");
+    if (["desk", "petcat", "playcat", "chase", "nap", "yarn", "fly", "fetch", "ball", "bone", ...LIFE].includes(a)) return this.play(a, who);
     this.endScene();
     if (!keep) this.queue = [];
     if (n === "sleep" && this.decor && this.room3?.on.bed && !this.seat && this.state !== "sleep") return this.toBed();
@@ -7119,7 +7933,7 @@ var Chibi = class {
       k.free();
       k.busy = { loop: () => {
       } };
-      k.eat(q2, () => this.life.toy("bowl", 1));
+      k.eat(q2, () => this.life.toy("bowl", 1, k.kind));
       return;
     }
     const x = clamp(this.pos.x, max(B[0], -0.35), min(B[1], 0.35)), go = () => {
@@ -7167,13 +7981,14 @@ var Chibi = class {
       this.onDark?.(this.dark);
       return true;
     }
-    if (k === "pet") {
-      if (this.showCat && !this.cat.held) {
+    if (k === "pet" || k === "dog") {
+      const p = this.pets[k === "pet" ? "cat" : "dog"];
+      if (p && !p.held) {
         this.endScene();
-        this.cat.free();
-        this.cat.perch();
+        p.free();
+        p.perch();
+        return true;
       }
-      return true;
     }
     if (f) {
       if (this.state !== f || !this.duo) this.go(f);
@@ -7184,9 +7999,91 @@ var Chibi = class {
     }
     return true;
   }
-  play(n) {
+  /* ขว้างบอลให้หมาไปคาบกลับมา สามรอบ */
+  fetch() {
+    const d = this.pets.dog;
+    if (!this.decor || !d) return this.go("wave");
+    const B = this.bound, L = this.life, b = L.ball;
+    this.duo = "fetch";
+    let n = 0;
+    d.free();
+    d.falling = d.held = null;
+    const on = () => this.duo === "fetch" && !d.held, near2 = (s) => [this.pos.x + s * 0.62, this.pos.z + 0.3];
+    d.busy = { k: "fetch", loop: () => d.enter("sit") };
+    const round = () => {
+      if (!on()) return;
+      const s = this.side = s0;
+      this.enter("throw");
+      this.hold = 60;
+      this.tyaw = s * 0.55;
+      d.enter("bow");
+      d.hold = 1.2;
+      d.tyaw = -s * 0.7;
+      b.by = null;
+      b.hand = true;
+      b.vel.set(0, 0, 0);
+      L.toy("ball", 1, "dog");
+      this.toss = () => {
+        b.hand = false;
+        let x, z;
+        for (let i = 0; i < 16; i++) {
+          x = clamp(this.pos.x + s * rand(1.1, 2.1) * (i > 8 ? -1 : 1), -this.room3.half + 0.3, this.room3.half - 0.3);
+          z = rand(0.2, 0.85);
+          if (this.room3.free(x, z, 0.24) && abs(x - this.pos.x) > 0.7) break;
+        }
+        const T3 = 0.62;
+        b.vel.set((x - b.position.x) / T3, (b.position.y * -1 + 4.5 * T3 * T3) / T3, (z - b.position.z) / T3);
+        d.busy = { k: "fetch", loop: () => d.enter("sit") };
+        d.grab(() => {
+          if (!on()) return;
+          const [a, c] = near2(s);
+          d.walkTo(a, c, () => {
+            L.drop(d, 0.3);
+            d.enter("pant");
+            d.tyaw = -s * 0.6;
+            d.hold = 1.6;
+            if (!on()) return;
+            d.then = () => {
+              if (!on()) return;
+              if (++n < 3) round();
+              else {
+                this.endScene();
+                this.pal = "dog";
+                this.play("petcat");
+              }
+              d.enter("sit");
+            };
+            this.enter("clap");
+            this.tyaw = s * 0.4;
+            this.hold = 60;
+          }, true);
+        });
+      };
+    };
+    const px = clamp(this.pos.x, B[0], B[1]) * 0.7, sx = px > 0 ? -1 : 1, [x0, s0] = [px, 0, B[0], B[1]].flatMap((x) => [[x, sx], [x, -sx]]).find(([x, s]) => this.room3.free(x + s * 0.62, 0.45, 0.19)) ?? [px, sx], start = () => {
+      if (!on()) return;
+      this.enter("idle");
+      this.hold = 60;
+      const k = this.pets.cat;
+      if (k && !k.up && !k.held && k.state !== "sleep") {
+        k.free();
+        k.walkTo(this.pos.x - s0 * 0.85, 0.5, () => {
+          k.enter("sit");
+          k.hold = 20;
+          k.tyaw = s0 * 0.7;
+        });
+      }
+      d.walkTo(...near2(s0), round, true);
+    };
+    this.walkTo(x0, false, 0.15, start);
+  }
+  play(n, who) {
+    this.wake();
     this.queue = [];
     this.endScene();
+    who = { fetch: "dog", bone: "dog", ball: "dog", yarn: "cat", fly: "cat" }[n] ?? who;
+    if (who) this.pal = who;
+    if (n === "fetch") return this.fetch();
     const cat = this.cat, B = this.bound;
     if (n === "desk") {
       if (!this.room3 || !this.decor) return this.go("game");
@@ -7195,10 +8092,10 @@ var Chibi = class {
       return this.walkTo(s2.x - 0.12 * k, false, min(0.75, s2.z + 0.5), () => this.hopTo(s2.x - 0.04 * k, s2.y - 0.055, s2.z, 0.3, "desk", "desk"));
     }
     if (LIFE.includes(n)) return this.use(n);
-    if (n === "yarn" || n === "fly") {
-      if (this.showCat && !cat.held) {
+    if (/^(yarn|fly|ball|bone)$/.test(n)) {
+      if (this.showCat && cat.kind === who && !cat.held) {
         cat.free();
-        n === "yarn" ? cat.playYarn() : cat.playFly();
+        ({ yarn: () => cat.playYarn(), fly: () => cat.playFly(), ball: () => cat.playBall(), bone: () => cat.chewBone() })[n]();
       }
       return this.go("sit");
     }
@@ -7314,7 +8211,7 @@ var Chibi = class {
     }
     if (SITTING.has(this.state) && this.state !== "dangle") return this.enter("hop");
     if (this.state !== "idle" && this.state !== "walk") return this.enter("idle");
-    if (this.decor && Math.random() < 0.34) return this.play(pick(["desk", "read", "guitar", ...this.room3.on.plant ? ["water"] : [], ...this.room3.cfg.side === "tea" ? ["tea"] : [], ...this.room3.cfg.hobby === "easel" ? ["paint", "paint"] : ["guitar"], ...this.showCat ? ["petcat", "playcat", "playcat", "chase", "nap", "feed"] : []]));
+    if (this.decor && Math.random() < 0.34) return this.play(pick(["desk", "read", "guitar", ...this.room3.on.plant ? ["water"] : [], ...this.room3.cfg.side === "tea" ? ["tea"] : [], ...this.room3.cfg.hobby === "easel" ? ["paint", "paint"] : ["guitar"], ...this.showCat ? ["petcat", "playcat", "playcat", "chase", "nap", "feed"] : [], ...this.pets.dog ? ["fetch", "fetch"] : []]), pick(Object.keys(this.pets)));
     const r = Math.random();
     if (r < 0.46) this.walkTo(rand(...this.bound));
     else if (r < 0.56) this.enter("look");
@@ -7424,9 +8321,9 @@ var Chibi = class {
     const n = new THREE13.Vector2(x / this.W * 2 - 1, 1 - y / this.H * 2), r = new THREE13.Raycaster();
     r.setFromCamera(n, this.cam);
     const b = this.b, S = [["face", b.head, 0, 0.13, 0.2, 0.17], ["head", b.head, 0, 0.38, -0.04, 0.47], ["belly", b.chest, 0, 0.02, 0, 0.36], ["hand", b.foreL, 0, -0.08, 0, 0.15], ["hand", b.foreR, 0, -0.08, 0, 0.15], ["feet", b.shinL, 0, -0.12, 0.02, 0.17], ["feet", b.shinR, 0, -0.12, 0.02, 0.17]];
-    if (this.showCat) {
-      const c = this.cat;
-      S.push(["cat", c.b.chead, 0, 0.06, 0.05, 0.24], ["cat", c.b.cbody, 0, 0, 0.06, 0.21], ["cat", c.b.crear, 0, 0, -0.05, 0.2]);
+    if (this.showCat) for (const c of this.petAll()) {
+      const k = c.kind, q2 = c.scale / 1.14;
+      S.push([k, c.b.chead, 0, 0.06, 0.05, 0.24 * q2], [k, c.b.cbody, 0, 0, 0.06, 0.21 * q2], [k, c.b.crear, 0, 0, -0.05, 0.2 * q2]);
     }
     let best = null, bd = 1e9;
     const s = new THREE13.Sphere(), o = V3();
@@ -7451,7 +8348,7 @@ var Chibi = class {
     return o;
   }
   input() {
-    const c = this.canvas, P = /* @__PURE__ */ new Map(), on = (t, n, f, o) => {
+    const c = this.canvas, P2 = /* @__PURE__ */ new Map(), on = (t, n, f, o) => {
       t.addEventListener(n, f, o);
       this.listeners.push([t, n, f]);
     };
@@ -7463,9 +8360,9 @@ var Chibi = class {
     on(c, "pointerdown", (e) => {
       if (!this.ready) return;
       const [x, y] = at(e);
-      P.set(e.pointerId, [x, y]);
-      if (P.size === 2) {
-        const [a, b] = [...P.values()];
+      P2.set(e.pointerId, [x, y]);
+      if (P2.size === 2) {
+        const [a, b] = [...P2.values()];
         pinch = hypot(a[0] - b[0], a[1] - b[1]);
         d = null;
         if (this.held) this.drop();
@@ -7498,9 +8395,9 @@ var Chibi = class {
         this.ptr = [x, y, this.time];
         c.style.cursor = this.ready && this.hit(x, y) ? "grab" : "";
       }
-      if (P.has(e.pointerId)) P.set(e.pointerId, [x, y]);
-      if (P.size === 2 && !this.fixed) {
-        const [a, b] = [...P.values()], l = hypot(a[0] - b[0], a[1] - b[1]);
+      if (P2.has(e.pointerId)) P2.set(e.pointerId, [x, y]);
+      if (P2.size === 2 && !this.fixed) {
+        const [a, b] = [...P2.values()], l = hypot(a[0] - b[0], a[1] - b[1]);
         if (pinch) this.zoom(pinch / l);
         pinch = l;
         return;
@@ -7508,13 +8405,13 @@ var Chibi = class {
       if (!d || d.id !== e.pointerId) return;
       if (!d.mv && hypot(x - d.x0, y - d.y0) > 7) {
         d.mv = true;
-        if (d.h === "cat") {
-          const k = this.cat, w = this.plane(d.x0, d.y0, k.pos);
+        if (this.pets[d.h]) {
+          const k = this.pets[d.h], w = this.plane(d.x0, d.y0, k.pos);
           if (this.duo) {
             this.endScene();
             if (SITTING.has(this.state)) this.hold = this.st + 1;
           }
-          k.busy = null;
+          k.free();
           k.then = null;
           k.enter("held");
           k.hold = 1e9;
@@ -7532,8 +8429,8 @@ var Chibi = class {
         }
       }
       if (d.mv) {
-        if (d.h === "cat") {
-          if (this.cat.held) Object.assign(this.cat.held, { x, y });
+        if (this.pets[d.h]) {
+          if (this.pets[d.h].held) Object.assign(this.pets[d.h].held, { x, y });
         } else if (d.h) {
           if (this.held) Object.assign(this.held, { x, y });
         } else {
@@ -7546,14 +8443,14 @@ var Chibi = class {
       d.y = y;
     });
     const up = (e) => {
-      P.delete(e.pointerId);
+      P2.delete(e.pointerId);
       pinch = 0;
       if (this.arrId === e.pointerId) {
         this.arrId = null;
         const k = this.room3.drop();
         if (k) {
           if (this.seat === k) this.go("hop");
-          this.cat?.unperch();
+          for (const p of this.petAll()) p.unperch();
           this.onArrange?.(this.roomSet, k);
         }
         return;
@@ -7567,14 +8464,15 @@ var Chibi = class {
         }
       }
       if (!d || d.id !== e.pointerId) return;
-      if (this.cat?.held) {
-        this.cat.held = null;
-        this.cat.falling = true;
-        this.cat.vel.x *= 0.3;
+      const hp = this.petAll().find((p) => p.held);
+      if (hp) {
+        hp.held = null;
+        hp.falling = true;
+        hp.vel.x *= 0.3;
       } else if (d.mv && this.held) this.drop();
       else if (d.mv) this.view.tyaw -= d.vx * 0.05;
       else if (e.type === "pointerup") {
-        if (d.h === "cat") this.cat.react();
+        if (this.pets[d.h]) this.pets[d.h].react();
         else if (d.h) this.react(d.h);
         else if (d.it && !d.mv) this.useItem(d.it);
         else this.onFloor?.(this.plane(d.x, d.y), d.x, d.y);
@@ -7890,7 +8788,7 @@ var Chibi = class {
         }
         this.emitT = rand(2.5, 5);
       } else if (this.state === "petcat") {
-        this.emitAt(this.cat.head(), "cat", 2);
+        this.emitAt(this.cat.head(), this.cat.kind, 2);
         this.emitT = 1.6;
       } else if (this.state === "desk") {
         this.emit("desk", 1);
@@ -7936,10 +8834,21 @@ var Chibi = class {
     }
     this.pose(dt);
     if (this.showCat) {
-      const k = this.cat;
-      k.lookAt = this.duo === "playcat" && this.state === "playcat" ? this.toyP : k.state === "sit" || k.state === "stand" ? this.headW ??= V3() : null;
       if (this.headW) this.b.head.getWorldPosition(this.headW);
-      k.step(dt);
+      this.petStep(dt, (k) => k === this.cat && this.duo === "playcat" && this.state === "playcat" ? this.toyP : /^(sit|stand|pant|paw|bow)$/.test(k.state) ? this.headW ??= V3() : null);
+    }
+    if (this.state === "throw") {
+      const b = this.life.ball, h2 = this.b["hand" + (this.side > 0 ? "L" : "R")];
+      if (b.hand) {
+        h2.localToWorld(b.position.set(0, -0.07, 0.03));
+        if (this.st > 0.58) {
+          this.toss?.();
+          this.toss = null;
+        }
+      }
+    } else if (this.life?.ball.hand) {
+      this.life.ball.hand = false;
+      this.life.toy("ball", 0);
     }
     this.toy(dt);
     this.life?.step(dt);
@@ -7957,31 +8866,31 @@ var Chibi = class {
       this.toyP = null;
       return;
     }
-    const s = this.side, H = this.b["hand" + (s > 0 ? "L" : "R")].getWorldPosition(V3()), t = this.time, tip = H.clone().add(V3(s * 0.42, 0.4 + sin(t * 2.3) * 0.05, 0.16 + sin(t * 1.7) * 0.08).multiplyScalar(w));
-    T3.position.copy(H);
+    const s = this.side, H2 = this.b["hand" + (s > 0 ? "L" : "R")].getWorldPosition(V3()), t = this.time, tip = H2.clone().add(V3(s * 0.42, 0.4 + sin(t * 2.3) * 0.05, 0.16 + sin(t * 1.7) * 0.08).multiplyScalar(w));
+    T3.position.copy(H2);
     T3.lookAt(tip);
-    T3.scale.set(1, 1, H.distanceTo(tip));
-    const P = this.toyP ??= tip.clone().add(V3(0, -0.4, 0)), v = this.toyV ??= V3(0, 0, 0);
+    T3.scale.set(1, 1, H2.distanceTo(tip));
+    const P2 = this.toyP ??= tip.clone().add(V3(0, -0.4, 0)), v = this.toyV ??= V3(0, 0, 0);
     v.y -= 6 * dt;
     v.multiplyScalar(exp(-dt * 1.6));
-    P.addScaledVector(v, dt);
-    const d = P.clone().sub(tip), l = d.length(), R3 = 0.42;
+    P2.addScaledVector(v, dt);
+    const d = P2.clone().sub(tip), l = d.length(), R3 = 0.42;
     if (l > R3) {
       d.multiplyScalar(R3 / l);
       const q3 = tip.clone().add(d);
-      v.add(q3.clone().sub(P).multiplyScalar(min(1, dt * 8) / max(dt, 4e-3)));
-      P.copy(q3);
+      v.add(q3.clone().sub(P2).multiplyScalar(min(1, dt * 8) / max(dt, 4e-3)));
+      P2.copy(q3);
     }
     v.clampLength(0, 4);
-    P.y = max(P.y, 0.09);
-    if (this.cat.state === "bat" && P.distanceTo(this.cat.head()) < 0.34 && Math.random() < dt * 5) v.add(V3(-s * -1, 1.3, rand(-0.6, 0.6)));
-    this.toyG.position.copy(P);
+    P2.y = max(P2.y, 0.09);
+    if (this.cat.state === "bat" && P2.distanceTo(this.cat.head()) < 0.34 && Math.random() < dt * 5) v.add(V3(-s * -1, 1.3, rand(-0.6, 0.6)));
+    this.toyG.position.copy(P2);
     this.toyG.rotation.set(v.z * 0.4, t * 1.5, -v.x * 0.4);
     this.toyG.scale.setScalar(w);
     const q2 = this.line.geometry.attributes.position;
     for (let i = 0; i <= 12; i++) {
       const u = i / 12;
-      q2.setXYZ(i, lerp(tip.x, P.x, u), lerp(tip.y, P.y, u) - sin(u * PI) * max(0, R3 - l) * 0.4, lerp(tip.z, P.z, u));
+      q2.setXYZ(i, lerp(tip.x, P2.x, u), lerp(tip.y, P2.y, u) - sin(u * PI) * max(0, R3 - l) * 0.4, lerp(tip.z, P2.z, u));
     }
     q2.needsUpdate = true;
   }
@@ -8010,11 +8919,11 @@ var Chibi = class {
     const q2 = clamp(1 - up * 0.55, 0.15, 1) * s;
     this.blob.scale.set(lerp(1.15, 2.1, lay) * q2, lerp(1, 1.05, lay) * q2, 1);
     this.blob.material.opacity = clamp(1 - up * 0.7, 0.12, 1) * 0.85;
-    if (this.showCat) {
-      const k = this.cat, q3 = clamp(1 - k.pos.y * 0.8, 0.2, 1);
-      this.catBlob.position.set(k.pos.x, 0.039, k.pos.z);
-      this.catBlob.scale.set(0.72 * q3, 0.72 * q3, 1);
-      this.catBlob.material.opacity = 0.7 * q3;
+    if (this.showCat) for (const k of this.petAll()) {
+      const q3 = clamp(1 - k.pos.y * 0.8, 0.2, 1), z = 0.72 * q3 * k.scale / 1.14;
+      k.blob.position.set(k.pos.x, 0.039, k.pos.z);
+      k.blob.scale.set(z, z, 1);
+      k.blob.material.opacity = 0.7 * q3;
     }
     const wide = this.decor ? 1.9 : 1;
     if (this.decor) this.key.target.position.set(0, 0.95, 0);
@@ -8069,7 +8978,7 @@ var Chibi = class {
   // ---------- วาดเท่าที่จำเป็น ----------
   // เล่นด้วยอยู่ 60 · อยู่เฉยๆ 30 · ไม่แตะแอปเกินนาที 20 · หลับ 15 · ผู้ใช้ไปทำงานในหน้าต่างอื่น = จัดท่าให้เรียบร้อยแล้วหยุดสนิท กลับมาหรือชี้เมาส์ผ่านจึงขยับต่อ
   pace(t) {
-    const p = t - this.hot < 3e3 || this.held || this.falling || this.cat?.held || this.arr || this.pops?.length ? 60 : this.state === "sleep" ? 15 : t - this.seen > 6e4 ? 20 : 30;
+    const p = t - this.hot < 3e3 || this.held || this.falling || this.petAll().some((p2) => p2.held) || this.arr || this.pops?.length ? 60 : this.state === "sleep" ? 15 : t - this.seen > 6e4 ? 20 : 30;
     return this.fps ? min(this.fps, p) : p;
   }
   // หน้าต่างอื่นอยู่หน้า (เฉพาะคอม) · t - seen เผื่อชี้เมาส์ผ่านโดยไม่ได้คลิก
@@ -8077,14 +8986,16 @@ var Chibi = class {
     return this.big && !document.hasFocus() && t - this.seen > 3e3;
   }
   // หยุดตรงจังหวะที่ดูเป็นธรรมชาติ ไม่ค้างกลางก้าวหรือกลางกะพริบตา รอไม่เกิน 5 วินาที
+  /* go = กำลังเดินไปทำอะไรสักอย่าง เช่นไปนั่งโต๊ะตอนเริ่มโฟกัส ปล่อยให้ถึงก่อน ไม่อย่างนั้นค้างกลางก้าว */
   settled(t) {
     this.awayAt ||= t;
     const w = t - this.awayAt;
-    if (w > 4e3 && this.state === "walk") {
+    const go = w < 12e3 && (this.arc || this.state === "walk" && this.then);
+    if (w > 4e3 && this.state === "walk" && !go) {
       this.target = null;
       this.enter("idle");
     }
-    return w > 5e3 || !(this.held || this.falling || this.arc || this.state === "walk" || this.blink > 0.05 || this.pops?.length || this.wants.size || this.want || this.roomBusy || this.cat?.busy || this.cat?.state === "walk");
+    return w > 5e3 && !go || !(this.held || this.falling || this.arc || this.state === "walk" || this.blink > 0.05 || this.pops?.length || this.wants.size || this.want || this.roomBusy || this.petWait || this.petAll().some((p) => p.busy || p.state === "walk"));
   }
   wake() {
     if (this.on && !this.raf && !this.paused) {
@@ -8193,7 +9104,7 @@ var Chibi = class {
     for (const [, f] of this.fuzz) f.geometry.setDrawRange(0, f.geometry.userData.per * k);
     this.thinWear(k);
     this.room3?.thin(k + 1);
-    if (k < 4) this.cat?.lite();
+    if (k < 4) for (const p of Object.values(this.petBox)) p.lite();
   }
   // ลดชั้นขนเมื่อจอเล็กหรือเครื่องช้า
   // ช้าจริง = ลดขนก่อน แล้วค่อยลดความคมทีละขั้น ไม่ต่ำกว่า 1.75 · ลดแล้วไม่เร็วขึ้น (เช่นโหมดประหยัดพลังงานจำกัด 30 ภาพ) = คืนความคม · ลื่นต่อเนื่องแล้วค่อยๆ คืนให้
@@ -8281,16 +9192,20 @@ var Chibi = class {
     this.renderer.dispose();
   }
 };
+Object.defineProperties(Chibi.prototype, Object.getOwnPropertyDescriptors(petKit));
 export {
   CATALOG,
   COLORS,
+  Cat,
   Chibi,
   DEFAULT_OUTFIT,
+  DEFAULT_PETS,
   DEFAULT_ROOM,
   GIFTS,
   HAIRS,
   LIFE,
   LIFE_NAMES,
+  PETS,
   ROOM_CATALOG,
   ROOM_COLORS,
   Room,
@@ -8305,6 +9220,7 @@ export {
   partsOf,
   seasonOf,
   tidy,
+  tidyPets,
   viewTex,
   wallTex
 };

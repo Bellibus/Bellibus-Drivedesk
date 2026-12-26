@@ -2,7 +2,8 @@
 .fitseg{position:static}
 :is(#fitp,.was-fitp){min-width:0}:is(#fitp,.was-fitp)>*{min-width:0}
 :is(#petdress,.was-petdress)[data-m=room]{height:310px;touch-action:none}
+:is(#petdress,.was-petdress)[data-m=pets]{height:300px;position:sticky;top:0;z-index:2;flex:none}
 .roomtip{text-align:center;margin:-4px 0 -6px}
 .roomslots .chip{scroll-margin-inline:24px}
 @media(min-width:900px){.slots{flex-wrap:wrap;overflow:visible;gap:5px}.slots .chip{min-height:36px;padding:4px 13px;font-size:14px}}
-@media(max-width:899px){:is(#petdress,.was-petdress)[data-m=room]{height:min(34dvh,300px)}}
+@media(max-width:899px){:is(#petdress,.was-petdress)[data-m=room]{height:min(34dvh,300px)}:is(#petdress,.was-petdress)[data-m=pets]{height:min(28dvh,240px)}.fitseg button{padding-inline:4px;font-size:15px}}

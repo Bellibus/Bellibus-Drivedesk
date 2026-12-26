@@ -1,7 +1,7 @@
 /* ชุดและตัวละครของจิบิ: เก็บใน cfg.outfit (ไฟล์ค่าของแอปใน Drive) ใช้ชุดเดียวกันทุกเครื่อง และจำสำเนาในเครื่องไว้ให้ขึ้นถูกตั้งแต่ก่อนล็อกอิน
-   ชื่อจิบิ ชื่อแมว และสีพื้นรูปโปรไฟล์อยู่ใน cfg.names · รูปโปรไฟล์ถ่ายจากจิบิในเครื่อง ไม่เก็บลง Drive */
+   ชื่อจิบิ ชื่อสัตว์เลี้ยง และสีพื้นรูปโปรไฟล์อยู่ใน cfg.names · รูปโปรไฟล์ถ่ายจากจิบิในเครื่อง ไม่เก็บลง Drive */
 const DeskOutfit = (() => {
-  const KEY = 'bellibus-chibi-outfit', FACE = 'bellibus-face', HEX = /^#[0-9a-f]{6}$/i, TINT = /^(coat|pants|boots|hair|eyes|skin|accent2?|[a-z]+Color)$/;
+  const OWN = 'bellibus-chibi-outfit', FACE = 'bellibus-face', HEX = /^#[0-9a-f]{6}$/i, TINT = /^(coat|pants|boots|hair|eyes|skin|accent2?|[a-z]+Color)$/;
   const BGS = ['#d6e9fe', '#ffe0e8', '#fff0c9', '#d9f2e3', '#e6defb', '#ffe3cf', '#e9ecf3', '#33415f'];
   /** ค่าจากไฟล์อาจเก่าหรือเสีย เก็บเฉพาะช่องที่หน้าตาถูกต้อง */
   function clean(o) {
@@ -10,19 +10,19 @@ const DeskOutfit = (() => {
     return r;
   }
   const text = v => typeof v === 'string' ? v.trim().slice(0, 24) : '';
-  function names(o) { o = o && typeof o === 'object' ? o : {}; return { chibi: text(o.chibi) || 'จิบิ', cat: text(o.cat) || 'แมว', bg: HEX.test(o.bg) ? o.bg : BGS[0] }; }
+  function names(o) { o = o && typeof o === 'object' ? o : {}; return { chibi: text(o.chibi) || 'จิบิ', cat: text(o.cat) || 'แมว', dog: text(o.dog) || 'หมา', bg: HEX.test(o.bg) ? o.bg : BGS[0] }; }
   const line = o => JSON.stringify(Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1)), same = (a, b) => line(a) === line(b);
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* จำในเครื่องไม่ได้ ยังมีใน Drive */ } };
 
   /* x: can() บันทึกได้ไหม · data() ไฟล์ค่า · write(fn) · change(ชุดใหม่, ชุดเดิมของเครื่องนี้หรือ null) เรียกเมื่อชุดมาจากเครื่องอื่น */
-  function createOutfit(x) {
+  function createOutfit(x, KEY = OWN, F = 'outfit') { // สัตว์เลี้ยงใช้ตัวนี้ด้วย ต่างที่ช่องเก็บ (pets.js)
     let mine = clean(read(KEY)), timer = 0, met = false; const local = () => keep(KEY, mine);
-    function save() { if (!timer) return; clearTimeout(timer); timer = 0; if (x.can()) { const v = mine; x.write(c => { c.outfit = v; }); } }
+    function save() { if (!timer) return; clearTimeout(timer); timer = 0; if (x.can()) { const v = mine; x.write(c => { c[F] = v; }); } }
     function put(o) { mine = clean(o); local(); clearTimeout(timer); timer = setTimeout(save, 900); }
     function sync() {
       const c = x.data(); if (timer || !c) return;
-      if (!c.outfit) { if (x.can() && Object.keys(mine).length) { const v = mine; x.write(d => { d.outfit ||= v; }); } met = true; return; }
-      const n = clean(c.outfit), old = mine, first = !met; met = true; if (same(n, old)) return; mine = n; local(); x.change({ ...n }, first && Object.keys(old).length ? old : null);
+      if (!c[F]) { if (x.can() && Object.keys(mine).length) { const v = mine; x.write(d => { d[F] ||= v; }); } met = true; return; }
+      const n = clean(c[F]), old = mine, first = !met; met = true; if (same(n, old)) return; mine = n; local(); x.change({ ...n }, first && Object.keys(old).length ? old : null);
     }
     return { put, save, sync, get now() { return { ...mine }; } };
   }

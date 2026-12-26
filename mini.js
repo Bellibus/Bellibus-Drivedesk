@@ -8,7 +8,7 @@ const Mini = (() => {
   try { small = localStorage.getItem(KEY) === 'small'; } catch (_) { /* จำไม่ได้ เริ่มแบบเปิดเมนู */ }
   const can = 'documentPictureInPicture' in window, $ = s => win.document.querySelector(s);
   /* ขยับเมาส์หรือท่าที่เคลื่อนไหวมาก = 30 ภาพต่อวินาที ท่านิ่ง 15 หลับ 10 */
-  const playing = () => { const b = pet.cat && pet.cat.busy; return !!b && (b.k === 'yarn' || b.k === 'fly'); }; // แมววิ่งไล่ของอยู่ แม้จิบินั่งนิ่ง
+  const playing = () => { return Object.values(pet.pets || {}).some(p => p.busy && /^(yarn|fly|ball|fetch)$/.test(p.busy.k)); }; // สัตว์เลี้ยงวิ่งไล่ของอยู่ แม้จิบินั่งนิ่ง
   const rate = t => t - seen < 4000 || pet.held || pet.falling ? 30 : playing() ? 24 : Math.max(SLOW[pet.state] || 24, pet.sky && pet.sky.fxk ? 15 : 0); // ฝน หิมะ ดอกไม้ไฟนอกหน้าต่างไม่ต่ำกว่า 15
   function tick(t) {
     const gap = t - last; if (gap < 1000 / rate(t) - 4) return; last = t;
