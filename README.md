@@ -16,6 +16,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `focus.js` work and break timer, to-do list, room items earned by finished rounds
 - `mini.js` the room in a small always-on-top window (Chrome and Edge on a computer)
 - `push.js`, `sw.js` notifications for new files, `push/` the small checker behind them (Cloudflare Workers, see `push/README.md`)
+- `music.js`, `music/` background songs, composed for this app; instrument sources and licences in `music/CREDITS.md`
 - `film.js`, `film/` short waiting scenes played from picture sheets; the device films its own dressed character
 - `app.js` screens
 - `test/` run `node test/test_ops.js` and `node test/test_ui.js` (the second needs Playwright)
