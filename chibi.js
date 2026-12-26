@@ -538,7 +538,7 @@ var tidyRoom = (o) => {
   o.pos = p;
   return o;
 };
-var SPOT = { season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.9, 0.6], dog: [0.74, 0.6], bird: [-0.84, -0.24], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
+var SPOT = { season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.92, 0.56], dog: [0.92, 0.56], bird: [0.4, -0.8], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
 var ONWALL = /* @__PURE__ */ new Set(["shelf", "deco", "seasonwall"]);
 var petals = (k, at, n, R3, r, c, m = "matte", sc = [1, 1, 0.55], rot) => {
   for (let i = 0; i < n; i++) {
@@ -1157,39 +1157,41 @@ var ITEMS = {
       k.add("matteA", new THREE4.TorusGeometry(0.05, 0.012, 10, 26), "#ffffff", [0.12, 0.69, 0.03]);
       return { fp: [0.56, 0.46], cat: [0.25, 0.962, 0.042], spots: [[-0.25, 0.692, 0.05], [0.25, 0.962, 0.042]], top: 1.4 };
     },
-    cage: (k) => {
-      const R3 = 0.34, y0 = 0.34, y1 = 1.04, t = 75e-4, B = 0.3;
-      k.add("gloss", lathe([[0, 0], [0.2, 0], [0.23, 0.03], [0.08, 0.07], [0.055, 0.24], [0.14, 0.3], [R3 + 0.05, y0 - 0.035], [R3 + 0.055, y0 + 0.02], [R3 + 0.01, y0 + 0.03], [0, y0 + 0.01]], 48), "#ffffff");
+    /* กรงกับชิงช้าแขวนจากเพดาน ไม่กินพื้น จึงไม่ชนมุมของตัวอื่นและไม่บังเตียง · air = ไม่มีพื้นที่บนพื้น · spot = จุดแขวนเริ่มต้น */
+    cage: (k, h) => {
+      const R3 = 0.3, Y = 1.14, y0 = Y + 0.05, y1 = Y + 0.62, t = 75e-4, B = 0.26;
+      k.add("gloss", lathe([[0, Y - 0.045], [0.05, Y - 0.04], [0.12, Y], [R3 + 0.04, Y + 0.015], [R3 + 0.045, y0 + 0.02], [R3 + 0.01, y0 + 0.03], [0, y0 + 0.01]], 48), "#ffffff");
+      k.add("gloss", sph(0.03, 14), "#ffd488", [0, Y - 0.06, 0]);
       k.add("matteA", new THREE4.CylinderGeometry(R3 - 0.01, R3 - 0.01, 0.02, 40), "#ffffff", [0, y0 + 0.022, 0]);
-      const N = 20;
+      const N = 18;
       for (let i = 0; i < N; i++) {
-        const a = (i + 0.5) / N * 2 * PI, x = sin(a), z = cos(a), door = z > 0.62;
+        const a = (i + 0.5) / N * 2 * PI, x = sin(a), z = cos(a), door = z > 0.6;
         if (!door) k.add("gloss", cap(t, y1 - y0 - 0.02), "#ffffff", [x * R3, (y0 + y1) / 2, z * R3]);
         k.add("gloss", tube([0, 0.25, 0.5, 0.75, 1].map((u) => [x * R3 * cos(u * 1.5), y1 + sin(u * 1.5) * B, z * R3 * cos(u * 1.5)]), t, 12), "#ffffff");
       }
       for (const [y, r] of [[y1, R3], [y0 + 0.05, R3]]) k.add("gloss", new THREE4.TorusGeometry(r, 0.013, 10, 56), "#ffffff", [0, y, 0], [PI / 2, 0, 0]);
       k.add("gloss", new THREE4.TorusGeometry(0.045, 0.01, 10, 28), "#ffd488", [0, y1 + B + 0.045, 0]);
       k.add("matteA", sph(0.03, 14), "#ffffff", [0, y1 + B + 2e-3, 0]);
-      const hx = -0.27, hz = 0.22;
-      for (let i = 0; i < 5; i++) k.add("gloss", cap(t, 0.6), "#ffffff", [hx - 0.055 * i - 0.01, 0.69, hz + 0.055 * i * 0.75]);
-      for (const y of [0.4, 0.98]) k.add("gloss", tube([[hx, y, hz], [hx - 0.23, y, hz + 0.165]], 0.01, 6), "#ffffff");
-      k.add("gloss", cap(0.018, R3 * 2 - 0.06), "#dcb68c", [0, 0.5, -0.02], [0, 0, PI / 2]);
-      k.add("gloss", lathe([[0, 0], [0.045, 0], [0.058, 0.045], [0.048, 0.048], [0, 0.012]], 24), "#ffd488", [0.21, 0.375, 0.14]);
-      return { fp: [0.76, 0.74], cat: [0, 0.516, -0.02], spots: [[0, 0.516, -0.02]], via: [0, 0.62, 0.8], top: 1.4 };
+      k.add("gloss", cap(0.018, R3 * 2 - 0.06), "#dcb68c", [0, y0 + 0.15, -0.02], [0, 0, PI / 2]);
+      k.add("gloss", lathe([[0, 0], [0.045, 0], [0.058, 0.045], [0.048, 0.048], [0, 0.012]], 24), "#ffd488", [0.17, y0 + 0.035, 0.12]);
+      h.cord([[0, y1 + B + 0.09]]);
+      const c = [0, y0 + 0.166, -0.02];
+      return { fp: [0.7, 0.66], air: 1, spot: [0.03, -0.92], cat: c, spots: [c], via: [0, c[1] + 0.06, 0.78], top: y1 + B };
     },
     swing: (k, h) => {
-      k.add("matteA", box(0.72, 0.05, 0.34, 0.024), "#ffffff", [0, 0.025, 0]);
-      k.add("gloss", tube([[-0.31, 0.04, 0], [-0.31, 0.8, 0], [-0.27, 1.22, 0], [0, 1.44, 0], [0.27, 1.22, 0], [0.31, 0.8, 0], [0.31, 0.04, 0]], 0.024, 60), "#dcb68c");
-      for (const s of [-1, 1]) k.add("fuzz", sph(0.07, 14), tone("#83c99a", "#c3ebbd", 1.2, 1.5), [s * 0.2, 1.35, 0], [0, 0, 0], [1.3, 0.8, 0.9]);
-      k.add("gloss", sph(0.03, 14), "#ffb3c1", [-0.12, 1.44, 0.05]);
-      k.add("gloss", sph(0.026, 14), "#ffd76b", [0.15, 1.42, 0.05]);
-      h.swing([0, 1.42, 0], (q2) => {
-        const L = 0.8;
+      const T3 = 2.06, L = 0.8;
+      k.add("gloss", cap(0.024, 0.56), "#dcb68c", [0, T3, 0], [0, 0, PI / 2]);
+      for (const s of [-1, 1]) k.add("fuzz", sph(0.075, 14), tone("#83c99a", "#c3ebbd", T3 - 0.1, T3 + 0.1), [s * 0.2, T3 + 0.01, 0], [0, 0, 0], [1.5, 0.8, 0.9]);
+      k.add("gloss", sph(0.03, 14), "#ffb3c1", [-0.12, T3 + 0.02, 0.06]);
+      k.add("gloss", sph(0.026, 14), "#ffd76b", [0.15, T3 + 0.04, 0.06]);
+      h.cord([[-0.24, T3], [0.24, T3]]);
+      h.swing([0, T3, 0], (q2) => {
         for (const s of [-1, 1]) q2.add("gloss", cap(6e-3, L), "#ffffff", [s * 0.17, -L / 2, 0]);
         q2.add("gloss", cap(0.022, 0.42), "#c99a70", [0, -L, 0], [0, 0, PI / 2]);
         for (const s of [-1, 1]) q2.add("gloss", sph(0.032, 14), s > 0 ? "#ff9fb4" : "#8dbcf0", [s * 0.21, -L, 0]);
       });
-      return { fp: [0.76, 0.4], cat: [0, 0.64, 0], spots: [[0, 0.64, 0]], swing: 0.8, top: 1.4 };
+      const c = [0, T3 - L + 0.02, 0];
+      return { fp: [0.66, 0.4], air: 1, spot: [0.03, -0.85], cat: c, spots: [c], swing: L, top: T3 };
     }
   },
   gift: {
@@ -2085,10 +2087,7 @@ var Cat = class {
     });
     this.body.add(gl.scene);
     this.cv = document.createElement("canvas");
-    this.cv.width = 720;
-    this.cv.height = 432;
-    this.g = this.cv.getContext("2d");
-    this.g.scale(1.5, 1.5);
+    this.canvas(480, 288);
     this.tex = new THREE7.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE7.SRGBColorSpace;
     this.tex.flipY = false;
@@ -2151,10 +2150,29 @@ diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuse
     this.drawFace("open", 0);
     this.pose(0);
   }
+  /* หน้าวาดบนผืนผ้าใบแล้วส่งขึ้นการ์ดจอ · มือถือใช้ผืนเล็กลง เพราะตัวเล็กบนจอและการส่งภาพหนักกว่าคอมมาก */
+  canvas(w, h) {
+    const k = this.h.big ? 1.5 : 1;
+    this.cv.width = w * k;
+    this.cv.height = h * k;
+    this.g = this.cv.getContext("2d");
+    this.g.scale(k, k);
+  }
+  /* ต้องวาดหน้าใหม่ไหม · มือถือ: เฟรมละไม่เกินหนึ่งตัว และถ้าขยับแค่ลูกตาไม่เกิน 6 ครั้งต่อวินาที */
+  redraw(k) {
+    if (k === this.fk) return false;
+    const h = this.h, t = h.time, e = k.split("|")[0];
+    if (!h.big && !h.sync && this.fk && t > this.fat) {
+      if (h.faceAt === t || e === this.fe && t - this.fat < 0.16) return false;
+    }
+    this.fk = k;
+    this.fe = e;
+    this.fat = h.faceAt = t;
+    return true;
+  }
   drawFace(e, b) {
     const k = e + Math.round(b * 7) + "|" + Math.round(this.ls[0] * 8) + Math.round(this.ls[1] * 8);
-    if (k === this.fk) return;
-    this.fk = k;
+    if (!this.redraw(k)) return;
     const g = this.g;
     g.clearRect(0, 0, 480, 288);
     g.lineCap = g.lineJoin = "round";
@@ -2499,13 +2517,21 @@ diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuse
       this.hold = rand(1, 3);
     }
   }
+  /* ที่ว่างในห้อง: ชอบอยู่แถวมุมของตัวเอง ห่างจิบิและสัตว์ตัวอื่น ไม่ยืนบังหน้าจิบิที่หลับอยู่ */
   spot() {
-    const h = this.h;
-    for (let i = 0; i < 12; i++) {
-      const x = rand(h.bound[0] - 0.15, h.bound[1] + 0.15), z = rand(...h.zr) + 0.1;
-      if (hypot(x - h.pos.x, z - h.pos.z) > 0.75 && (!h.room3 || h.room3.free(x, z, 0.2))) return [x, z];
+    const h = this.h, r = h.room3, o = r?.on[this.slot] ? r.spotOf(this.slot).x : null, near2 = (x, z) => hypot(x - h.pos.x, z - h.pos.z) <= 0.75 || this.veil(x) || h.petAll().some((p) => p !== this && !p.up && hypot(x - (p.target?.x ?? p.arc?.x ?? p.pos.x), z - (p.target?.z ?? p.arc?.z ?? p.pos.z)) < 0.7);
+    for (let i = 0; i < 24; i++) {
+      const a = h.bound[0] - 0.15, b = h.bound[1] + 0.15, x = o !== null && i < 12 && Math.random() < 0.6 ? clamp(o + rand(-0.9, 0.9), a, b) : rand(a, b), z = rand(...h.zr) + 0.1;
+      if (!near2(x, z) && (!r || r.free(x, z, 0.2))) return [x, z];
     }
     return [h.pos.x > 0 ? h.bound[0] : h.bound[1], 0.4];
+  }
+  /* จุด x นี้บังหน้าจิบิที่นอนบนเตียงไหม */
+  veil(x) {
+    const h = this.h;
+    if (h.seat !== "bed" || h.state !== "sleep" || !h.room3?.on.bed) return false;
+    const b = h.room3.spotOf("bed").x;
+    return x > b - 1.15 && x < b + 0.15;
   }
   next() {
     if (this.then) {
@@ -2535,6 +2561,11 @@ diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuse
     this.h.emitAt(this.head(), this.kind, 4);
     if (!this.busy && this.state !== "walk") this.enter(this.state === "sleep" ? "yawn" : pick(["belly", "pet", "knead", "tilt"]));
     this.h.onMeow?.();
+  }
+  /* ลูกกลมที่นิ้วแตะโดน [กระดูก, x, y, z, รัศมี] · สัตว์ที่โครงกระดูกไม่เหมือนแมวต้องมีของตัวเอง */
+  touch() {
+    const q2 = this.scale / 1.14, b = this.b;
+    return [[b.chead, 0, 0.06, 0.05, 0.24 * q2], [b.cbody, 0, 0, 0.06, 0.21 * q2], [b.crear, 0, 0, -0.05, 0.2 * q2]];
   }
   head() {
     return this.b.chead.localToWorld(V3(0, 0.24, 0.05));
@@ -2685,13 +2716,15 @@ diffuseColor.rgb*=coat(vBake.a)*mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuse
     b.ct1.rotation.set(c.tx, 0, c.ty * 0.5);
     for (let i = 2; i < 5; i++) b["ct" + i].rotation.set(c.tc * -0.35 + c.tx * 0.12, 0, c.ty * 0.55 + sin(this.U.uTime.value * 1.6 - i * 0.8) * 0.07);
   }
-  /* อยู่กันหลายตัว: วาดขนชั้นเว้นชั้น (เก็บชั้นนอกสุดไว้ ขนจึงยาวเท่าเดิม) ภาระรวมไม่บวกตรงๆ */
-  sparse(on) {
+  /* อยู่กันหลายตัว: วาดขนชั้นเว้นชั้น (เก็บชั้นนอกสุดไว้ ขนจึงยาวเท่าเดิม) ภาระรวมไม่บวกตรงๆ · n = จำนวนชั้นที่เหลือ 0 = ครบ */
+  sparse(n) {
+    const on = n > 0;
     for (const [i, f] of this.furs.entries()) {
       const g = f.geometry, u = g.userData;
       u.all ??= g.index;
-      if (on && !u.few) {
-        const P3 = u.per, N = u.all.count / P3, K = i ? 6 : 5, a = new Uint32Array(P3 * K);
+      if (on && u.n !== n) {
+        u.n = n;
+        const P3 = u.per, N = u.all.count / P3, K = min(N, n + i), a = new Uint32Array(P3 * K);
         for (let k = 0; k < K; k++) {
           const q2 = Math.round((k + 1) * N / K) - 1;
           a.set(u.all.array.subarray(q2 * P3, (q2 + 1) * P3), k * P3);
@@ -3288,10 +3321,7 @@ var Bird = class extends Cat {
     this.body.add(gl.scene);
     b.chead = b.bhead;
     this.cv = document.createElement("canvas");
-    this.cv.width = 690;
-    this.cv.height = 450;
-    this.g = this.cv.getContext("2d");
-    this.g.scale(1.5, 1.5);
+    this.canvas(460, 300);
     this.tex = new THREE8.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE8.SRGBColorSpace;
     this.tex.flipY = false;
@@ -3342,8 +3372,7 @@ var Bird = class extends Cat {
   }
   drawFace(e, b) {
     const k = e + Math.round(b * 7) + "|" + Math.round(this.ls[0] * 8) + Math.round(this.ls[1] * 8);
-    if (k === this.fk) return;
-    this.fk = k;
+    if (!this.redraw(k)) return;
     const g = this.g, R3 = (this.er ?? 34) * (e === "big" ? 1.08 : 1), I = this.iris ?? DARK;
     g.clearRect(0, 0, 460, 300);
     g.lineCap = g.lineJoin = "round";
@@ -3421,6 +3450,10 @@ var Bird = class extends Cat {
       g.restore();
     }
     this.tex.needsUpdate = true;
+  }
+  touch() {
+    const b = this.b, k = this.scale;
+    return [[b.bhead, 0, 0.1, 0.02, 0.15 * k], [b.bbody, 0, 0.04, 0, 0.15 * k]];
   }
   head() {
     return this.b.bhead.localToWorld(V3(0, 0.22, 0.03));
@@ -3665,7 +3698,22 @@ var petKit = {
   },
   petShow() {
     const on = !!this.decor;
-    this.petBox.cat?.sparse(this.petAll().length > 1);
+    const n = this.petAll().length, few = this.big ? 0 : n > 2 ? 3 : n > 1 ? 4 : 0;
+    this.petBox.cat?.sparse(few || (n > 1 ? 5 : 0));
+    this.petBox.dog?.sparse(few);
+    for (const k in this.petBox) for (const m of Object.values(this.petBox[k].m)) if (m.castShadow || m.userData.cast) {
+      m.userData.cast = true;
+      m.castShadow = this.big || n < 2;
+    }
+    {
+      this.dprMax ??= this.dprCap;
+      const c = few ? Math.min(this.dprMax, 2) : this.dprMax;
+      if (c !== this.dprCap) {
+        this.dprCap = this.dpr = c;
+        this.tn = null;
+        this.resize();
+      }
+    }
     for (const k in this.petBox) {
       const p = this.petBox[k], v = on && this.pets[k] === p;
       p.root.visible = p.blob.visible = v;
@@ -3809,6 +3857,12 @@ var petKit = {
     for (const p of L) {
       p.lookAt = look(p);
       p.step(dt);
+      if (this.auto && !p.up && !p.arc && !p.held && !p.falling && !p.busy && !p.then && p.state !== "walk" && p.veil(p.pos.x)) {
+        if ((p.vt = (p.vt || 0) + dt) > 1.5) {
+          p.vt = 0;
+          p.walkTo(...p.spot());
+        }
+      } else p.vt = 0;
     }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j];
@@ -4390,6 +4444,13 @@ var SPRING = 1.72;
 var WR = WW / 2;
 var ZF = ZB + 0.11;
 var FURN2 = ["bed", "desk", "plant", "lamp", "rug", "shelf", "deco", "side", "hobby", "pet", "dog", "bird", "season", "seasonwall"];
+var ZOO = /* @__PURE__ */ new Set(["pet", "dog", "bird"]);
+var ORDER = ["side", "hobby", "lamp", "plant", "pet", "dog", "bird", "season"];
+var ROAM = /^(side|hobby|lamp|plant|pet|dog|bird|season|gift:.*)$/;
+var rank = (k) => {
+  const i = ORDER.indexOf(k);
+  return i < 0 ? 9 : i;
+};
 var COLORED = { rug: "rugColor", bed: "bedColor", chair: "chairColor", pet: "petColor", dog: "dogColor", bird: "birdColor" };
 var Room = class {
   constructor(lights, cfg = {}) {
@@ -4658,6 +4719,13 @@ var Room = class {
         U.hands[n] = q2;
         U.anim.push("clock");
       },
+      cord: (L) => {
+        const q2 = new THREE10.Group(), kk = new Kit();
+        for (const [x, y] of L) kk.add("gloss", cap(7e-3, 4.2 - y), "#ffffff", [x, (y + 4.2) / 2, 0]);
+        kk.into(q2, M);
+        o.add(q2);
+        U.cord = q2;
+      },
       swing: (p, f) => {
         const q2 = new THREE10.Group(), kk = new Kit();
         f(kk);
@@ -4712,7 +4780,7 @@ var Room = class {
     const [o, k] = this.draft(slot, id), U = o.userData, M = this.M;
     delete this.dr[key];
     for (const f of k) f();
-    if (U.fp) this.blob(o, 0, 0, U.fp[0] * 1.55, U.fp[1] * 1.6);
+    if (U.fp && !U.air) this.blob(o, 0, 0, U.fp[0] * 1.55, U.fp[1] * 1.6);
     U.key = key;
     U.slot = slot;
     if (this.thinK) o.traverse((q2) => {
@@ -4725,7 +4793,7 @@ var Room = class {
     o.updateMatrixWorld(true);
     const b = U.bb = new THREE10.Box3(), t = new THREE10.Box3();
     o.traverse((q2) => {
-      if (q2.isMesh && !q2.userData.blob && !q2.geometry.userData.per) {
+      if (q2.isMesh && !q2.userData.blob && !q2.geometry.userData.per && q2.parent !== U.cord) {
         q2.geometry.computeBoundingBox();
         b.union(t.copy(q2.geometry.boundingBox).applyMatrix4(q2.matrixWorld));
       }
@@ -4912,9 +4980,7 @@ var Room = class {
     }
     for (const k of fresh) {
       this.pops.push({ o: this.on[k], t: 0 });
-      if (!f.pos[k]) this.settle(k);
     }
-    if (first && this.on.season && !f.pos.season) this.settle("season");
     this.layout(this.half, this.wide, this.far);
     this.fresh = fresh;
     return ch;
@@ -4929,7 +4995,7 @@ var Room = class {
     return ONWALL.has(k) ? { x: max(0.05, this.half - (this.on[k]?.userData.box?.[0] ?? 1) / 2), y0: 1.05, y1: 2.6 } : { x: max(0.05, this.half - w / 2 - 0.02), z0: -1.42 + d / 2, z1: 0.95 - d / 2 };
   }
   at(k) {
-    const p = this.cfg.pos[k] || this.auto?.[k] || SPOT[k];
+    const p = this.cfg.pos[k] || this.auto?.[k] || this.on[k]?.userData.spot || (k === "bed" && this.half < 2.3 ? [-0.39, -0.98] : SPOT[k]);
     const L = this.lim(k), x = clamp(p[0] * (this.half - 0.42), -L.x, L.x);
     return ONWALL.has(k) ? [x, clamp(p[1], L.y0, L.y1)] : [x, clamp(p[1], L.z0, L.z1)];
   }
@@ -4938,7 +5004,7 @@ var Room = class {
   }
   // โต๊ะอยู่ฝั่งซ้าย = หันกลับด้าน
   rects(k, p) {
-    if (k === "rug" || ONWALL.has(k) || (k === "pet" || k === "dog") && !this.on[k]?.userData.fp) return [];
+    if (k === "rug" || ONWALL.has(k) || this.on[k]?.userData.air || (k === "pet" || k === "dog") && !this.on[k]?.userData.fp) return [];
     const [x, z] = p || this.at(k), [w, d] = this.fpOf(k), r = [[x - w / 2, x + w / 2, z - d / 2, z + d / 2]];
     if (k === "desk") {
       const s = this.stoolAt(x, z);
@@ -4950,18 +5016,35 @@ var Room = class {
     const s = this.dir(x), a = s > 0 ? 0.16 : PI - 0.16;
     return V3(x - 0.76 * cos(a), 0, z + 0.76 * sin(a));
   }
-  clash(k, p) {
+  clash(k, p, skip) {
     let a = 0;
     const R3 = this.rects(k, p);
-    for (const q2 in this.on) if (q2 !== k) for (const b of this.rects(q2)) for (const r of R3) a += max(0, min(r[1], b[1]) - max(r[0], b[0])) * max(0, min(r[3], b[3]) - max(r[2], b[2]));
+    for (const q2 in this.on) if (q2 !== k && !skip?.has(q2)) for (const b of this.rects(q2)) for (const r of R3) a += max(0, min(r[1], b[1]) - max(r[0], b[0])) * max(0, min(r[3], b[3]) - max(r[2], b[2]));
     return a;
   }
-  settle(k) {
-    if (ONWALL.has(k) || k === "rug") return;
+  /* ความไม่น่าวางของจุดหนึ่ง: ทับของอื่น · กลางห้องที่จิบิเดิน · มุมสัตว์เบียดกัน · ของสูงบังหมอนบนเตียง */
+  fuss(k, p, skip) {
+    const u = this.on[k].userData, [w] = this.fpOf(k), top = u.top ?? u.bb?.max.y ?? 0.4, bed = this.on.bed;
+    let c = this.clash(k, p, skip) * 30 + (abs(p[0]) < 0.9 && p[1] > -0.55 ? top > 0.9 ? 2 : 0.9 : 0);
+    if (ZOO.has(k)) {
+      for (const q2 of ZOO) if (q2 !== k && this.on[q2] && !this.on[q2].userData.air && !skip?.has(q2)) {
+        const o = this.at(q2);
+        c += max(0, 1.25 - Math.hypot(p[0] - o[0], (p[1] - o[1]) * 0.8)) * 3 + (o[0] * p[0] > 0 && abs(o[0] - p[0]) < 0.8 ? 0.6 : 0);
+      }
+    }
+    if (bed && k !== "bed" && top > 0.5) {
+      const [x, z] = this.at("bed");
+      if (p[1] > z) c += max(0, min(p[0] + w / 2, x + 0.1) - max(p[0] - w / 2, x - 1)) * 8 * min(1, top);
+    }
+    return c;
+  }
+  settle(k, skip) {
+    if (this.auto) delete this.auto[k];
+    if (ONWALL.has(k) || k === "rug" || this.on[k].userData.air) return;
     const L = this.lim(k), s = this.at(k);
-    let best = s, bc = this.clash(k, s) * 14;
-    if (bc > 0.1) for (let i = 0; i <= 14; i++) for (let j = 0; j <= 8; j++) {
-      const p = [lerp(-L.x, L.x, i / 14), lerp(L.z0, L.z1, j / 8)], c = this.clash(k, p) * 14 + abs(p[0] - s[0]) * 0.5 + abs(p[1] - s[1]) * 0.8 + (abs(p[0]) < 0.9 && p[1] > -0.55 ? 0.9 : 0);
+    let best = s, bc = this.fuss(k, s, skip);
+    if (bc > 0.1) for (let i = 0; i <= 24; i++) for (let j = 0; j <= 14; j++) {
+      const p = [lerp(-L.x, L.x, i / 24), lerp(L.z0, L.z1, j / 14)], c = this.fuss(k, p, skip) + abs(p[0] - s[0]) * 0.5 + abs(p[1] - s[1]) * 0.8;
       if (c < bc) {
         bc = c;
         best = p;
@@ -4969,10 +5052,30 @@ var Room = class {
     }
     (this.auto ??= {})[k] = [best[0] / (this.half - 0.42), best[1]];
   }
+  /* เตียงกับโต๊ะเป็นหลัก ชิ้นอื่นหาที่ลงรอบๆ ใหม่ทุกครั้งที่ของหรือความกว้างจอเปลี่ยน · ชิ้นที่ผู้ใช้ลากวางเองไม่ถูกย้าย */
+  tidy() {
+    const id = [this.half.toFixed(2), ...Object.keys(this.on).map((k) => this.on[k].userData.key), JSON.stringify(this.cfg.pos)].join();
+    if (id === this.tid) return;
+    this.tid = id;
+    const L = Object.keys(this.on).filter((k) => ROAM.test(k) && !this.cfg.pos[k]).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1)), skip = new Set(L);
+    for (const k of L) {
+      skip.delete(k);
+      this.settle(k, skip);
+    }
+    for (const k of L) if (this.clash(k, this.at(k)) > 0.015) this.settle(k);
+  }
+  // รอบสองขยับชิ้นที่ยังเบียดเมื่อรู้ที่ของทุกชิ้นแล้ว
+  /* ของบนพื้นเยอะ = ห้องบนจอแคบกว้างขึ้นเล็กน้อย ให้แต่ละมุมมีที่ของตัวเอง */
+  get roomy() {
+    let n = this.on.bed ? 1 : 0;
+    for (const k of ZOO) if (this.on[k] && !this.on[k].userData.air) n++;
+    return 1 + min(0.24, n * 0.06);
+  }
   layout(half, wide, far = 0) {
     this.half = half;
     this.wide = wide;
     this.far = far;
+    if (!this.drag) this.tidy();
     const wx = max(wide ? 1.7 : 1.3, far / 2.4), s = wide ? min(1, half / 2.2) : 1;
     this.floor.scale.set(wx, 1, wide ? 2.4 : 1);
     this.wallMain.scale.set(wx, wide ? 1.5 : 1, 1);
@@ -5109,22 +5212,29 @@ var Room = class {
     return { path, jump: out ? s : null };
   }
   // ---------- โหมดจัดห้อง ----------
+  /* แตะโดนชิ้นไหน: คัดด้วยกล่องก่อน แล้วยิงกับผิวจริง ของที่โผล่พ้นข้างหลังใบไม้หรือซี่กรงจึงยังจับได้ · ไม่โดนผิวใครเลย = เอากล่องที่ใกล้สุด */
   pick(ray) {
-    let best = null, bd = 1e9;
-    const inv = new THREE10.Matrix4(), r = new THREE10.Ray(), v = V3(0, 0, 0);
+    const inv = new THREE10.Matrix4(), r = new THREE10.Ray(), v = V3(0, 0, 0), L = [];
     for (const k in this.on) {
       const o = this.on[k];
       if (o.userData.mid || ONWALL.has(k) && !this.wall.visible) continue;
       r.copy(ray).applyMatrix4(inv.copy(o.matrixWorld).invert());
-      if (r.intersectBox(o.userData.bb, v)) {
-        const d = v.applyMatrix4(o.matrixWorld).distanceTo(ray.origin) + (k === "rug" ? 50 : 0);
-        if (d < bd) {
-          bd = d;
-          best = k;
-        }
-      }
+      if (r.intersectBox(o.userData.bb, v)) L.push([v.applyMatrix4(o.matrixWorld).distanceTo(ray.origin) + (k === "rug" ? 50 : 0), k]);
     }
-    return best;
+    if (L.length < 2) return L[0]?.[1] ?? null;
+    const c = this.rc ??= new THREE10.Raycaster();
+    c.layers.enableAll();
+    c.ray.copy(ray);
+    let best = null, bd = 1e9;
+    for (const [, k] of L) if (k !== "rug") this.on[k].traverseVisible((o) => {
+      if (!o.isMesh || o.userData.blob || o.geometry.userData.per) return;
+      const q2 = c.intersectObject(o, false)[0];
+      if (q2 && q2.distance < bd) {
+        bd = q2.distance;
+        best = k;
+      }
+    });
+    return best ?? L.sort((a, b) => a[0] - b[0])[0][1];
   }
   grab(k, ray) {
     const w = ONWALL.has(k), q2 = this.hitPlane(ray, w);
@@ -5339,7 +5449,7 @@ var RoomLayer = class {
     });
   }
   sig() {
-    const h = this.h, r = h.room3, v = h.sky?.v || {}, c = h.cam, a = [r.ver, r.g.children.length, h.canvas.width, h.canvas.height, q(h.night, 200), q(v.warm), q(v.grey), q(v.snow), q(r.sun ?? 1), h.state === "desk", q(r.half, 1e3), q(r.far), r.thinK, r.now?.getMinutes(), r.ring.visible ? q(r.ring.material.opacity) + r.ring.material.color.getHex() : 0];
+    const h = this.h, r = h.room3, v = h.sky?.v || {}, c = h.cam, a = [r.ver, r.g.children.length, h.canvas.width, h.canvas.height, q(h.night, h.big ? 200 : 32), q(v.warm), q(v.grey), q(v.snow), q(r.sun ?? 1), h.state === "desk", q(r.half, 1e3), q(r.far), r.thinK, r.now?.getMinutes(), r.ring.visible ? q(r.ring.material.opacity) + r.ring.material.color.getHex() : 0];
     for (const m of [c.matrixWorld.elements, c.projectionMatrix.elements]) for (const x of m) a.push(q(x, 5e3));
     const put2 = (o) => a.push(q(o.position.x, 1e3), q(o.position.y, 1e3), q(o.position.z, 1e3), q(o.rotation.y, 1e3), q(o.rotation.z, 1e3), q(o.scale.x, 1e3), q(o.scale.y, 1e3));
     for (const k in r.on) {
@@ -5355,7 +5465,7 @@ var RoomLayer = class {
     const h = this.h, r = h.room3, live = /* @__PURE__ */ new Set([r.dust, r.beam, r.scr, ...h.sky?.fx || []]);
     for (const k in r.on) {
       const u = r.on[k].userData;
-      for (const n of ["fish", "disc", "sand", "cover"]) if (u[n]?.isObject3D) live.add(u[n]);
+      for (const n of ["fish", "disc", "sand", "cover", "sw"]) if (u[n]?.isObject3D) live.add(u[n]);
     }
     const go = (o, l) => {
       if (live.has(o) || r.bulbM.includes(o.material)) l = 0;
@@ -5380,12 +5490,15 @@ var RoomLayer = class {
       if (this.rt.width !== W2 || this.rt.height !== H3) this.rt.setSize(W2, H3);
       this.tag();
       L.set(1);
+      R3.shadowMap.needsUpdate = true;
       h.glow.intensity = 0;
       R3.setRenderTarget(this.rt);
       R3.render(h.scene, c);
       R3.setRenderTarget(null);
       h.glow.intensity = fx2;
     }
+    if (h.big || (this.sh = !this.sh) || k !== this.k0) R3.shadowMap.needsUpdate = true;
+    this.k0 = k;
     L.set(0);
     L.enable(2);
     const y = G.position.y, o = G.material.opacity;
@@ -8032,14 +8145,15 @@ var Chibi = class {
       return Promise.resolve();
     }
     const f = tidyRoom({ ...r.cfg, ...o }), done = () => {
-      const ch = r.set(o);
+      const w = r.roomy, ch = r.set(o);
+      if (r.roomy !== w) this.resize();
       this.catHat();
       if (this.seat && ch.some((k) => k === this.seat || k === "pos" || k === "chair")) this.go("hop");
       if (this.ready && this.decor && !this.sync) for (const k of r.fresh || []) {
-        const w = V3(0, 0.7, 0);
-        r.on[k].getWorldPosition(w);
-        w.y += r.on[k].userData.fp ? 0.7 : 0.1;
-        this.emitAt(w, "wear", 3);
+        const w2 = V3(0, 0.7, 0);
+        r.on[k].getWorldPosition(w2);
+        w2.y += r.on[k].userData.fp ? 0.7 : 0.1;
+        this.emitAt(w2, "wear", 3);
       }
       r.fresh = [];
       for (const p of this.petAll()) p.unperch();
@@ -9013,10 +9127,7 @@ var Chibi = class {
     const n = new THREE14.Vector2(x / this.W * 2 - 1, 1 - y / this.H * 2), r = new THREE14.Raycaster();
     r.setFromCamera(n, this.cam);
     const b = this.b, S = [["face", b.head, 0, 0.13, 0.2, 0.17], ["head", b.head, 0, 0.38, -0.04, 0.47], ["belly", b.chest, 0, 0.02, 0, 0.36], ["hand", b.foreL, 0, -0.08, 0, 0.15], ["hand", b.foreR, 0, -0.08, 0, 0.15], ["feet", b.shinL, 0, -0.12, 0.02, 0.17], ["feet", b.shinR, 0, -0.12, 0.02, 0.17]];
-    if (this.showCat) for (const c of this.petAll()) {
-      const k = c.kind, q2 = c.scale / 1.14;
-      S.push([k, c.b.chead, 0, 0.06, 0.05, 0.24 * q2], [k, c.b.cbody, 0, 0, 0.06, 0.21 * q2], [k, c.b.crear, 0, 0, -0.05, 0.2 * q2]);
-    }
+    if (this.showCat) for (const c of this.petAll()) for (const q2 of c.touch()) S.push([c.kind, ...q2]);
     let best = null, bd = 1e9;
     const s = new THREE14.Sphere(), o = V3();
     for (const [k, bn, a, c, d, R3] of S) {
@@ -9668,9 +9779,10 @@ var Chibi = class {
     this.wake();
   }
   // ---------- วาดเท่าที่จำเป็น ----------
-  // เล่นด้วยอยู่ 60 · อยู่เฉยๆ 30 · ไม่แตะแอปเกินนาที 20 · หลับ 15 · ผู้ใช้ไปทำงานในหน้าต่างอื่น = จัดท่าให้เรียบร้อยแล้วหยุดสนิท กลับมาหรือชี้เมาส์ผ่านจึงขยับต่อ
+  // เล่นด้วยอยู่ หรือมีใครเดินหรือบินอยู่ (มือถือ) 60 · อยู่เฉยๆ 30 · ไม่แตะแอปเกินนาที 20 · หลับ 15 · ผู้ใช้ไปทำงานในหน้าต่างอื่น = จัดท่าให้เรียบร้อยแล้วหยุดสนิท กลับมาหรือชี้เมาส์ผ่านจึงขยับต่อ
   pace(t) {
-    const p = t - this.hot < 3e3 || this.held || this.falling || this.petAll().some((p2) => p2.held) || this.arr || this.pops?.length ? 60 : this.state === "sleep" ? 15 : t - this.seen > 6e4 ? 20 : 30;
+    const zoo = this.decor ? this.petAll() : [], go = zoo.some((p2) => p2.arc || p2.falling || p2.state === "walk"), lively = go || zoo.some((p2) => !/^(sleep|loaf|sit)$/.test(p2.state)), roam = this.arc || this.state === "walk" || go;
+    const p = t - this.hot < 3e3 || !this.big && !this.slow && roam || this.held || this.falling || this.petAll().some((p2) => p2.held) || this.arr || this.pops?.length ? 60 : this.state === "sleep" && !lively ? 15 : t - this.seen > 6e4 ? 20 : 30;
     return this.fps ? min(this.fps, p) : p;
   }
   // หน้าต่างอื่นอยู่หน้า (เฉพาะคอม) · t - seen เผื่อชี้เมาส์ผ่านโดยไม่ได้คลิก
@@ -9714,7 +9826,7 @@ var Chibi = class {
     const T3 = Math.tan(this.cam.fov * PI / 360);
     let half, far = 0;
     if (this.room) {
-      const vh = 2.08 / this.room.height, d = vh / 2 / T3, y = (this.room.floor - 0.5) * vh;
+      const vh = 2.08 / this.room.height * (this.decor && this.room3 && this.W < 520 ? this.room3.roomy : 1), d = vh / 2 / T3, y = (this.room.floor - 0.5) * vh;
       this.cam.position.set(0, y + (this.decor ? 0.1 : 0.05) * d, d);
       this.cam.lookAt(0, y, 0);
       half = vh * this.cam.aspect / 2;
@@ -9728,6 +9840,8 @@ var Chibi = class {
     if (this.ready && (this.sync || this.paused || !this.raf)) this.draw();
   }
   draw() {
+    const S = this.renderer.shadowMap;
+    S.autoUpdate = !(this.decor && this.ready && this.room3 && this.flat !== false);
     if (this.decor && this.ready && this.room3 && this.flat !== false) (this.layer3 ??= new RoomLayer(this)).draw();
     else {
       this.cam.layers.set(0);
@@ -9802,6 +9916,10 @@ var Chibi = class {
   // ช้าจริง = ลดขนก่อน แล้วค่อยลดความคมทีละขั้น ไม่ต่ำกว่า 1.75 · ลดแล้วไม่เร็วขึ้น (เช่นโหมดประหยัดพลังงานจำกัด 30 ภาพ) = คืนความคม · ลื่นต่อเนื่องแล้วค่อยๆ คืนให้
   // เทียบกับจังหวะที่ตั้งใจวาด (fps) วาดช้าลงเพราะตั้งใจไม่นับว่าเครื่องช้า
   tune(ms, fps = 60) {
+    if (!this.big && this.warmed && fps === 60 && ms < 1e3) {
+      this.rm = lerp(this.rm ?? 17, ms, 0.06);
+      if (this.rm > 26) this.slow = true;
+    }
     if (ms > 250 || !this.warmed || this.fps) return;
     if (fps !== this.tuned) {
       this.tuned = fps;
