@@ -42,7 +42,7 @@ function plan(raw, ids, { pdf, today = new Date() } = {}) {
     }
   }
   const p2 = x => String(x).padStart(2, '0');
-  out.name = !out.zip ? (out.files[0] || {}).path || '' : (top.length === 1 ? safe(top[0].name) : `Drivedesk ${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}`) + '.zip';
+  out.name = !out.zip ? (out.files[0] || {}).path || '' : (top.length === 1 ? safe(top[0].name) : `Drivemori ${today.getFullYear()}-${p2(today.getMonth() + 1)}-${p2(today.getDate())}`) + '.zip';
   return out;
 }
 

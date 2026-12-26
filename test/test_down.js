@@ -9,7 +9,7 @@ const E = (status, reason) => Object.assign(Error('x'), { status, reason });
 
 t('โฟลเดอร์: ครบชั้น ชื่อซ้ำไม่ทับ บอกรายการที่ข้าม ไม่เอาของในถังขยะ', () => { const p = D.plan(W(), ['d']); A([p.zip, p.name], [true, 'งาน_ ก_ข.zip']); A(p.files.map(x => x.path).sort(), ['งาน_ ก_ข/ซ้ำ (2).pdf', 'งาน_ ก_ข/ซ้ำ.pdf', 'งาน_ ก_ข/ย่อย/ของเพื่อน.pdf', 'งาน_ ก_ข/ย่อย/แผน 4.0.docx'].sort()); A(p.dirs.length, 3); A(p.skip.map(s => s.id), ['4']); A([p.bytes, p.made], [11, 1]); });
 t('ไฟล์เดียวไม่เป็น zip และเลือก PDF ได้', () => { A([D.plan(W(), ['1']).zip, D.plan(W(), ['1']).name, D.plan(W(), ['3']).name, D.plan(W(), ['3'], { pdf: 1 }).name], [false, 'ซ้ำ.pdf', 'แผน 4.0.docx', 'แผน 4.0.pdf']); });
-t('เลือกโฟลเดอร์กับไฟล์ข้างในมัน ลงครั้งเดียว · ไม่พบแล้วต้องนับ', () => { const p = D.plan(W(), ['d', '1', 'zz'], { today: new Date(2026, 0, 2) }); A([p.files.filter(x => x.f.id === '1').length, p.files.length, p.gone, p.name], [1, 4, 1, 'Drivedesk 2026-01-02.zip']); });
+t('เลือกโฟลเดอร์กับไฟล์ข้างในมัน ลงครั้งเดียว · ไม่พบแล้วต้องนับ', () => { const p = D.plan(W(), ['d', '1', 'zz'], { today: new Date(2026, 0, 2) }); A([p.files.filter(x => x.f.id === '1').length, p.files.length, p.gone, p.name], [1, 4, 1, 'Drivemori 2026-01-02.zip']); });
 t('ชื่อที่เครื่องรับไม่ได้', () => A(['..', 'a/../b', 'CON.txt', 'x\u202efdp.exe', ' ก. ', 'a\u0000b'].map(D.safe), ['ไม่มีชื่อ', 'a_.._b', '_CON.txt', 'xfdp.exe', 'ก', 'ab']));
 t('zip เปิดได้จริงด้วยโปรแกรมอื่น ชื่อไทยถูก เนื้อหาตรง', async () => {
   const p = D.plan(W(), ['d']), r = await run(p, async id => body(Buffer.from({ 1: 'one', 2: 'two', 3: 'docx', 6: 'หก'.slice(0, 1) + 'ab' }[id]))), f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dz-')), 'a.zip'); fs.writeFileSync(f, Buffer.from(await r.blob.arrayBuffer()));

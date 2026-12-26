@@ -1,4 +1,4 @@
-# Bellibus Drivedesk
+# Drivemori
 
 A personal desk for Google Drive. Static HTML and JavaScript, no build step, hosted on GitHub Pages.
 The browser talks to the Google Drive API directly. No file names, folder IDs or accounts are kept in this repository; settings live in the owner's own Drive.
@@ -17,6 +17,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `mini.js` the room in a small always-on-top window (Chrome and Edge on a computer)
 - `push.js`, `sw.js` notifications for new files, `push/` the small checker behind them (Cloudflare Workers, see `push/README.md`)
 - `music.js`, `music/` background songs, composed for this app; instrument sources and licences in `music/CREDITS.md`
+- `splash.js`, `splash.css` the app name as a wordmark, and the short opening scene
 - `film.js`, `film/` short waiting scenes played from picture sheets; the device films its own dressed character
 - `app.js` screens
 - `test/` run `node test/test_ops.js` and `node test/test_ui.js` (the second needs Playwright)

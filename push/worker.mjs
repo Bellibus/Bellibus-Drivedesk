@@ -74,7 +74,7 @@ const cut = (s, n) => { const a = [...String(s)]; return a.length > n ? a.slice(
 export function compose(items, opts) {
   const a = items.filter(x => x.kind === 'mine' ? opts.mine : opts.others); if (!a.length) return [];
   const head = x => x.kind === 'share' ? (x.who ? cut(x.who, 40) + ' แชร์ให้คุณ' : 'มีคนแชร์ให้คุณ') : x.who ? 'ไฟล์ใหม่จาก ' + cut(x.who, 40) : 'ไฟล์ใหม่ใน Drive';
-  if (opts.hide) return [{ t: 'Drivedesk', b: `มีไฟล์ใหม่ ${a.length} รายการ`, ids: a.slice(0, 20).map(x => x.id), tag: 'n' + a[0].id }];
+  if (opts.hide) return [{ t: 'Drivemori', b: `มีไฟล์ใหม่ ${a.length} รายการ`, ids: a.slice(0, 20).map(x => x.id), tag: 'n' + a[0].id }];
   if (a.length <= 3) return a.map(x => ({ t: head(x), b: cut(x.name, 120), ids: [x.id], tag: x.id }));
   return [{ t: `ไฟล์ใหม่ ${a.length} รายการ`, b: a.slice(0, 3).map(x => cut(x.name, 50)).join('\n') + `\nและอีก ${a.length - 3} รายการ`, ids: a.slice(0, 20).map(x => x.id), tag: 'n' + a[0].id }];
 }
@@ -90,7 +90,7 @@ export async function check(env, now = Date.now()) {
   const [auth, devs] = await Promise.all([load(env, 'auth'), load(env, 'devs')]); if (!auth || !devs || !Object.keys(devs).length) return 'idle';
   const t = await token({ grant_type: 'refresh_token', refresh_token: auth.refresh, client_id: CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET });
   if (t.error === 'invalid_grant') { // ถูกยกเลิกสิทธิ์ เตือนครั้งเดียวแล้วหยุด ดีกว่าเงียบหายไป
-    const cur = await load(env, 'auth'); if (cur && cur.refresh === auth.refresh) await env.KV.delete('auth'); await deliver(env, devs, () => [{ t: 'แจ้งเตือนไฟล์ใหม่หยุดทำงาน', b: 'Google ยกเลิกสิทธิ์แล้ว เปิด Drivedesk > ตั้งค่า > แจ้งเตือน เพื่อเชื่อมใหม่', ids: [], tag: 'auth' }]); return 'auth'; }
+    const cur = await load(env, 'auth'); if (cur && cur.refresh === auth.refresh) await env.KV.delete('auth'); await deliver(env, devs, () => [{ t: 'แจ้งเตือนไฟล์ใหม่หยุดทำงาน', b: 'Google ยกเลิกสิทธิ์แล้ว เปิด Drivemori > ตั้งค่า > แจ้งเตือน เพื่อเชื่อมใหม่', ids: [], tag: 'auth' }]); return 'auth'; }
   if (!t.access_token) { console.log('token', t.status, t.error); return 'token'; }
   let st = await load(env, 'state'); if (!st || st.link !== auth.at) st = { link: auth.at, page: auth.page, seen: {}, at: 0 }; // เชื่อมใหม่ = เริ่มนับใหม่
   const since = Math.max(auth.at, now - DAY), found = []; let page = st.page, n = 0;

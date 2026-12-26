@@ -106,7 +106,7 @@ function createMail(h) {
   /** ถือว่าเห็นเมลใหม่แล้วเมื่อเปิดหน้าเมล */
   function look() { const a = L.key === all() ? [...fresh, ...L.items] : fresh; if (mem.t) a.forEach(m => m.at > mem.t && isNew.add(m.id)); mem.t = Math.max(mem.t, ...a.map(m => m.at)); fresh = []; save(); badge(); }
   function badge() {
-    const n = fresh.length, b = document.getElementById('mailn'); if (b) { b.textContent = n > 19 ? '20+' : n; b.hidden = !n; } document.title = (n ? `(${n > 19 ? '20+' : n}) ` : '') + 'Bellibus Drivedesk';
+    const n = fresh.length, b = document.getElementById('mailn'); if (b) { b.textContent = n > 19 ? '20+' : n; b.hidden = !n; } document.title = (n ? `(${n > 19 ? '20+' : n}) ` : '') + 'Drivemori';
     const more = document.getElementById('mailmore'); if (more) { more.hidden = !n || L.busy; more.textContent = `มีเมลใหม่ ${num(n)} ฉบับ แตะเพื่อแสดง`; }
   }
   async function check(force) {

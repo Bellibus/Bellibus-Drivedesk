@@ -248,7 +248,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612260925'), import('./chibi-model.js?v=2612260925')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612261118'), import('./chibi-model.js?v=2612261118')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (TRAITS) TR = TRAITS; if (HAIRS) CUTS = HAIRS; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; c.setOutfit({ ...WEAR0, ...wear }); await c.load(buf(b64), buf(cat));
@@ -739,5 +739,5 @@ Push.listen(() => $('#gate').hidden);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepLook(); else if ($('#gate').hidden) Push.take(); if (!document.hidden && $('#gate').hidden && !working && Date.now() - S.at > 60000 && Auth.left() > 0) sync(); else if (!document.hidden && $('#gate').hidden && Auth.left() <= 0) need(); });
 setInterval(() => { if (!$('#gate').hidden) return; if (Auth.left() <= 0) need(); else if (Auth.left() < 3e5) Auth.quiet(); }, 30000);
 addEventListener('beforeunload', e => { keepLook(); if (working || cfg.dirty) e.preventDefault(); });
-faces(); render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else { const hi = () => gate('Bellibus Drivedesk', 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn); hi(); Auth.keep.opened.then(async () => { if (!Auth.keep.on) return; gate('กำลังเข้าสู่ระบบ', 'เครื่องนี้จำการล็อกอินไว้แล้ว'); if (await Auth.quiet(true)) boot(); else hi(); }); }
+faces(); render(true); if (!CID) gate('ยังตั้งค่าไม่เสร็จ', 'ยังไม่ได้ใส่รหัสแอปจาก Google Cloud', ' '); else if (Auth.left() > 0) boot(); else { const hi = () => gate(DeskSplash.mark(), 'โต๊ะทำงานสำหรับ Google Drive ของคุณ', loginBtn); hi(); Auth.keep.opened.then(async () => { if (!Auth.keep.on) return; gate('กำลังเข้าสู่ระบบ', 'เครื่องนี้จำการล็อกอินไว้แล้ว'); if (await Auth.quiet(true)) boot(); else hi(); }); }
 }

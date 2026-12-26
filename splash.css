@@ -1,0 +1,35 @@
+/* ชื่อแอปแบบโลโก้ (.mark) ใช้ในแถบเมนู หน้าเข้าสู่ระบบ และฉากเปิด · ฉากเปิด (#splash) จังหวะรวมราว 2.9 วินาที */
+.mark{position:relative;display:block;width:4.683em;height:.84em;margin:0 auto;line-height:1}
+.mark>span{position:absolute;display:block}.mark svg,.mark img{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.mark path{fill:currentColor}.mark .leaf path{fill:#12a150}.mark .glint{opacity:0;inset:6% auto auto 60%;width:32%;height:auto;aspect-ratio:1}.mark .glint path{fill:#fff}
+.logo .mark{font-size:31px;margin:0}#gate h1 .mark{font-size:46px;margin:2px auto 4px}
+
+#splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;color:#0b1b4d;background:#fff;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#splash .mark{font-size:min(17.4vw,118px)}
+/* ใบไม้ใหญ่จางๆ ด้านหลัง รูปเดียวกับใบบน i */
+#splash>svg{position:absolute;width:max(92vh,70vw);right:-14%;bottom:-6%;transform-origin:42% 100%}#splash>svg:first-child{width:max(46vh,34vw);right:auto;bottom:auto;left:-12%;top:-7%;rotate:168deg}#splash>svg path{fill:#f3f7fe}
+#splash.dark{color:#f0f6ff;background:#1b2f5c}#splash.dark>svg path{fill:#21386b}#splash.dark .leaf path{fill:#35c777}
+#splash .mark>span:not(.md),#splash .md img{opacity:0;will-change:transform,opacity}
+#splash .ml{transform-origin:50% 100%}#splash .mt{transform-origin:50% 100%}
+.go>svg{animation:sp-back 2.4s cubic-bezier(.2,.7,.3,1) both}
+.go .p0{transform-origin:15% 100%;animation:sp-stem .62s both}
+.go .p1{animation:sp-top .5s .3s both}.go .p2{animation:sp-low .5s .42s both}
+.go .md{transform-origin:50% 100%;animation:sp-snap .36s .84s}
+.go .ml{animation:sp-drop .62s calc(.8s + var(--i)*.06s) both}
+.go .mt{animation:sp-dot .46s 1.56s both}.go .leaf{transform-origin:42% 100%!important;animation:sp-leaf .6s 1.7s both}
+.go .glint{animation:sp-glint .62s 1.72s both}
+#splash.go{animation:sp-out .36s 2.52s ease-in forwards}#splash.go .mark{animation:sp-lift .24s 2.4s ease-in forwards}
+#splash.bye{animation:sp-out .2s ease-in forwards;pointer-events:none}
+@keyframes sp-back{from{transform:scale(.86) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes sp-stem{0%{opacity:0;transform:translateY(-150%) rotate(-9deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}18%{opacity:1}50%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.09,.9);animation-timing-function:ease-in-out}78%{transform:translateY(-5%) scale(.98,1.02);animation-timing-function:ease-in}100%{opacity:1;transform:none}}
+@keyframes sp-top{0%{opacity:0;transform:translate(85%,-95%) rotate(55deg)}35%{opacity:1}78%{transform:translate(-2%,1.500%);animation-timing-function:ease-out}100%{opacity:1;transform:none}}
+@keyframes sp-low{0%{opacity:0;transform:translate(95%,75%) rotate(-55deg)}35%{opacity:1}78%{transform:translate(-2%,-1.500%);animation-timing-function:ease-out}100%{opacity:1;transform:none}}
+@keyframes sp-snap{40%{transform:scale(1.06,.95)}72%{transform:scale(.985,1.015)}}
+@keyframes sp-drop{0%{opacity:0;transform:translateY(-1.5em) rotate(-10deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{opacity:1}48%{transform:none;animation-timing-function:ease-out}58%{transform:scale(1.14,.82);animation-timing-function:ease-out}76%{transform:translateY(-.09em) scale(.97,1.04);animation-timing-function:ease-in}90%{transform:scale(1.03,.97)}100%{opacity:1;transform:none}}
+@keyframes sp-dot{0%{opacity:0;transform:translateY(-1em);animation-timing-function:cubic-bezier(.5,0,.9,.6)}20%{opacity:1}50%{transform:none;animation-timing-function:ease-out}72%{transform:translateY(-.12em);animation-timing-function:ease-in}100%{opacity:1;transform:none}}
+@keyframes sp-leaf{0%{opacity:0;transform:scale(0) rotate(-50deg)}15%{opacity:1}55%{transform:scale(1.22) rotate(9deg)}78%{transform:scale(.93) rotate(-4deg)}100%{opacity:1;transform:none}}
+@keyframes sp-glint{0%{opacity:0;transform:scale(0) rotate(-40deg)}45%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(.2) rotate(35deg)}}
+@keyframes sp-lift{to{opacity:0;transform:scale(1.05)}}
+@keyframes sp-out{to{opacity:0;visibility:hidden}}
+/* เครื่องที่เปิด "ลดการเคลื่อนไหว": ขึ้นชื่อนิ่งๆ แล้วเฟดออก */
+@media(prefers-reduced-motion:reduce){#splash.go :is(svg,img,.md,.ml,.mt,.mark){animation:none}#splash.go .mark>span:not(.md),#splash.go .md img{opacity:1}#splash.go{animation:sp-out .3s 1.1s linear forwards!important}#splash.bye{animation:sp-out .2s linear forwards!important}}
