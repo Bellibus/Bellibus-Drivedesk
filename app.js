@@ -108,7 +108,7 @@ let undoBuf = null, working = false, again = null; // again = ส่งไฟล
 let loads = 0; const loading = p => { loads++; $('#work').classList.add('on'); const f = () => { if (!--loads) $('#work').classList.remove('on'); }; Promise.resolve(p).then(f, f); return p; };
 const rows = ids => $$('#main .it').filter(e => ids.includes(e.dataset.id || (e.querySelector('[data-act=restore]') || { dataset: {} }).dataset.id));
 let doing = []; const mark = ids => { doing = ids; $$('#main .it.busy').forEach(e => e.classList.remove('busy')); rows(ids).forEach(e => e.classList.add('busy')); };
-const run = (label, what, job, o = {}) => working ? toast('กำลังทำรายการก่อนหน้าอยู่ รอสักครู่') : loading(runNow(label, what, job, o));
+const run = (label, what, job, o = {}) => { if (working) return toast('กำลังทำรายการก่อนหน้าอยู่ รอสักครู่'); const p = loading(runNow(label, what, job, o)); if (o.film) film.during(o.film, p); return p; };
 async function runNow(label, what, job, { undo, done, ids = [], away }) {
   working = true; undoBuf = null; again = null; mark(ids); const tick = (k, n) => toast(`${label} ${what} (${k}/${n})`, 0, 1);
   try {
@@ -135,8 +135,8 @@ function moveTo(ids, dest) {
 }
 const rename = (id, v) => blocked([id]) || run('เปลี่ยนชื่อ', `“${by(id).n}” เป็น “${v}”`, () => ops.rename(id, v), { ids: [id], undo: a => run('เปลี่ยนชื่อกลับ', `เป็น “${a[0].before.name}”`, () => ops.rename(id, a[0].before.name)) });
 const back2 = a => run('กู้คืน', a.length + ' รายการ', t => ops.restore(a.map(x => x.before.id), t));
-const archive = ids => blocked(ids) || run('เก็บเข้าคลัง', many(ids), t => ops.remove(ids, 'archive', t), { ids, away: 1, undo: back2 });
-const trash = ids => blocked(ids) || run('ลบ', many(ids), t => ops.remove(ids, 'trash', t), { ids, away: 1, undo: back2 });
+const archive = ids => blocked(ids) || run('เก็บเข้าคลัง', many(ids), t => ops.remove(ids, 'archive', t), { ids, away: 1, film: 'stow', undo: back2 });
+const trash = ids => blocked(ids) || run('ลบ', many(ids), t => ops.remove(ids, 'trash', t), { ids, away: 1, film: 'toss', undo: back2 });
 /* หมวดอยู่ในไฟล์ค่าของแอป ไม่แตะไฟล์จริง */
 async function setCfg(fn, msg, back) { if (READONLY || !cfg.data) return toast('ยังบันทึกไม่ได้ เพราะ' + READONLY); const f = Auth.fresh(); undoBuf = null; const w = f.then(() => cfg.update(fn)); try { await f; } catch (e) { return fail(e); } S.sel = []; S.pick = false; rebuild(); render(); undoBuf = back ? () => setCfg(back, 'ย้อนกลับแล้ว') : null; toast(msg, !!back); if (await w) { rebuild(); } }
 function setCat(ids, c) {
@@ -248,7 +248,7 @@ function placePet() {
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612260027'), import('./chibi-model.js?v=2612260027')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612260028'), import('./chibi-model.js?v=2612260028')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (TRAITS) TR = TRAITS; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; await c.load(buf(b64), buf(cat));
@@ -259,7 +259,7 @@ async function wakePet() {
 /* ห้องพักผ่อน: ที่อยู่ของจิบิใน #chibi-stage ท้องฟ้าเปลี่ยนตามเวลาในเครื่อง + เพลงคลอ */
 const isNight = () => { const h = new Date().getHours(); return document.documentElement.dataset.tone === 'night' || h < 6 || h >= 18; };
 const saying = () => Look.now.say && Music.on ? 'ฟังเพลงด้วยกันนะ ♡' : Look.now.say;
-const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${star}</div>กำลังปลุก${esc(PN.chibi)}`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัว${esc(PN.chibi)}และจัดห้อง"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}${garden.button()}<div class="player">${player()}</div></section>`;
+const room = () => `<section class="room${isNight() ? ' night' : ''}" aria-label="ห้องพักผ่อน"><div id="chibi-stage"></div><div class="cap" id="petmsg">${pet ? Mini.away : petErr || `<div class="naps">${film.html('dig')}</div>กำลังปลุก${esc(PN.chibi)}`}</div><p class="say"${saying() ? '' : ' hidden'}>${esc(saying())}</p><button class="wear" data-act="dress" aria-label="แต่งตัว${esc(PN.chibi)}และจัดห้อง"${pet ? '' : ' hidden'}>${ic('shirt')}</button>${Mini.button(!pet)}${focus.button()}${garden.button()}<div class="player">${player()}</div></section>`;
 Mini.init({ music: Music, icon: ic, night: isNight, dark: () => decor.dark(isNight()), poses: [...PLAY, ...ACTS], fail: e => { console.warn(e); toast('เปิดห้องลอยไม่ได้ ลองกดอีกครั้ง'); }, change: () => { const r = $('#main .room'); if (r) r.outerHTML = room(); placePet(); } });
 const EQ = '<span class="eq on"><i></i><i></i><i></i></span>';
 /* รอให้จอวาดสถานะล่าสุดก่อนเริ่มงานหนัก */
@@ -274,6 +274,7 @@ Music.onchange = () => { Mini.paint(); const p = $('.player'); if (p) { p.innerH
 
 /* ---------- การเคลื่อนไหวแบบสปริง ใช้เฉพาะ transform/opacity ให้การ์ดจอทำ ---------- */
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const film = DeskFilm.createFilm({ $$, an: (...a) => an(...a), app: () => $('#app'), pet: () => pet, phones: () => !!worn('headphones'), calm: () => calm.matches, idle: () => $('#gate').hidden && !working && !D().open && !$('.filmpop') });
 const spring = (() => { const p = []; for (let i = 0; i <= 40; i++) { const t = i / 40 * 7; p.push((1 - Math.exp(-t) * (Math.cos(.55 * t) + Math.sin(.55 * t) / .55)).toFixed(4)); } p[40] = 1; const l = `linear(${p.join()})`; return CSS.supports('transition-timing-function', l) ? l : 'cubic-bezier(.22,1,.36,1)'; })();
 document.documentElement.style.setProperty('--spring', spring);
 const an = (el, k, ms = 520, o) => calm.matches ? { finished: Promise.resolve(), cancel() {} } : el.animate(k, Object.assign({ duration: ms, easing: spring }, o));
@@ -348,7 +349,7 @@ const V = {
   },
   archive() {
     if (S.tab.archive === 'log') { const l = cfg.data ? cfg.data.log : []; return l.length ? l.slice(0, S.lim).map(l => `<div class="log"><time>${when(l.at)} ${new Date(l.at).toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit' })}</time><span>${esc(l.tx)}</span></div>`).join('') + rest(l) : empty('list', 'ยังไม่มีประวัติ', 'ย้าย เปลี่ยนชื่อ หรือใส่หมวด แล้วรายการจะมาอยู่ที่นี่'); }
-    if (S.tab.archive === 'trash') return !S.trash ? '<p class="mute load"><i class="spin"></i>กำลังดูถังขยะ</p>' : S.trash.length ? '<p class="note">Google ลบของในถังขยะถาวรหลังครบ 30 วัน แอปนี้ไม่ลบถาวรเอง <a href="https://drive.google.com/drive/trash" target="_blank" rel="noopener noreferrer">เปิดถังขยะใน Drive เพื่อล้างเอง</a></p>' + S.trash.slice(0, S.lim).map(f => `<div class="it">${badge({ t: DeskStore.kind(f) })}<div class="grow"><div class="nm">${esc(f.name)}</div></div><button class="btn q" data-act="restore" data-id="${esc(f.id)}">กู้คืน</button></div>`).join('') + rest(S.trash) : empty('archive', 'ถังขยะว่าง', 'ไม่มีของที่กู้คืนได้');
+    if (S.tab.archive === 'trash') return !S.trash ? `<div class="filmload">${film.html('dig')}<p class="mute">กำลังดูถังขยะ</p></div>` : S.trash.length ? '<p class="note">Google ลบของในถังขยะถาวรหลังครบ 30 วัน แอปนี้ไม่ลบถาวรเอง <a href="https://drive.google.com/drive/trash" target="_blank" rel="noopener noreferrer">เปิดถังขยะใน Drive เพื่อล้างเอง</a></p>' + S.trash.slice(0, S.lim).map(f => `<div class="it">${badge({ t: DeskStore.kind(f) })}<div class="grow"><div class="nm">${esc(f.name)}</div></div><button class="btn q" data-act="restore" data-id="${esc(f.id)}">กู้คืน</button></div>`).join('') + rest(S.trash) : empty('archive', 'ถังขยะว่าง', 'ไม่มีของที่กู้คืนได้');
     const a = DB.nodes.filter(n => n.arch).sort((a, b) => b.arch - a.arch);
     return a.length ? a.slice(0, S.lim).map(n => `<div class="it">${badge(n)}<div class="grow"><div class="nm">${esc(n.n)}</div><div class="meta"><span>เดิมอยู่ที่ ${esc(path(n))}</span></div></div><button class="btn q" data-act="restore" data-id="${n.id}">กู้คืน</button></div>`).join('') + rest(a) : empty('archive', 'คลังยังว่าง', 'แอปนี้ไม่ลบไฟล์ถาวร ไฟล์ที่ไม่ใช้จะมาอยู่ที่นี่และกู้คืนได้');
   }
@@ -714,7 +715,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (NAV
 /* ---------- เริ่ม ---------- */
 $('#nav').insertAdjacentHTML('beforeend', NAV.map(n => `<button data-act="go" data-v="${n[0]}" aria-label="${n[2]}"><span class="dot">${ic(n[1])}</span><span class="lb">${n[2]}</span>${n[0] === 'inbox' ? '<span class="bdg num"></span>' : n[0] === 'mail' ? '<span class="bdg num" id="mailn" hidden></span>' : ''}</button>`).join(''));
 navIcons(); $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
-const gate = (h, t, b = '') => { const g = $('#gate'); g.hidden = false; g.innerHTML = `<div class="card${b ? '' : ' load3'}">${star}<h1>${h}</h1><p class="mute">${t}</p>${b || '<div class="dots3"><i></i><i></i><i></i></div>'}</div>`; };
+const gate = (h, t, b = '') => { const g = $('#gate'), c = !b && !g.hidden && g.querySelector('.load3'); g.hidden = false; if (c) { c.querySelector('h1').innerHTML = h; c.querySelector('p').innerHTML = t; return; } g.innerHTML = `<div class="card${b ? '' : ' load3'}">${b ? star : film.html('dig')}<h1>${h}</h1><p class="mute">${t}</p>${b || '<div class="dots3"><i></i><i></i><i></i></div>'}</div>`; };
 const loginBtn = '<button class="btn" data-act="login">เข้าสู่ระบบด้วย Google</button>';
 const login = () => { const p = Auth.ask(); gate('รอ Google สักครู่', 'ยืนยันในหน้าต่างที่เด้งขึ้นมา', loginBtn); p.then(boot, e => gate('ยังเข้าไม่ได้', esc(e.message), loginBtn)); };
 /* โหลดเฉพาะที่เปลี่ยน แล้ววาดใหม่เมื่อมีอะไรต่างจากเดิม */
@@ -730,7 +731,7 @@ async function boot() {
     let fast = had; if (!had && !READONLY) { gate('กำลังเปิดโต๊ะทำงาน', 'กำลังดึงรายการไฟล์ที่จำไว้ใน Drive'); try { fast = idx.adopt(await snap.load()); } catch (e) { if (e.status === 401) throw e; console.warn('อ่านสำเนารายการไฟล์ไม่ได้', e); } }
     if (!fast) await idx.sync(n => gate('กำลังอ่านรายการไฟล์ทั้ง Drive', `พบแล้ว ${n.toLocaleString('th-TH')} รายการ เปิดหน้านี้ค้างไว้จนเสร็จ ครั้งต่อไปแอปจะจำรายการนี้ไว้ให้`)); S.at = fast ? 0 : Date.now();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); setTimeout(keepSnap, 6000);
-    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else arrive(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250);
+    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else arrive(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250); setTimeout(film.warm, 3000);
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
 Push.listen(() => $('#gate').hidden);
