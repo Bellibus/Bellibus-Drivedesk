@@ -30,7 +30,7 @@ const DeskOutfit = (() => {
   /* รูปโปรไฟล์: ถ่ายใหม่เมื่อชุดที่เห็นต่างจากรูปที่จำไว้ รอให้ใส่เสร็จและฮู้ดนิ่งก่อน */
   function createFace({ pet, wear, show }) {
     let had = read(FACE), timer = 0; if (!had || typeof had.u !== 'string' || !/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(had.u)) had = null;
-    const still = c => !(c.wants && c.wants.size) && !(c.pops && c.pops.length) && Math.abs(c.sp.hood - (c.hooded ? 1 : 0)) < .06;
+    const still = c => (!c.hairOn || c.hairOn.id === (wear().style || 'soft')) && !(c.wants && c.wants.size) && !(c.pops && c.pops.length) && Math.abs(c.sp.hood - (c.hooded ? 1 : 0)) < .06;
     function take(left = 40) {
       clearTimeout(timer); timer = setTimeout(() => {
         const c = pet(), k = '1' + line(wear()); if (!c || !c.portrait || had && had.k === k) return; if (document.hidden || !still(c)) return left > 0 ? take(left - 1) : undefined;

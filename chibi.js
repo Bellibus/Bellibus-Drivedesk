@@ -4250,8 +4250,9 @@ var COLORS = {
   backColor: ["#ffffff", "#ffe08a", "#8fbdf0", "#ffc2d1", "#a9d8a0", "#c98d5a", "#3d4560"],
   patternColor: ["#8fbdf0", "#ffffff", "#ff9fae", "#ffd35c", "#8fcf9c", "#b9a2f0", "#3d4560"]
 };
-var DEFAULT_OUTFIT = { top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
-var TRAITS = ["skin", "eyes", "hair", "lash", "cheeks"];
+var HAIRS = [{ id: "soft", name: "สั้นฟู", ahoge: 1 }, { id: "part", name: "แสกกลาง" }, { id: "wolf", name: "วูล์ฟคัท", ahoge: 1 }, { id: "curly", name: "หยิกฟู" }, { id: "bob", name: "บ๊อบ" }, { id: "long", name: "ยาวตรง" }, { id: "wave", name: "ยาวลอน" }, { id: "pony", name: "หางม้า" }, { id: "buns", name: "ดังโงะคู่" }, { id: "twin", name: "แกละ" }];
+var DEFAULT_OUTFIT = { style: "soft", top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
+var TRAITS = ["skin", "eyes", "style", "hair", "lash", "cheeks"];
 var HOODED = new Set(CATALOG[0].items.filter((i) => i.hood).map((i) => i.id));
 var two = (...a) => a.flatMap((k) => [k + "L", k + "R"]);
 var TOPS = {
@@ -4281,6 +4282,7 @@ var SETS = [
 ];
 var tidy = (o) => {
   for (const s of CATALOG) if (!s.items.some((i) => i.id === o[s.key])) o[s.key] = DEFAULT_OUTFIT[s.key];
+  if (!HAIRS.some((h) => h.id === o.style)) o.style = "soft";
   return o;
 };
 var PT = {};
@@ -5181,15 +5183,15 @@ function patch(mat, o = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, mat.userData.u);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.skirt || o.under ? "uniform float uTuck;" : ""} ${o.long ? "uniform float uSit;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
+      attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat; uniform float uHood;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.skirt || o.under ? "uniform float uTuck;" : ""} ${o.long ? "uniform float uSit;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
       vBake=aBake; vRest=position; ${o.under ? "if(aBake.g<.5){ transformed.xz*=mix(.86,1.,smoothstep(.58,.92,position.y)); transformed.y=max(transformed.y,uTuck); }" : ""} ${o.skirt ? "transformed.xz*=mix(1.,.66,smoothstep(uTuck-.035,uTuck+.05,position.y));" : ""} ${o.long ? "if(uSit>0.&&aBake.g<.5){ float q=uSit*smoothstep(.50,.28,position.y); transformed.z*=mix(1.,.42,q*smoothstep(-.02,.10,position.z)); }" : ""} ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
-      ${o.sway ? "float sw=smoothstep(.30,.60,distance(position,vec3(0.,1.5,-.02)))*smoothstep(2.0,1.35,position.y); transformed+=uSway*sw*(.7+.3*sin(position.x*23.+position.z*17.)); if(uHat.w>0.){ float hk=smoothstep(-.16,-.05,uHat.x*position.y+uHat.y*position.z-uHat.z)*uHat.w; vec3 hc=vec3(0.,1.55,-.03), hd=transformed-hc; float hl=length(hd/vec3(.432,.40,.425)); transformed=mix(transformed,hc+hd/max(hl,1.),hk); }" : ""}`);
+      ${o.sway ? "float sw=smoothstep(.30,.60,distance(position,vec3(0.,1.5,-.02)))*smoothstep(2.0,1.35,position.y); transformed+=uSway*sw*(.7+.3*sin(position.x*23.+position.z*17.)); if(uHat.w>0.){ float hk=smoothstep(-.16,-.05,uHat.x*position.y+uHat.y*position.z-uHat.z)*uHat.w; vec3 hc=vec3(0.,1.55,-.03), hd=transformed-hc; float hl=length(hd/vec3(.432,.40,.425)); transformed=mix(transformed,hc+hd/max(hl,1.),hk); } if(uHood>1.5){ vec3 oc=vec3(0.,1.50,-.045), od=transformed-oc; transformed=oc+od/max(length(od/vec3(.445,.435,.425)),1.); }" : ""}`);
     if (o.long) s.vertexShader = s.vertexShader.replace("#include <skinning_vertex>", `#include <skinning_vertex>
       if(uSit>0.){ float a=atan(position.x,position.z), fl=.012+.010*(.5+.5*sin(a*16.)), dn=max(fl-transformed.y,0.)*uSit; transformed.y+=dn; vec2 r=vec2(transformed.x,transformed.z+.02); transformed.xz+=r/max(length(r),.05)*min(dn,.16)*.55; }`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec4 vBake; varying vec3 vRest; uniform vec3 uShade; uniform vec3 uTint; uniform float uRim; uniform float uCloth; uniform float uStrand; uniform float uHood; uniform float uSoft; ${o.two ? "uniform vec3 uTwo;" : ""} ${o.pat ? "uniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatK; uniform float uCut;" : ""} ${o.fur ? "varying float vS; varying vec3 vR;" : ""} ${o.fur || o.lock ? "uniform highp sampler3D uFur;" : ""}
       float weave(vec3 p){ vec3 q=p*430.; return sin(q.x+sin(q.y*.5)*1.5)*sin(q.y)*.5+sin(q.z)*sin(q.y+1.57)*.5; }`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-      ${o.hood ? `if(uHood>.5){ vec3 e=(vRest-vec3(0.,1.50,-.045))/vec3(.415,.405,.395); float fc=.215-.10*smoothstep(1.55,1.95,vRest.y); if(vRest.z<fc-.015 && dot(e,e)>1.) discard; }` : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
+      ${o.hood ? `if(uHood>.5){ vec3 e=(vRest-vec3(0.,1.50,-.045))/vec3(.415,.405,.395); float fc=.215-.10*smoothstep(1.55,1.95,vRest.y); if(vRest.z<fc-.015 && dot(e,e)>1.) discard; if(uHood>1.5 && vRest.y<1.17) discard; }` : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
       ${o.fur ? `${o.fur.useB ? "if(vBake.b<.05) discard;" : ""} ${o.lock ? HAIR_FRAG : FUR_FRAG(o.fur.freq)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS)+.12*(rn-.5));` : ""}
       ${o.pat ? `if(vBake.g<.5&&vRest.y<uCut) discard; if(uPatK>0.){ bool sl=vBake.g>.5; float cx=sl?sign(vRest.x)*.39:0.; vec2 pu=vec2(atan(vRest.x-cx,vRest.z-(sl?.012:0.))*(sl?.955:1.592),vRest.y*6.37+(sl?.18:0.)); float pl=log2(max(length(fwidth(vRest))*1630.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,uPatC*${o.fur ? "mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS))" : "vec3(1.)"},textureLod(uPat,pu,pl).r*uPatK); }` : ""}
       diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); ${o.lock ? HAIR_COL : ""} if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat || o.lock || o.under ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -5731,6 +5733,7 @@ var MAKE = {
     return g;
   }
 };
+var HAIR_V = 1;
 var Chibi = class {
   constructor({ canvas: canvas2 = document.createElement("canvas"), layer = document.createElement("div"), onState } = {}) {
     canvas2.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent";
@@ -5972,6 +5975,8 @@ var Chibi = class {
     this.done = () => {
     };
     this.sync = true;
+    this.hairs = { soft: Promise.resolve(this.hairOn = { id: "soft", geo: this.m.hair.geometry, fur: this.fuzz.find((f) => f[0] === this.m.hair)[1].geometry }) };
+    await this.hairLoad(this.outfit.style).then((h) => this.hairSet(h), (e) => console.warn("โหลดทรงผมไม่ได้", e));
     this.setOutfit(this.outfit);
     this.wear();
     this.pose(0);
@@ -6431,8 +6436,14 @@ var Chibi = class {
       if (this.state !== "sleep") this.setMood({ eye: "happy", mouth: "smile", blush: 1.3 }, 1);
       this.emit("wear", 3);
     } else if (!(ch.size === 1 && ch.has("headphones"))) this.sp.sqv += 0.5;
+    const hair = this.outfit.style === this.hairOn.id ? null : this.hairLoad(this.outfit.style).then((h) => {
+      if (this.outfit.style === h.id) this.hairSet(h);
+    }, (e) => {
+      this.outfit.style = this.hairOn.id;
+      throw e;
+    });
     this.wear();
-    return this.wants.size ? new Promise((r) => {
+    const wait = this.wants.size ? new Promise((r) => {
       const d = this.done;
       this.done = () => {
         this.done = () => {
@@ -6441,6 +6452,50 @@ var Chibi = class {
         r();
       };
     }) : Promise.resolve();
+    return hair ? Promise.all([hair, wait]) : wait;
+  }
+  // ทรงผม: สลับแค่รูปทรงบนเมชเดิม วัสดุ shader หมวก และฮู้ดจึงใช้ของเดิมทั้งหมด · โหลดไม่ได้ = ลองใหม่ได้รอบหน้า
+  hairLoad(id) {
+    return this.hairs[id] ??= (async () => {
+      const r = await fetch(`${this.hairUrl ?? "hair/"}${id}.glb?v=${HAIR_V}`);
+      if (!r.ok) throw new Error("โหลดทรงผมไม่ได้ ลองอีกครั้ง");
+      const L = new GLTFLoader();
+      L.setMeshoptDecoder(MeshoptDecoder);
+      const gl = await L.parseAsync(await r.arrayBuffer(), "");
+      let geo;
+      gl.scene.traverse((o) => {
+        if (o.isMesh) geo = o.geometry;
+      });
+      const n = geo.attributes.position.count, B = this.m.hair.skeleton.bones, head = B.indexOf(this.b.head), chest = B.indexOf(this.b.chest), si = new Uint8Array(n * 4), sw = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        const c = 0.6 * ss(1.16, 0.92, geo.attributes.position.getY(i));
+        si[i * 4] = head;
+        si[i * 4 + 1] = chest;
+        sw[i * 4] = 1 - c;
+        sw[i * 4 + 1] = c;
+      }
+      geo.setAttribute("aBake", geo.attributes.color);
+      geo.deleteAttribute("color");
+      geo.setAttribute("skinIndex", new THREE13.BufferAttribute(si, 4));
+      geo.setAttribute("skinWeight", new THREE13.BufferAttribute(sw, 4));
+      return { id, geo, fur: shellGeo(geo, this.big ? 5 : 4, false) };
+    })().catch((e) => {
+      delete this.hairs[id];
+      throw e;
+    });
+  }
+  hairSet(h) {
+    const m = this.m.hair, f = this.fuzz.find((q2) => q2[0] === m)[1];
+    this.hairOn = h;
+    m.geometry = h.geo;
+    f.geometry = h.fur;
+    if (this.thinK) h.fur.setDrawRange(0, h.fur.userData.per * this.thinK);
+    if (this.ready) {
+      this.wear();
+      this.sp.sqv -= 1.7;
+      this.setMood({ eye: "happy", mouth: "smile", blush: 1.3 }, 1);
+      this.emit("wear", 3);
+    }
   }
   // สีผิว: คูณทุกสีของผิวด้วยอัตราส่วนเดียวกัน โทนเข้มลดเงาสีส้มลงไม่ให้สีจัด · ผิวเข้มใช้เส้นตาและปากเข้มขึ้นให้ยังอ่านสีหน้าออก
   tone(c) {
@@ -6588,11 +6643,11 @@ var Chibi = class {
     m.hoodDown.visible = big && u < 0.5;
     this.mat.hoodU.userData.u.uPop.value = clamp(u, 0.05, 1.12);
     this.mat.hoodD.userData.u.uPop.value = clamp(1 - u * 0.9, 0.55, 1);
-    this.uHood.value = u > 0.55 ? 1 : 0;
+    this.uHood.value = u > 0.55 ? this.hairOn.id === "soft" ? 1 : 2 : 0;
     const hk = this.shown?.hat, hat = u < 0.5 && hk ? this.worn[hk] : null;
     if (hk) this.worn[hk].visible = !!hat;
     const c = hat && this.hatOn;
-    m.ahoge.visible = u < 0.5 && !c && !(hat && hk === "hat:crown0");
+    m.ahoge.visible = !!HAIRS.find((q2) => q2.id === this.hairOn.id).ahoge && u < 0.5 && !c && !(hat && hk === "hat:crown0");
     this.uHat.value.set(cos(0.2), sin(0.2), cos(0.2) * 1.625 - sin(0.2) * 0.025, c ? 1 : 0);
     this.syncFuzz();
     this.phones.visible = s.phones > 0.03;
@@ -7777,6 +7832,7 @@ export {
   DEFAULT_OUTFIT,
   DEFAULT_ROOM,
   GIFTS,
+  HAIRS,
   LIFE,
   LIFE_NAMES,
   ROOM_CATALOG,

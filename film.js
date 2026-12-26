@@ -33,7 +33,7 @@ function createFilm(h) {   // h: $$, app(), pet(), phones(), calm(), idle(), an
 
   /* ถ่ายใหม่เมื่อชุดเปลี่ยน: ทีละช่อง ห่างกัน เฉพาะตอนไม่ได้แตะจอ เปลี่ยนชุดกลางคันก็เลิกแล้วเริ่มใหม่ */
   let busy = false, touched = 0; for (const e of ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown', 'touchmove']) addEventListener(e, () => { touched = performance.now(); }, { capture: true, passive: true });
-  const now = () => { const p = h.pet(); return p && p.film ? sign(p.outfit, h.phones()) : ''; };
+  const now = () => { const p = h.pet(); return p && p.film && (!p.hairOn || p.hairOn.id === p.outfit.style) ? sign(p.outfit, h.phones()) : ''; };
   async function shoot() {
     const s = now(), p = h.pet(); if (busy || !s || s === mark || !p.warmed || !h.idle()) return; busy = true;
     try {
