@@ -37,7 +37,7 @@ function createFilm(h) {   // h: $$, app(), pet(), phones(), calm(), idle(), an
   async function shoot() {
     const s = now(), p = h.pet(); if (busy || !s || s === mark || !p.warmed || !h.idle()) return; busy = true;
     try {
-      const go = () => now() !== s ? 'stop' : !document.hidden && h.idle() && performance.now() - touched > 700, out = [];
+      const go = () => now() !== s ? 'stop' : !document.hidden && !(p.away && p.away(performance.now())) && h.idle() && performance.now() - touched > 700, out = [];
       for (const n of NAMES) { const c = await p.film(n, { gap: 130, phones: h.phones(), go }); if (!c) return; const b = await new Promise(r => c.toBlob(r, 'image/webp', .86)); c.width = 0; if (!b) return; out.push(b); }
       NAMES.forEach((n, i) => { const old = own[n]; own[n] = URL.createObjectURL(out[i]); delete pic[n]; if (old) setTimeout(() => URL.revokeObjectURL(old), 20000); }); mark = s;
       try { localStorage.removeItem(MARK); const c = await caches.open(BOX); await Promise.all(NAMES.map((n, i) => c.put(at(n), new Response(out[i])))); localStorage.setItem(MARK, s); } catch (e) { console.warn('เก็บภาพจิบิตอนรอไม่ได้ ใช้ได้เฉพาะรอบนี้', e); }

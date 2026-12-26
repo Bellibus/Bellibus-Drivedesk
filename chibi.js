@@ -5978,6 +5978,7 @@ var Chibi = class {
     this.dpr = this.dprCap;
     this.ft = [];
     this.fps = 0;
+    this.hot = this.seen = -1e9;
     this.root = new THREE13.Group();
     this.pivot = new THREE13.Group();
     this.root.add(this.pivot);
@@ -6548,6 +6549,7 @@ var Chibi = class {
     return this.room3 ? this.room3.cfg : tidyRoom({ ...DEFAULT_ROOM, ...this.roomCfg });
   }
   setRoom(o) {
+    this.wake();
     const r = this.room3;
     if (!r) {
       this.roomCfg = { ...this.roomCfg, ...o };
@@ -6639,6 +6641,7 @@ var Chibi = class {
   // คืน Promise ที่จบเมื่อชุดขึ้นจอแล้ว · เปลี่ยนแค่บางช่องก็ทำแค่ช่องนั้น
   // ชิ้นที่ยังไม่เคยโหลดจะใส่ชุดเดิมไว้ก่อนจนไฟล์มาครบ · สั่งซ้อนกันใช้คำสั่งล่าสุด
   setOutfit(o) {
+    this.wake();
     const f = tidy({ ...this.want || this.outfit, ...o });
     if (!this.mat || !this.wearM) {
       this.outfit = f;
@@ -7011,6 +7014,7 @@ var Chibi = class {
   }
   // ---------- พฤติกรรม ----------
   go(n, { keep = false } = {}) {
+    this.wake();
     if (["desk", "petcat", "playcat", "chase", "nap", "yarn", "fly", ...LIFE].includes(n)) return this.play(n);
     this.endScene();
     if (!keep) this.queue = [];
@@ -7587,6 +7591,7 @@ var Chibi = class {
     }, { passive: false });
     on(document, "visibilitychange", () => {
       this.last = 0;
+      this.wake();
     });
     on(c, "touchstart", (e) => {
       const [x, y] = at(e.touches[0]);
@@ -8053,10 +8058,39 @@ var Chibi = class {
   }
   pause() {
     this.paused = true;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
   }
   resume() {
     this.paused = false;
     this.last = 0;
+    this.wake();
+  }
+  // ---------- วาดเท่าที่จำเป็น ----------
+  // เล่นด้วยอยู่ 60 · อยู่เฉยๆ 30 · ไม่แตะแอปเกินนาที 20 · หลับ 15 · ผู้ใช้ไปทำงานในหน้าต่างอื่น = จัดท่าให้เรียบร้อยแล้วหยุดสนิท กลับมาหรือชี้เมาส์ผ่านจึงขยับต่อ
+  pace(t) {
+    const p = t - this.hot < 3e3 || this.held || this.falling || this.cat?.held || this.arr || this.pops?.length ? 60 : this.state === "sleep" ? 15 : t - this.seen > 6e4 ? 20 : 30;
+    return this.fps ? min(this.fps, p) : p;
+  }
+  // หน้าต่างอื่นอยู่หน้า (เฉพาะคอม) · t - seen เผื่อชี้เมาส์ผ่านโดยไม่ได้คลิก
+  away(t) {
+    return this.big && !document.hasFocus() && t - this.seen > 3e3;
+  }
+  // หยุดตรงจังหวะที่ดูเป็นธรรมชาติ ไม่ค้างกลางก้าวหรือกลางกะพริบตา รอไม่เกิน 5 วินาที
+  settled(t) {
+    this.awayAt ||= t;
+    const w = t - this.awayAt;
+    if (w > 4e3 && this.state === "walk") {
+      this.target = null;
+      this.enter("idle");
+    }
+    return w > 5e3 || !(this.held || this.falling || this.arc || this.state === "walk" || this.blink > 0.05 || this.pops?.length || this.wants.size || this.want || this.roomBusy || this.cat?.busy || this.cat?.state === "walk");
+  }
+  wake() {
+    if (this.on && !this.raf && !this.paused) {
+      this.last = 0;
+      this.raf = requestAnimationFrame(this.loop);
+    }
   }
   resize() {
     const el = this.canvas.parentElement;
@@ -8105,9 +8139,17 @@ var Chibi = class {
     this.sync = false;
     this.last = 0;
     let n = 0;
-    const loop2 = (t) => {
-      this.raf = requestAnimationFrame(loop2);
-      if (document.hidden || this.paused) {
+    this.loop = (t) => {
+      this.raf = 0;
+      if (this.paused) return;
+      if (this.away(t)) {
+        if (this.settled(t)) {
+          this.awayAt = 0;
+          return;
+        }
+      } else this.awayAt = 0;
+      this.raf = requestAnimationFrame(this.loop);
+      if (document.hidden) {
         this.last = 0;
         return;
       }
@@ -8115,16 +8157,34 @@ var Chibi = class {
         this.last = t;
         return;
       }
-      const raw = t - this.last;
-      if (raw < 1e3 / (this.fps || 60) - 4) return;
+      const raw = t - this.last, fps = this.pace(t);
+      if (raw < 1e3 / fps - 4) return;
       this.last = t;
       if (!this.canvas.isConnected) return;
-      this.step(clamp(raw / 1e3, 1e-3, 0.05));
+      const dt = clamp(raw / 1e3, 1e-3, 0.1), k = Math.ceil(dt / 0.034);
+      for (let i = 0; i < k; i++) this.step(dt / k);
       if (!this.warmed && (++n % 2 || this.wants.size || this.roomBusy)) this.warmStep();
       this.draw();
-      this.tune(raw);
+      this.tune(raw, fps);
     };
-    this.raf = requestAnimationFrame(loop2);
+    if (!this.on) {
+      this.on = true;
+      const on = (t, n2, f) => {
+        t.addEventListener(n2, f, { capture: true, passive: true });
+        this.listeners.push([t, n2, f, true]);
+      }, now = () => performance.now(), hot = () => {
+        this.hot = this.seen = now();
+        this.wake();
+      };
+      for (const e of ["pointerdown", "keydown", "focus"]) on(window, e, hot);
+      for (const e of ["pointermove", "wheel"]) on(window, e, (e2) => {
+        this.seen = now();
+        if (e2.target === this.canvas && e2.type === "pointermove") this.hot = this.seen;
+        this.wake();
+      });
+    }
+    this.hot = this.seen = performance.now();
+    this.wake();
   }
   // วัดเฟรมจริง ถ้าเครื่องเริ่มไม่ไหวค่อยลดความละเอียด ให้ลื่นไว้ก่อน
   thin(k) {
@@ -8137,13 +8197,20 @@ var Chibi = class {
   }
   // ลดชั้นขนเมื่อจอเล็กหรือเครื่องช้า
   // ช้าจริง = ลดขนก่อน แล้วค่อยลดความคมทีละขั้น ไม่ต่ำกว่า 1.75 · ลดแล้วไม่เร็วขึ้น (เช่นโหมดประหยัดพลังงานจำกัด 30 ภาพ) = คืนความคม · ลื่นต่อเนื่องแล้วค่อยๆ คืนให้
-  tune(ms) {
+  // เทียบกับจังหวะที่ตั้งใจวาด (fps) วาดช้าลงเพราะตั้งใจไม่นับว่าเครื่องช้า
+  tune(ms, fps = 60) {
     if (ms > 250 || !this.warmed || this.fps) return;
+    if (fps !== this.tuned) {
+      this.tuned = fps;
+      this.ft = [];
+      if (this.tn) this.tn.was = 0;
+    }
+    ms *= fps / 60;
     this.ft.push(ms);
     if (this.ft.length < 75) return;
     const a = this.ft.sort((x, y) => x - y), m = a[37], T3 = this.tn ??= { ok: 0, wait: 12, hold: 0, was: 0 };
     this.ft = [];
-    this.rate = 1e3 / m;
+    this.rate = fps * 1e3 / 60 / m;
     const low = min(1.75, this.dprCap), to = (d) => {
       this.dpr = d;
       this.resize();
@@ -8207,9 +8274,10 @@ var Chibi = class {
     return cv2;
   }
   dispose() {
+    this.on = false;
     cancelAnimationFrame(this.raf);
     this.ro?.disconnect();
-    this.listeners.forEach(([t, n, f]) => t.removeEventListener(n, f));
+    this.listeners.forEach(([t, n, f, o]) => t.removeEventListener(n, f, o));
     this.renderer.dispose();
   }
 };
