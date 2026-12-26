@@ -10,7 +10,7 @@ const DeskOutfit = (() => {
     return r;
   }
   const text = v => typeof v === 'string' ? v.trim().slice(0, 24) : '';
-  function names(o) { o = o && typeof o === 'object' ? o : {}; return { chibi: text(o.chibi) || 'จิบิ', cat: text(o.cat) || 'แมว', dog: text(o.dog) || 'หมา', bg: HEX.test(o.bg) ? o.bg : BGS[0] }; }
+  function names(o) { o = o && typeof o === 'object' ? o : {}; return { chibi: text(o.chibi) || 'จิบิ', cat: text(o.cat) || 'แมว', dog: text(o.dog) || 'หมา', bird: text(o.bird) || 'นก', bg: HEX.test(o.bg) ? o.bg : BGS[0] }; }
   const line = o => JSON.stringify(Object.entries(o).sort((a, b) => a[0] < b[0] ? -1 : 1)), same = (a, b) => line(a) === line(b);
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* จำในเครื่องไม่ได้ ยังมีใน Drive */ } };
 

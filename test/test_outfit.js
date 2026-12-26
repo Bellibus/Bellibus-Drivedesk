@@ -4,7 +4,7 @@ const O = require('../outfit.js'); let n = 0; const t = (m, f) => { box = {}; f(
 const make = (data, can = true) => { const got = []; const o = O.createOutfit({ can: () => can, data: () => data, write: fn => fn(data), change: (...x) => got.push(x) }); return { o, got }; };
 t('ค่าว่างหรือเสียได้ชุดเปล่า', () => { for (const x of [null, 3, 'a', [], { top: '<b>', hair: 'red', skin: 7, 'a b': 'x' }]) a.deepStrictEqual(O.clean(x), {}); });
 t('เก็บชุด สี และสวิตช์', () => { const v = { top: 'tee', hatColor: '#ffffff', skin: '#fff0e6', lash: false }; a.deepStrictEqual(O.clean(v), v); });
-t('ชื่อว่างได้ค่าเริ่มต้น', () => a.deepStrictEqual(O.names({ chibi: ' ', bg: 'x' }), { chibi: 'จิบิ', cat: 'แมว', dog: 'หมา', bg: O.BGS[0] }));
+t('ชื่อว่างได้ค่าเริ่มต้น', () => a.deepStrictEqual(O.names({ chibi: ' ', bg: 'x' }), { chibi: 'จิบิ', cat: 'แมว', dog: 'หมา', bird: 'นก', bg: O.BGS[0] }));
 t('ครั้งแรก Drive ยังไม่มีชุด: ส่งชุดในเครื่องขึ้นไป', () => { box[K] = '{"top":"tee"}'; const d = {}, { o, got } = make(d); o.sync(); a.deepStrictEqual(d.outfit, { top: 'tee' }); a.equal(got.length, 0); });
 t('เครื่องที่ไม่เคยแต่ง ไม่ส่งชุดเปล่าทับ', () => { const d = {}; make(d).o.sync(); a.ok(!('outfit' in d)); });
 t('Drive มีชุดแล้ว: ใช้ของ Drive และคืนชุดเดิมของเครื่องไว้ให้ย้อน', () => { box[K] = '{"top":"tee"}'; const { o, got } = make({ outfit: { top: 'suit' } }); o.sync(); a.deepStrictEqual(got, [[{ top: 'suit' }, { top: 'tee' }]]); a.deepStrictEqual(JSON.parse(box[K]), { top: 'suit' }); o.sync(); a.equal(got.length, 1); });

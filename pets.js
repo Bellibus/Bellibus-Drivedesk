@@ -1,16 +1,16 @@
 /* สัตว์เลี้ยงของจิบิ: เลือกว่าเลี้ยงตัวไหน สายพันธุ์อะไร และตั้งชื่อ  รายการมาจาก PETS ใน chibi.js เพิ่มสายพันธุ์ที่นั่นแล้วหน้านี้ตามเอง
-   ค่าที่เลือกเก็บใน cfg.pets (ไฟล์ค่าของแอปใน Drive) ชื่ออยู่ใน cfg.names · โมเดลหมาโหลดเมื่อเลี้ยงเท่านั้น */
+   ค่าที่เลือกเก็บใน cfg.pets (ไฟล์ค่าของแอปใน Drive) ชื่ออยู่ใน cfg.names · โมเดลหมากับนกโหลดเมื่อเลี้ยงเท่านั้น */
 const DeskPets = (() => {
-  const WORD = { cat: 'แมว', dog: 'หมา' };
-  const PLAY = { cat: [['petcat:cat', 'ลูบแมว'], ['playcat:cat', 'เล่นกับแมว'], ['chase:cat', 'วิ่งไล่แมว'], ['nap:cat', 'นอนกับแมว'], ['feed:cat', 'ให้ขนมแมว']], dog: [['petcat:dog', 'ลูบหมา'], ['fetch', 'โยนบอลให้หมา'], ['chase:dog', 'วิ่งไล่หมา'], ['nap:dog', 'นอนกับหมา'], ['feed:dog', 'ให้ขนมหมา'], ['bone', 'ให้กระดูกหมา']] };
+  const WORD = { cat: 'แมว', dog: 'หมา', bird: 'นก' };
+  const PLAY = { cat: [['petcat:cat', 'ลูบแมว'], ['playcat:cat', 'เล่นกับแมว'], ['chase:cat', 'วิ่งไล่แมว'], ['nap:cat', 'นอนกับแมว'], ['feed:cat', 'ให้ขนมแมว']], dog: [['petcat:dog', 'ลูบหมา'], ['fetch', 'โยนบอลให้หมา'], ['chase:dog', 'วิ่งไล่หมา'], ['nap:dog', 'นอนกับหมา'], ['feed:dog', 'ให้ขนมหมา'], ['bone', 'ให้กระดูกหมา']], bird: [['petcat:bird', 'ลูบนก'], ['ride', 'ให้นกมาเกาะหัว'], ['chirp', 'ชวนนกร้องเพลง'], ['chase:bird', 'วิ่งไล่นก'], ['nap:bird', 'นอนกับนก'], ['feed:bird', 'ให้ขนมนก']] };
 
   /* x: outfit = DeskOutfit · can() data() write(fn) บันทึก · names() ชื่อที่ตั้งไว้ · box() กล่องที่เปิดอยู่ · fail(e, คำนำ) */
   function createPets(x) {
-    const { $, $$, esc } = x; let KINDS = [], BASE = { cat: 'white', dog: 'none' }, pet = null, turn = 0, hot = '';
+    const { $, $$, esc } = x; let KINDS = [], BASE = { cat: 'white', dog: 'none', bird: 'none' }, pet = null, turn = 0, hot = '';
     const keep = x.outfit.createOutfit({ can: x.can, data: x.data, write: x.write, change: () => apply() }, 'bellibus-pets', 'pets');
     const want = () => ({ ...BASE, ...keep.now }), have = k => want()[k] !== 'none', on = () => { const p = x.box(); return !!p && p.dataset.m === 'pets'; };
-    /** เปลี่ยนคำกลางเป็นชื่อที่ตั้งไว้ */
-    const call = t => t.replace(/แมว|หมา/, m => x.names()[m === WORD.cat ? 'cat' : 'dog']);
+    /** เปลี่ยนคำกลางเป็นชื่อที่ตั้งไว้ · (?!ั) กันคำว่า นอนกับ ที่มีตัว นก ซ่อนอยู่ */
+    const call = t => t.replace(/แมว|หมา|นก(?!ั)/, m => x.names()[Object.keys(WORD).find(k => WORD[k] === m)]);
     /** ของเล่นเฉพาะตัวที่เลี้ยงอยู่ */
     const plays = () => Object.keys(PLAY).filter(have).flatMap(k => PLAY[k]);
 

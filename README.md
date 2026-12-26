@@ -18,7 +18,7 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `push.js`, `sw.js` notifications for new files, `push/` the small checker behind them (Cloudflare Workers, see `push/README.md`)
 - `music.js`, `music/` background songs, composed for this app; instrument sources and licences in `music/CREDITS.md`
 - `splash.js`, `splash.css` the app name as a wordmark, and the short opening scene
-- `wear/`, `hair/`, `pets/` clothes, hair and dog breeds as separate small models, fetched only when used
+- `wear/`, `hair/`, `pets/` clothes, hair, dog and bird breeds as separate small models, fetched only when used
 - `pets.js` the pet picker: breeds, names and games
 - `film.js`, `film/` short waiting scenes played from picture sheets; the device films its own dressed character
 - `app.js` screens
