@@ -1,0 +1,30 @@
+/* ของที่โผล่แล้วหาย (motion.js ดูแลการเปลี่ยนหน้า) · ใส่ hidden ตามปกติ ที่เหลือ CSS จัดการให้ทั้งขาเข้าและขาออก
+   เบราว์เซอร์เก่าที่ไม่รู้จัก allow-discrete จะหายทันทีเหมือนเดิม ไม่เสียการใช้งาน */
+:is(#gate,#toast,#selbar,#renew,#mailpop,#down,#dropmsg,#fab){transition:opacity .26s ease,transform .5s var(--spring),display .3s allow-discrete}
+#gate{transition:opacity .42s ease,display .42s allow-discrete}
+:is(#gate,#toast,#selbar,#renew,#mailpop,#down,#dropmsg)[hidden]{opacity:0;pointer-events:none}
+:is(#toast,#selbar,#down)[hidden]{transform:translateY(36px)}:is(#renew,#mailpop)[hidden]{transform:translateY(-36px)}#dropmsg[hidden]{transform:scale(.97)}
+#fab[hidden],#app:is([data-v=focus],[data-v=garden]) #fab{opacity:0;transform:scale(.4);pointer-events:none}
+@starting-style{:is(#gate,#toast,#selbar,#renew,#mailpop,#down,#dropmsg,#fab):not([hidden]){opacity:0}:is(#toast,#selbar,#down):not([hidden]){transform:translateY(36px)}:is(#renew):not([hidden]){transform:translateY(-36px)}#fab:not([hidden]){transform:scale(.4)}#dropmsg:not([hidden]){transform:scale(.97)}}
+
+/* พื้นหลังมืดของกล่อง และหน้าดูไฟล์เต็มจอ */
+@starting-style{dialog[open]::backdrop{opacity:0}}
+:is(#view,#mview){position:fixed;inset:0;z-index:60;flex-direction:column;transform-origin:50% 60%;opacity:0;transform:translateY(34px) scale(.975);pointer-events:none;transition:opacity .22s ease,transform .38s cubic-bezier(.32,.72,0,1),display .3s allow-discrete,overlay .3s allow-discrete}
+:is(#view,#mview)[open]{opacity:1;transform:none;pointer-events:auto}
+@starting-style{:is(#view,#mview)[open]{opacity:0;transform:translateY(34px) scale(.975)}}
+:is(#view,#mview)::backdrop{background:none}
+.vb>:not(.vmsg){animation:come .28s ease}@keyframes come{from{opacity:0}}
+
+/* แถบด้านบน */
+#tabs{position:relative}#tabs button{position:relative;z-index:1;transition:color .22s}
+#tabs [aria-pressed=true]{background:none;box-shadow:none}
+#tabs .tp{position:absolute;left:0;top:4px;height:44px;border-radius:22px;background:var(--btn);box-shadow:0 6px 16px -4px color-mix(in srgb,var(--fill) 50%,transparent)}
+.topbg{position:absolute!important;inset:0 0 auto;z-index:-2;pointer-events:none!important;background:linear-gradient(var(--head) 72%,color-mix(in srgb,var(--head) 0%,transparent))}
+
+/* ปุ่มที่สลับสถานะ */
+.ck::before,.it{transition:background-color .2s,border-color .2s}
+
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s}
+@media(prefers-reduced-motion:reduce){
+:is(#gate,#toast,#selbar,#renew,#mailpop,#down,#dropmsg,#fab,#view,#mview){transform:none!important;transition:opacity .2s linear,display .2s allow-discrete,overlay .2s allow-discrete!important}
+dialog::backdrop{transition:opacity .2s linear!important}}

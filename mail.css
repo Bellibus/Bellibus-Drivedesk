@@ -2,7 +2,7 @@
 [data-v=mail] #search,[data-v=mail] #fab,#app[data-v=mail] .find{display:none!important}
 .mbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.mq{position:relative;flex:1 1 100%}.mq .i{position:absolute;left:18px;top:13px;color:var(--mute);pointer-events:none}.mq .in{padding-left:50px;font-size:16px}
 .mbar select{width:auto;flex:1 1 120px;height:46px;padding:0 12px;font-size:16px}.mbar .btn.q{padding:8px 16px}
-#mailmore{margin:0 0 12px}
+:is(#mailmore,.was-mailmore){margin:0 0 12px}
 .mlist{display:grid;gap:2px}
 .mrow{display:flex;align-items:flex-start;gap:12px;width:100%;padding:11px 10px;border-radius:22px;content-visibility:auto;contain-intrinsic-size:auto 90px}.mrow:hover{background:var(--soft)}
 .mrow .grow{display:grid;gap:1px}.mface{font:500 19px/1 var(--font)}

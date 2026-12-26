@@ -1,8 +1,8 @@
 /* หน้าจัดห้อง: กล่องห้องสูงกว่ากล่องแต่งตัว เพราะต้องใช้นิ้วลากของ */
 .fitseg{position:static}
-#fitp{min-width:0}#fitp>*{min-width:0}
-#petdress[data-m=room]{height:310px;touch-action:none}
+:is(#fitp,.was-fitp){min-width:0}:is(#fitp,.was-fitp)>*{min-width:0}
+:is(#petdress,.was-petdress)[data-m=room]{height:310px;touch-action:none}
 .roomtip{text-align:center;margin:-4px 0 -6px}
 .roomslots .chip{scroll-margin-inline:24px}
 @media(min-width:900px){.roomslots{flex-wrap:wrap;overflow:visible;gap:5px}.roomslots .chip{min-height:36px;padding:4px 13px;font-size:14px}}
-@media(max-width:899px){#petdress[data-m=room]{height:min(34dvh,300px)}}
+@media(max-width:899px){:is(#petdress,.was-petdress)[data-m=room]{height:min(34dvh,300px)}}

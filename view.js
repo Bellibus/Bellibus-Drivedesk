@@ -160,7 +160,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions, out: outName
     msg(j, 'กำลังเปิดไฟล์', 1); try { await HOW[p.how](f, p, j); } catch (e) { trouble(e.name === 'InvalidPDFException' ? new Unviewable('ไฟล์ PDF นี้เสีย เปิดไม่ได้') : e, f, j); }
   }
   dlg.innerHTML = `<div class="vh"><button class="icb" data-v="shut" aria-label="ปิดไฟล์">${icon('x')}</button><h2 id="vt"></h2>${actions.down ? `<button class="icb" data-v="down" aria-label="ดาวน์โหลด">${icon('down')}</button>` : ''}<button class="icb" data-v="star">${icon('star')}</button><button class="icb" data-v="info" aria-label="คำสั่งและรายละเอียด">${icon('more')}</button><button class="btn" data-v="ext">${icon('ext')}<span></span></button></div><div class="vb" tabindex="0"></div><div class="vf" hidden></div>`;
-  const close = () => { if (!dlg.open) return; stop(); dlg.close(); $('.vb').replaceChildren(); onClose(); };
+  const close = () => { if (!dlg.open) return; stop(); $('.vb').querySelectorAll('video,audio').forEach(m => m.pause()); dlg.close(); setTimeout(() => { if (!dlg.open) $('.vb').replaceChildren(); }, 320); onClose(); };   // เนื้อไฟล์อยู่จนหน้าต่างจางหมด
   dlg.addEventListener('cancel', e => { e.preventDefault(); api.close(); });
   dlg.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; ({ shut: api.close, down: actions.down, star: actions.star, info: actions.info, ext: actions.ext })[b.dataset.v](); });
   // ปุ่มย้อนกลับของโทรศัพท์ปิดไฟล์ ไม่ใช่ออกจากแอป

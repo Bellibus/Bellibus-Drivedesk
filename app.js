@@ -241,14 +241,14 @@ const inFit = s => { const o = fitOf(s); return Object.keys(o).every(k => (wear[
 const petWear = () => pet.setOutfit({ ...WEAR0, ...wear, hood: !!worn('hood') && hooded(), headphones: !!worn('headphones') || Music.on });
 function placePet() {
   if (!pet) return; const d = D().open && !closing && $('#petdress'), el = d || Mini.stage || $('#chibi-stage'); if (petEye) petEye.disconnect();
-  if (el && el === Mini.stage) return Mini.run(pet); Mini.rest();
+  petSeen = false; if (el && el === Mini.stage) return Mini.run(pet); Mini.rest();
   if (!el) return pet.pause(); 
-  const deco = !!d && d.dataset.m === 'room', near = !!d && d.dataset.m === 'body', done = pet.mount(el, deco ? { room: { floor: .8, height: .48 }, decor: true } : near ? { room: { floor: 1.42, height: 1.26 } } : d ? { room: { floor: .9, height: .78 } } : { room: el.closest('.gpage') ? { floor: .88, height: .60 } : { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.arrange(deco); pet.dark = decor.dark(isNight()); pet.resume();
-  petEye = new IntersectionObserver(e => e[e.length - 1].isIntersecting ? pet.resume() : pet.pause()); petEye.observe(el); return done;
+  const deco = !!d && d.dataset.m === 'room', near = !!d && d.dataset.m === 'body', done = pet.mount(el, deco ? { room: { floor: .8, height: .48 }, decor: true } : near ? { room: { floor: 1.42, height: 1.26 } } : d ? { room: { floor: .9, height: .78 } } : { room: el.closest('.gpage') ? { floor: .88, height: .60 } : { floor: .76, height: el.clientWidth > 520 ? .52 : .46 }, decor: true }); pet.arrange(deco); pet.dark = decor.dark(isNight()); petSeen = true; if (Move.moving) { pet.pause(); pet.draw(); } else pet.resume();
+  petEye = new IntersectionObserver(e => { petSeen = e[e.length - 1].isIntersecting; if (petSeen) petGo(); else pet.pause(); }); petEye.observe(el); return done;
 }
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612261118'), import('./chibi-model.js?v=2612261118')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612261200'), import('./chibi-model.js?v=2612261200')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (TRAITS) TR = TRAITS; if (HAIRS) CUTS = HAIRS; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); c.auto = !calm.matches; c.setOutfit({ ...WEAR0, ...wear }); await c.load(buf(b64), buf(cat));
@@ -278,20 +278,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const film = DeskFilm.createFilm({ $$, an: (...a) => an(...a), app: () => $('#app'), pet: () => pet, phones: () => !!worn('headphones'), calm: () => calm.matches, idle: () => $('#gate').hidden && !working && !D().open && !$('.filmpop') });
 const spring = (() => { const p = []; for (let i = 0; i <= 40; i++) { const t = i / 40 * 7; p.push((1 - Math.exp(-t) * (Math.cos(.55 * t) + Math.sin(.55 * t) / .55)).toFixed(4)); } p[40] = 1; const l = `linear(${p.join()})`; return CSS.supports('transition-timing-function', l) ? l : 'cubic-bezier(.22,1,.36,1)'; })();
 document.documentElement.style.setProperty('--spring', spring);
-const an = (el, k, ms = 520, o) => calm.matches ? { finished: Promise.resolve(), cancel() {} } : el.animate(k, Object.assign({ duration: ms, easing: spring }, o));
-/* เปลี่ยนหน้า: หน้าเก่าเลื่อนออกพร้อมหน้าใหม่เลื่อนเข้า · in = เข้าโฟลเดอร์ · out = ย้อนกลับ · up/down = สลับเมนู */
-function slide(dir, from = 0) {
-  const m = $('#main'); $$('.ghost').forEach(g => g.remove()); if (calm.matches || !dir) return () => {};
-  const g = m.cloneNode(true), y = m.scrollTop; g.removeAttribute('id'); g.className = 'ghost main ' + m.className; g.inert = true; g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-  const cv = g.querySelector('#chibi-stage canvas, canvas'); if (cv && pet) { pet.draw(); cv.width = pet.canvas.width; cv.height = pet.canvas.height; cv.getContext('2d').drawImage(pet.canvas, 0, 0); } $('#body').append(g); g.scrollTop = y;
-  return () => { const w = m.clientWidth, X = dir === 'in' ? [w * .3, -w * .12] : dir === 'out' ? [-w * .12, from ? w : w * .3] : [0, 0], Y = dir === 'down' ? 46 : dir === 'up' ? -46 : 0;
-    g.style.zIndex = dir === 'out' ? 3 : 1; m.style.zIndex = dir === 'in' ? 3 : 1;
-    an(m, [{ transform: `translate3d(${X[0]}px,${Y}px,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 620);
-    an(g, [{ transform: `translate3d(${from}px,0,0)`, opacity: 1 }, { transform: `translate3d(${X[1]}px,${-Y}px,0)`, opacity: 0 }], from ? 320 : 220, { easing: 'ease-out' }).finished.then(() => { g.remove(); m.style.zIndex = ''; }, () => g.remove()); };
-}
-/* รายการที่เหลือเลื่อนมาแทนที่กัน หลังย้ายหรือเก็บไฟล์ */
-const spots = () => new Map($$('#main .it[data-id]').slice(0, 80).map(e => [e.dataset.id, e.getBoundingClientRect()]));
-const settle = old => $$('#main .it[data-id]').slice(0, 80).forEach(e => { const a = old.get(e.dataset.id), b = e.getBoundingClientRect(); if (a && (a.top !== b.top || a.left !== b.left) && Math.abs(a.top - b.top) < 900) an(e, [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }]); });
+const Move = DeskMotion.createMotion({ $, calm, spring }), { an, spots, settle, melt, EASE } = Move;
+/* ระหว่างเปลี่ยนหน้า จิบิหยุดนิ่งราวครึ่งวินาที ให้การ์ดจอไปทำการเลื่อนก่อน */
+let petSeen = false; const petGo = () => { if (pet && petSeen && !Move.moving) pet.resume(); };
 
 /* ---------- หน้าต่างๆ ---------- */
 const V = {
@@ -388,25 +377,38 @@ function browse(a, o, v = 'files') {
   + (a.length ? S.mode === 'grid' ? `<div class="grid">${a.slice(0, S.lim).map(n => item(n, o)).join('')}</div>` + rest(a) : list(a, o) : empty('folder', S.tab[v] === 'all' ? 'ยังไม่มีไฟล์ในนี้' : 'ไม่มีไฟล์ชนิดนี้', S.tab[v] === 'all' ? 'เพิ่มไฟล์ใหม่ หรือลากไฟล์จากเครื่องมาวาง' : 'ลองกดแถบ “ทั้งหมด”', `<button class="btn" data-act="new">${ic('plus')}เพิ่ม</button>`));
 }
 let calmNext = true;
+/* แถบชุดเดิมแก้เฉพาะตัวที่เลือก สีตัวหนังสือจึงค่อยๆ เปลี่ยน และแคปซูลเลื่อนตามได้ */
+function tabs() {
+  const el = $('#tabs'), a = S.v === 'search' && !S.q.trim() ? [] : TAB[S.v], k = a.length ? S.v + JSON.stringify(a) : '', same = el.dataset.k === k;
+  if (!same) { el.dataset.k = k; el.innerHTML = a.length ? a.map(t => `<button data-act="tab" data-t="${t[0]}">${t[1]}</button>`).join('') + '<i class="tp"></i>' : ''; }
+  el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.tab[S.v] === b.dataset.t)); Move.capsule(same);
+}
+/* top = เริ่มบนสุดเพราะเนื้อหาเปลี่ยนชุด (จางสลับให้เอง ยกเว้นตอนกำลังพิมพ์ค้นหา) · dir ดู turn ใน motion.js */
 function render(top, dir, from) {
-  const play = slide(dir, from), old = top || calmNext ? null : spots();
+  const y = $('#main').scrollTop, quiet = calmNext || !$('#gate').hidden; if (!dir && top && S.v !== 'search') dir = 'fade'; if (quiet) dir = '';
+  const old = top || dir || quiet ? null : spots(), play = dir && Move.turn(dir, { from, pet, done: petGo });
   const nav = S.v === 'search' ? 'files' : S.v === 'sets' || S.v === 'focus' || S.v === 'garden' ? 'home' : S.v === 'shared' || S.v === 'out' || S.v === 'sum' ? 'files' : S.v, h = new Date().getHours();
   document.documentElement.dataset.tone = S.tone === 'night' || S.tone === 'clock' && (h < 6 || h >= 18) ? 'night' : 'light'; $('#app').dataset.v = S.v;
   $$('#nav button').forEach(b => b.dataset.v === nav ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const nb = inbox().length; $('#nav .bdg').textContent = nb; $('#nav .bdg').hidden = !nb; $('.bell b').hidden = !nb;
   $('#title').textContent = S.v === 'home' ? hello() : TITLE[S.v]; $('#sub').textContent = S.v === 'home' ? (ME ? ME + ' ' : '') + 'ค่อยๆ จัดก็ได้' : SUB[S.v];
-  $('#tabs').innerHTML = (S.v === 'search' && !S.q.trim() ? [] : TAB[S.v]).map(t => `<button data-act="tab" data-t="${t[0]}" aria-pressed="${S.tab[S.v] === t[0]}">${t[1]}</button>`).join('');
-  const m = $('#main'), y = m.scrollTop; m.classList.toggle('picking', S.pick || S.sel.length > 0); document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'); m.innerHTML = V[S.v](); placePet(); m.scrollTop = top ? 0 : y;
-  bar(); shape(); wave(); focus.moved(); garden.moved(); play(); if (old) settle(old); calmNext = false;
+  tabs();
+  const m = $('#main'); m.classList.toggle('picking', S.pick || S.sel.length > 0); document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'); m.innerHTML = V[S.v](); placePet(); m.scrollTop = top ? 0 : y;
+  bar(); shape(); wave(); focus.moved(); garden.moved(); if (play) play(); if (old) settle(old); calmNext = false;
+}
+/* เข้าออกโหมดเลือก: แถวเลื่อนหลบให้ช่องติ๊ก */
+function picking(on) {
+  const w = !wide.matches && S.mode === 'list' && $('#main').classList.contains('picking') !== on; S.pick = on; S.sel = []; render(); if (!w) return;
+  $$('#main .list .it').slice(0, 60).forEach(e => { const o = e.querySelector('.open'), k = e.querySelector('.ck'); if (o) an(o, [{ transform: `translateX(${on ? -40 : 40}px)` }, { transform: 'none' }], 380, { easing: EASE }); if (on && k) an(k, [{ opacity: 0 }, { opacity: 1 }], 260, { easing: 'ease' }); });
 }
 function bar() {
   $('#main').classList.toggle('picking', S.pick || S.sel.length > 0); const was = $('#selbar').hidden;
   const sb = $('#selbar'); sb.hidden = !(S.sel.length || S.pick); $('#fab').hidden = !sb.hidden;
   if (!sb.hidden) sb.innerHTML = `<div class="row"><b class="grow">${S.sel.length ? 'เลือก ' + S.sel.length + ' รายการ' : 'แตะช่องหน้าไฟล์ที่ต้องการ'}</b><button class="icb" data-act="unsel" aria-label="เลิกเลือก">${ic('x')}</button></div><div class="acts">${[['move','move','ย้าย'],['tag','tag','ใส่หมวด'],['star','star','ติดดาว'],['share','share','แชร์'],['link','linkto','ทางลัด'],inSet() ? ['setout','x','เอาออก'] : ['set','stack','ชุดงาน'],...(S.sel.length && S.sel.every(i => by(i).t === 'folder') ? [['fold','palette','ไอคอน สี']] : []),['down','down','ดาวน์โหลด'],['arch','archive','เก็บเข้าคลัง'],['del','trash','ลบ'],...(S.v === 'clean' ? [['rotkeep','check','ยังใช้อยู่'],['pickle','jar','ดองไว้']] : [])].map(b => `<button data-act="bulk" data-do="${b[0]}"${S.sel.length ? '' : ' disabled'}>${ic(b[1])}${b[2]}</button>`).join('')}</div>`;
-  if (was && !sb.hidden) an(sb, [{ transform: 'translateY(120px)' }, { transform: 'none' }]);
+  if (was && !sb.hidden) an(sb, [{ transform: 'translateY(80px)' }, { transform: 'none' }]);
 }
 /* แคปซูลหลังเมนูที่เลือก เลื่อนตามด้วยสปริง */
-function shape() { const b = $('#nav [aria-current]'), p = $('#pill').style; if (!b) return; p.setProperty('--px', b.offsetLeft + 'px'); p.setProperty('--py', b.offsetTop + 'px'); p.setProperty('--pw', b.offsetWidth + 'px'); document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'); }
+function shape() { const b = $('#nav [aria-current]'), p = $('#pill').style; if (!b) return; p.setProperty('--px', b.offsetLeft + 'px'); p.setProperty('--py', b.offsetTop + 'px'); p.setProperty('--pw', b.offsetWidth + 'px'); document.documentElement.style.setProperty('--toph', $('#top').offsetHeight + 'px'); Move.capsule(); }
 function wave() {
   const el = $('#wave'); if (!el) return; const w = el.clientWidth, h = el.clientHeight; if (!w) return;
   const c = Array(14).fill(0); live().forEach(n => { const d = days(n.at); if (n.t !== 'folder' && d >= 0 && d < 14) c[13 - d]++; });
@@ -423,15 +425,17 @@ const catUsed = id => { const c = cfg.data; return Object.values(c.fileCat).incl
 const foldEdit = o => { const ids = ctx.ids; if (READONLY || !cfg.data) return toast('ยังบันทึกไม่ได้ เพราะ' + READONLY); cfg.update(c => { const f = c.folders ||= {}; ids.forEach(i => { if (o) f[i] = { ...f[i], ...o }; else delete f[i]; }); }); render(); B.fold(ids); };
 const catEdit = fn => { const id = CZ.cat, o = CATS.find(x => x.id === id); if (!o) return; cfg.update(c => { let x = c.cats.find(x => x.id === id); if (!x) { c.cats.push(x = { id: o.id, n: o.n, ic: o.ic, c: o.c }); } fn(x); }); rebuild(); render(); };
 function dlg(h, body, foot = '', cls = '', form = '') {
-  const d = D(); d.className = cls; d.innerHTML = `<i class="grab"></i><div class="dh"><h2 id="dt" tabindex="-1" autofocus>${h}</h2><button class="icb" data-act="close" aria-label="ปิด">${ic('x')}</button></div>` + (form ? `<form data-form="${form}" style="display:contents">` : '') + `<div class="db">${body}</div>${foot ? `<div class="df">${foot}</div>` : ''}` + (form ? '</form>' : '');
+  const d = D(), live = d.open && !closing, hop = live && wide.matches && (d.className === 'side') !== (cls === 'side'), key = h + (/data-p="[^"]*"/.exec(body) || [''])[0], swap = live && d.dataset.k !== key; d.dataset.k = key; if (!d.open) box.reset();
+  const set = () => { d.className = cls; d.innerHTML = `<i class="grab"></i><div class="dh"><h2 id="dt" tabindex="-1" autofocus>${h}</h2><button class="icb" data-act="close" aria-label="ปิด">${ic('x')}</button></div>` + (form ? `<form data-form="${form}" style="display:contents">` : '') + `<div class="db">${body}</div>${foot ? `<div class="df">${foot}</div>` : ''}` + (form ? '</form>' : ''); };
+  if (hop) { box.reset(); set(); an(d, [{ transform: cls === 'side' ? 'translateX(60px)' : 'scale(.95)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { easing: EASE }); } else if (swap) box.swap(set); else set();
   d.style.transform = ''; closing && closing.cancel(); closing = null; const pc = wide.matches, side = cls === 'side' && pc;
   const fresh = !d.open, pd = $('#petdress'); if (pd && fresh) { pd.classList.add('wait'); setTimeout(async () => { if (!pd.isConnected || closing) return; await placePet(); pd.classList.remove('wait'); const cv = pd.querySelector('canvas'); if (cv) an(cv, [{ opacity: 0 }, { opacity: 1 }], 260, { easing: 'ease-out' }); }, calm.matches ? 0 : 420); } else setTimeout(placePet);
-  if (fresh) { d.showModal(); an(d, [{ transform: side ? 'translateX(110%)' : pc ? 'scale(.94)' : 'translateY(100%)', opacity: pc && !side ? 0 : 1 }, { transform: 'none', opacity: 1 }], pc ? 420 : 560); } const f = d.querySelector('[data-focus]'); if (f) { f.focus(); if (f.value) f.setSelectionRange(0, f.value.replace(/\.\w{2,4}$/, '').length); }
+  if (fresh) { d.showModal(); an(d, [{ transform: side ? 'translateX(110%)' : pc ? 'scale(.94)' : 'translateY(100%)', opacity: pc && !side || calm.matches ? 0 : 1 }, { transform: 'none', opacity: 1 }], pc && !side ? 320 : 480, { easing: EASE }); } const f = d.querySelector('[data-focus]'); if (f) { f.focus(); if (f.value) f.setSelectionRange(0, f.value.replace(/\.\w{2,4}$/, '').length); }
 }
-let closing = null;
+let closing = null; const box = Move.sheet(D(), () => !!closing);
 const nameSet = o => { if (READONLY || !cfg.data) return; cfg.update(c => { c.names = DeskOutfit.names({ ...c.names, ...o }); }); rebuild(); render(); };
-const shut = () => { const d = D(); if (!d.open || closing) return; const pc = wide.matches, side = d.className === 'side' && pc; if (calm.matches) return d.close(); d.classList.add('bye');
-  const a = closing = an(d, [{ transform: d.style.transform || 'none', opacity: 1 }, { transform: side ? 'translateX(110%)' : pc ? 'scale(.96)' : 'translateY(100%)', opacity: pc && !side ? 0 : 1 }], 240, { easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
+const shut = () => { const d = D(); if (!d.open || closing) return; const pc = wide.matches, side = d.className === 'side' && pc; d.classList.add('bye');
+  const a = closing = an(d, [{ transform: d.style.transform || 'none', opacity: 1 }, { transform: side ? 'translateX(110%)' : pc ? 'scale(.96)' : 'translateY(100%)', opacity: pc && !side || calm.matches ? 0 : 1 }], pc && !side ? 200 : 280, { easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' });
   a.finished.then(() => { d.close(); d.style.transform = ''; a.cancel(); closing = null; d.classList.remove('bye'); }, () => d.classList.remove('bye')); };
 const cancel = '<button type="button" class="btn q" data-act="close">ยกเลิก</button>';
 const ACT = [['rename','edit','เปลี่ยนชื่อ',1],['move','move','ย้าย',1],['tag','tag','ใส่หมวด',1],['fold','palette','ไอคอนและสี',0],['copy','copy','ทำสำเนา',0],['share','share','แชร์',1],['star','star','ติดดาว',0],['set','stack','ใส่ชุดงาน',0],['setout','x','เอาออกจากชุด',0],['pickle','jar','ดองไว้ ไม่ให้บูด',0],['arch','archive','เก็บเข้าคลัง',1],['del','trash','ลบ',1]];
@@ -615,7 +619,7 @@ const depth = () => S.v === 'sum' ? 1 + (S.od && S.tab.sum === 'size' ? chain(by
 const go = (v, o, from) => {
   const ov = S.v, od = depth(); Object.assign(S, { v, sel: [], pick: false, lim: 120 }, o); if (v === 'archive' && S.tab.archive === 'trash') { S.trash = null; loadTrash(); } if (v !== 'search') { S.q = ''; $('#q').value = ''; $('#qx').hidden = true; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); }
   const ix = x => NAV.findIndex(n => n[0] === x), nd = depth();
-  render(true, ov !== v ? (nd ? 'in' : ov === 'sets' && v === 'home' ? 'out' : ix(v) > ix(ov) ? 'down' : 'up') : nd > od ? 'in' : nd < od ? 'out' : '', from);
+  render(true, ov === 'search' ? 'fade' : ov !== v ? (nd ? 'in' : ov === 'sets' && v === 'home' ? 'out' : ix(v) > ix(ov) ? 'down' : 'up') : nd > od ? 'in' : nd < od ? 'out' : 'fade', from);
 };
 /* ย้อนกลับหนึ่งชั้น ใช้กับการปัดขวาและปุ่ม Esc */
 const back = from => { if (S.v === 'sets') return go(S.set && S.setUp ? 'sets' : 'home', { set: null, dir: 0, cat: null }, from); const d = by(S.dir); if (S.v === 'out' && S.tab.out === 'who' && S.who) { S.who = ''; return render(true, 'out', from); } if (S.v === 'sum' && sum.up()) return render(true, 'out', from); if (S.v === 'shared' || S.v === 'out' || S.v === 'sum') return go('files', { dir: 0, cat: null }, from); if (d && d.x && !d.p) return go('shared', { dir: 0, cat: null }, from); if (d && d.p) go('files', { dir: d.p, cat: null }, from); else if (d && catOf(d)) go('files', { dir: 0, cat: catOf(d).id }, from); else go('files', { dir: 0, cat: null }, from); };
@@ -623,9 +627,9 @@ const back = from => { if (S.v === 'sets') return go(S.set && S.setUp ? 'sets' :
 /* ---------- เหตุการณ์ ---------- */
 const A = {
   go: b => { const i = b.querySelector('.dot'); go(b.dataset.v, { dir: 0, cat: null }); if (i) an(i, [{ transform: 'scale(.7)' }, { transform: 'none' }], 560); }, root: () => go('files', { dir: 0, cat: null }), cat: b => go('files', { cat: b.dataset.cat, dir: 0 }), dir: b => go('files', { dir: b.dataset.to, cat: null }),
-  big: () => { S.tab.clean = 'big'; go('clean'); }, bell: () => go('inbox'), find: () => { seek(); render(true); $('#q').focus(); }, tostars: () => $('#stars') && $('#stars').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }), tab: b => { S.tab[S.v] = b.dataset.t; S.sel = []; S.lim = 120; render(true); if (b.dataset.t === 'trash') { S.trash = null; render(); loadTrash(); } }, range: b => { S.range = b.dataset.r; render(); }, mode: () => { S.mode = S.mode === 'list' ? 'grid' : 'list'; render(); },
+  big: () => { S.tab.clean = 'big'; go('clean'); }, bell: () => go('inbox'), find: () => { const v = S.v; seek(); render(true, v === 'search' ? '' : 'fade'); $('#q').focus(); }, tostars: () => $('#stars') && $('#stars').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }), tab: b => { const o = TAB[S.v].map(t => t[0]), d = o.indexOf(b.dataset.t) - o.indexOf(S.tab[S.v]); S.tab[S.v] = b.dataset.t; S.sel = []; S.lim = 120; render(true, d > 0 ? 'next' : d < 0 ? 'prev' : 'fade'); if (b.dataset.t === 'trash') { S.trash = null; render(); loadTrash(); } }, range: b => { S.range = b.dataset.r; render(); }, mode: () => { S.mode = S.mode === 'list' ? 'grid' : 'list'; render(false, 'fade'); },
   open: (b, id) => { if (S.pick) return A.sel(b, id); const n = by(id); if (!n) return; if (n.t === 'link') return more.follow(n); if (n.t === 'folder') { recall(id); go('files', { dir: id, cat: null }); } else view(n, b.closest('#inside') ? (inWords()[0] || [''])[0] : ''); }, deepgo: () => { inside = { q: '' }; deepSoon(0); }, view: () => { const n = by(ctx.id); shut(); if (n) n.t === 'link' ? more.follow(n) : view(n); }, menu: (b, id) => B.menu(by(id)),
-  sel: (b, id) => { S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; $$(`#main .it[data-id="${id}"]`).forEach(e => { const on = S.sel.includes(id); e.classList.toggle('sel', on); const k = e.querySelector('.ck'); k.setAttribute('aria-checked', on); an(k, [{ transform: 'scale(.7)' }, { transform: 'none' }], 460); }); bar(); }, unsel: () => { S.sel = []; S.pick = false; render(); }, picking: () => { S.pick = !S.pick; S.sel = []; render(); },
+  sel: (b, id) => { S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; $$(`#main .it[data-id="${id}"]`).forEach(e => { const on = S.sel.includes(id); e.classList.toggle('sel', on); const k = e.querySelector('.ck'); k.setAttribute('aria-checked', on); an(k, [{ transform: 'scale(.7)' }, { transform: 'none' }], 460); }); bar(); }, unsel: () => picking(false), picking: () => picking(!S.pick),
   bulk: b => doIt(b.dataset.do, [...S.sel]), do: b => doIt(b.dataset.do, [ctx.id]), close: shut, undo, untoast: () => $('#toast').hidden = true,
   expand: b => { S.open[b.dataset.i] = !S.open[b.dataset.i]; render(); }, gcat: b => setCat(b.dataset.ids.split(','), b.dataset.cat), gmove: b => moveAsked(b.dataset.ids.split(',')), gnew: b => B.gnew(b.dataset.k), askgo: (b, id) => moveAsked([id]), askpick: (b, id) => B.move([id]), askkeep: (b, id) => { const e = cfg.data.ask[id]; setCfg(d => { d.ask[id] = { keep: 1 }; }, `ไว้ที่เดิม “${by(id).n}” ดูได้ในหน้าไฟล์`, d => { d.ask[id] = { ...e, old: 1 }; }); }, garch: b => archive(b.dataset.ids.split(',')),
   keep: b => { S.keep[b.dataset.k] = b.dataset.id; render(); }, restore: b => run('กู้คืน', `“${b.closest('.it').querySelector('.nm').textContent}”`, t => ops.restore([b.dataset.id], t), { ids: [b.dataset.id], away: 1 }),
@@ -649,7 +653,7 @@ const A = {
   czcat: b => { CZ.cat = b.dataset.cat; B.custom(); }, catset: b => { catEdit(x => { x.c = b.dataset.i; }); B.custom(); }, caticon: b => { catEdit(x => { x.ic = b.dataset.i; }); B.custom(); },
   catnew: () => { const id = 'c' + Date.now().toString(36); CZ.cat = id; cfg.update(c => { c.cats.push({ id, n: 'หมวดใหม่', ic: 'spark', c: Look.CCOL[c.cats.length % 10] }); }); rebuild(); render(); B.custom(); $('#catname').select(); },
   catdel: () => { const id = CZ.cat; if (catUsed(id)) return; shut(); CZ.cat = ''; const o = cfg.data.cats.find(c => c.id === id), i = cfg.data.cats.indexOf(o); setCfg(c => { c.cats = c.cats.filter(x => x.id !== id); }, `ลบหมวด “${o.n}” แล้ว`, c => { c.cats.splice(i, 0, o); }); },
-  tone: b => { S.tone = b.dataset.t; setTimeout(Mini.tone); try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); },
+  tone: b => melt(() => { S.tone = b.dataset.t; setTimeout(Mini.tone); try { localStorage.setItem('bellibus-tone', S.tone); } catch (_) { /* จำโทนสีไม่ได้ แต่ใช้ได้ในรอบนี้ */ } render(); B.custom(); }),
   names: b => namer.open(b.dataset.to === '0' ? 0 : b.dataset.to), namesub: () => namer.sub(), nameon: b => namer.toggle(+b.dataset.i), nameok: () => namer.ok(),
   ...Mail.actions, ...more.A,
   asktry: b => { S.q = $('#q').value = b.textContent; $('#qx').hidden = false; S.lim = 120; render(true); deepSoon(0); }, askoff: b => { const k = b.dataset.k, o = asked.off; asked.off = o.includes(k) ? o.filter(x => x !== k) : [...o, k]; S.lim = 120; render(true); deepSoon(0); },
@@ -659,13 +663,13 @@ const A = {
 };
 Object.assign(A, { sum: () => { S.tab.sum = 'all'; S.od = 0; go('sum', { dir: 0, cat: null }); } }, sum.acts, rot.acts, outs.acts, decor.acts, Push.acts, down.acts, { downdir: b => doIt('down', [b.dataset.to]), pushfile: (b, id) => { const n = by(id); shut(); if (n) n.t === 'folder' ? go('files', { dir: n.id, cat: null }) : view(n); } }); Object.assign(A, sets.A, { set1: b => { S.setUp = S.v === 'sets'; sets.A.set1(b); } });
 /* โหมดโฟกัส (focus.js) เป็นหน้าหนึ่งของแอป แต่ไม่มีปุ่มในเมนูหลัก เข้าจากปุ่มในห้อง */
-const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
+const focus = DeskFocus.createFocus({ tell: Mini.note, esc, icon: ic, toast, fail, need, cfg, can: () => !READONLY && !!cfg.data, signed: () => Auth.left() > 0, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, an, music: () => Music.on, shown: () => S.v === 'focus' && $('#gate').hidden });
 V.focus = focus.page; TAB.focus = []; TITLE.focus = 'โฟกัส'; SUB.focus = 'ทำไปด้วยกันทีละรอบ'; Object.assign(A, focus.acts);
 /* สวนของจิบิ (garden.js) เข้าจากปุ่มในห้องเหมือนโหมดโฟกัส */
 I.drop = '<path d="M12 3.500c3.500 4.200 6 7.300 6 10.500a6 6 0 0 1-12 0c0-3.200 2.500-6.300 6-10.500z"/>';
 const garden = DeskGarden.createGarden({ icon: ic, toast, fail, dlg, shut, an, cfg, can: () => !READONLY && !!cfg.data, fresh: Auth.fresh, room: () => room(), pet: () => pet, calm: () => calm.matches, focusing: () => focus.working, shown: () => S.v === 'garden' && $('#gate').hidden, tab: () => S.tab.garden, go: t => { S.tab.garden = t || 'grow'; go('garden'); } });
 V.garden = garden.page; TAB.garden = garden.TABS; TITLE.garden = 'สวนของจิบิ'; SUB.garden = 'ปลูกทีละต้น ไม่ต้องรีบ'; Object.assign(A, garden.acts);
-document.addEventListener('click', e => { if (e.target.id === 'q' && S.v !== 'search') { seek(); render(true); } const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
+document.addEventListener('click', e => { if (e.target.id === 'q' && S.v !== 'search') { seek(); render(true, 'fade'); } const b = e.target.closest('[data-act]'); if (b && !b.disabled) { const it = b.closest('[data-id]'); A[b.dataset.act](b, it && it.dataset.id); } else if (e.target === D() && !D().querySelector('input,textarea')) shut(); });
 document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.closest('.pieces')) i.hidden = true; else if (i.tagName === 'IMG' && i.closest('#main .fi')) more.lost(i); }, true); // ไม่มีรูปย่อ ใช้ชื่ออย่างเดียว
 document.addEventListener('contextmenu', e => { const i = e.target.closest('#main .it[data-id]'); if (i && by(i.dataset.id)) { e.preventDefault(); B.menu(by(i.dataset.id)); } });
 document.addEventListener('change', e => { const v = e.target.value; if (more.change(e.target) || rot.change(e.target)) return; if (e.target.id === 'foldc') foldEdit({ c: v }); if (e.target.dataset.tint) { wear[e.target.dataset.tint] = v; saveWear(); } if (e.target.dataset.pn) nameSet({ [e.target.dataset.pn]: v }); if (e.target.id === 'catname' && v.trim()) catEdit(x => { x.n = v.trim(); }); if (e.target.id === 'mename') { cfg.update(c => { c.me = v.trim(); }); rebuild(); render(); } if (e.target.id === 'hue') B.custom(); if (/^f?sort$/.test(e.target.dataset.ch)) { S[e.target.dataset.ch] = e.target.value; render(); } if (e.target.id === 'file' && e.target.files.length) { shut(); upload(plain(e.target.files)); e.target.value = ''; } if (e.target.id === 'folder' && e.target.files.length) { B.updir(picked(e.target.files)); e.target.value = ''; } });
@@ -716,7 +720,9 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (NAV
 /* ---------- เริ่ม ---------- */
 $('#nav').insertAdjacentHTML('beforeend', NAV.map(n => `<button data-act="go" data-v="${n[0]}" aria-label="${n[2]}"><span class="dot">${ic(n[1])}</span><span class="lb">${n[2]}</span>${n[0] === 'inbox' ? '<span class="bdg num"></span>' : n[0] === 'mail' ? '<span class="bdg num" id="mailn" hidden></span>' : ''}</button>`).join(''));
 navIcons(); $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
-const gate = (h, t, b = '') => { const g = $('#gate'), c = !b && !g.hidden && g.querySelector('.load3'); g.hidden = false; if (c) { c.querySelector('h1').innerHTML = h; c.querySelector('p').innerHTML = t; return; } g.innerHTML = `<div class="card${b ? '' : ' load3'}">${b ? star : film.html('dig')}<h1>${h}</h1><p class="mute">${t}</p>${b || '<div class="dots3"><i></i><i></i><i></i></div>'}</div>`; };
+const gate = (h, t, b = '') => { const g = $('#gate'), c = !b && !g.hidden && g.querySelector('.load3:not(.bygone)'); g.hidden = false; if (c) { c.querySelector('h1').innerHTML = h; c.querySelector('p').innerHTML = t; return; }
+  const o = g.querySelector('.card:not(.bygone)'); g.querySelectorAll('.bygone').forEach(e => e.remove()); if (o && o.offsetWidth) { const s = { left: o.offsetLeft + 'px', top: o.offsetTop + 'px', width: o.offsetWidth + 'px' }; o.classList.add('bygone'); o.inert = true; Object.assign(o.style, s, { position: 'absolute' }); Move.drop(an(o, [{ opacity: 1 }, { opacity: 0 }], 200, { easing: 'ease', fill: 'forwards' }), o); } else if (o) o.remove();
+  g.insertAdjacentHTML('afterbegin', `<div class="card${b ? '' : ' load3'}">${b ? star : film.html('dig')}<h1>${h}</h1><p class="mute">${t}</p>${b || '<div class="dots3"><i></i><i></i><i></i></div>'}</div>`); if (o) Move.enter(g.firstElementChild, { transform: 'translateY(14px)' }, 460, 120); };
 const loginBtn = '<button class="btn" data-act="login">เข้าสู่ระบบด้วย Google</button>';
 const login = () => { const p = Auth.ask(); gate('รอ Google สักครู่', 'ยืนยันในหน้าต่างที่เด้งขึ้นมา', loginBtn); p.then(boot, e => gate('ยังเข้าไม่ได้', esc(e.message), loginBtn)); };
 /* โหลดเฉพาะที่เปลี่ยน แล้ววาดใหม่เมื่อมีอะไรต่างจากเดิม */
@@ -732,7 +738,7 @@ async function boot() {
     let fast = had; if (!had && !READONLY) { gate('กำลังเปิดโต๊ะทำงาน', 'กำลังดึงรายการไฟล์ที่จำไว้ใน Drive'); try { fast = idx.adopt(await snap.load()); } catch (e) { if (e.status === 401) throw e; console.warn('อ่านสำเนารายการไฟล์ไม่ได้', e); } }
     if (!fast) await idx.sync(n => gate('กำลังอ่านรายการไฟล์ทั้ง Drive', `พบแล้ว ${n.toLocaleString('th-TH')} รายการ เปิดหน้านี้ค้างไว้จนเสร็จ ครั้งต่อไปแอปจะจำรายการนี้ไว้ให้`)); S.at = fast ? 0 : Date.now();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); setTimeout(keepSnap, 6000);
-    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = true; render(true); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else arrive(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250); setTimeout(film.warm, 3000);
+    rebuild(); const h = location.hash.slice(1); if (V[h] && h !== 'search') S.v = h; $('#gate').hidden = calmNext = true; render(true); an($('#body'), [{ transform: 'translateY(26px) scale(.97)' }, { transform: 'none' }], 700, { easing: EASE }); an($('#rail'), [{ transform: wide.matches ? 'translateX(-40px)' : 'translateY(60px)' }, { transform: 'none' }], 700, { easing: EASE }); focus.open(); if (document.fonts) document.fonts.ready.then(shape); if (fast) sync(); else arrive(); Mail.check(true); Push.take(); Push.start(); if (!pet && !petErr) setTimeout(wakePet, 250); setTimeout(film.warm, 3000);
   } catch (e) { console.error(e); if (e.status === 401) Auth.drop(); gate('เปิดไม่สำเร็จ', esc(e.message), loginBtn); }
 }
 Push.listen(() => $('#gate').hidden);

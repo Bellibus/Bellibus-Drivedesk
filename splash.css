@@ -1,4 +1,4 @@
-/* ชื่อแอปแบบโลโก้ (.mark) ใช้ในแถบเมนู หน้าเข้าสู่ระบบ และฉากเปิด · ฉากเปิด (#splash) จังหวะรวมราว 2.9 วินาที */
+/* ชื่อแอปแบบโลโก้ (.mark) ใช้ในแถบเมนู หน้าเข้าสู่ระบบ และฉากเปิด · ฉากเปิด (#splash) จังหวะรวมราว 3 วินาที */
 .mark{position:relative;display:block;width:4.683em;height:.84em;margin:0 auto;line-height:1}
 .mark>span{position:absolute;display:block}.mark svg,.mark img{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .mark path{fill:currentColor}.mark .leaf path{fill:#12a150}.mark .glint{opacity:0;inset:6% auto auto 60%;width:32%;height:auto;aspect-ratio:1}.mark .glint path{fill:#fff}
@@ -18,8 +18,11 @@
 .go .ml{animation:sp-drop .62s calc(.8s + var(--i)*.06s) both}
 .go .mt{animation:sp-dot .46s 1.56s both}.go .leaf{transform-origin:42% 100%!important;animation:sp-leaf .6s 1.7s both}
 .go .glint{animation:sp-glint .62s 1.72s both}
-#splash.go{animation:sp-out .36s 2.52s ease-in forwards}#splash.go .mark{animation:sp-lift .24s 2.4s ease-in forwards}
-#splash.bye{animation:sp-out .2s ease-in forwards;pointer-events:none}
+#splash.go{animation:sp-out .6s 2.46s cubic-bezier(.4,0,.3,1) forwards}#splash.go .mark{animation:sp-lift .34s 2.34s ease forwards}
+/* แอปข้างหลังขยับเข้ามารับพอดีกับที่ฉากเปิดละลายออก */
+#splash.go~#app :is(#body,#rail,#gate .card){animation:sp-in .46s 2.6s cubic-bezier(.22,.8,.3,1) backwards}#splash.bye~#app :is(#body,#rail,#gate .card){animation:sp-in2 .4s cubic-bezier(.22,.8,.3,1)}
+@keyframes sp-in{from{opacity:0;transform:translateY(24px) scale(.96)}}@keyframes sp-in2{from{opacity:0;transform:translateY(16px) scale(.98)}}
+#splash.bye{animation:sp-out .32s ease forwards;pointer-events:none}
 @keyframes sp-back{from{transform:scale(.86) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes sp-stem{0%{opacity:0;transform:translateY(-150%) rotate(-9deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}18%{opacity:1}50%{transform:none;animation-timing-function:ease-out}60%{transform:scale(1.09,.9);animation-timing-function:ease-in-out}78%{transform:translateY(-5%) scale(.98,1.02);animation-timing-function:ease-in}100%{opacity:1;transform:none}}
 @keyframes sp-top{0%{opacity:0;transform:translate(85%,-95%) rotate(55deg)}35%{opacity:1}78%{transform:translate(-2%,1.500%);animation-timing-function:ease-out}100%{opacity:1;transform:none}}

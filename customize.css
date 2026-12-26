@@ -14,11 +14,11 @@
 .home.solo .room{grid-column:1/-1}.home.solo .stats{grid-column:1/-1}.home.nopanel .side{grid-column:1/-1!important;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.home.noside .panel{grid-column:1/-1!important}
 #rail .set+.set{margin-top:0}
 /* กล่องปรับแต่งไม่บังแอป จะได้เห็นผลทันที */
-dialog:has(#cz)::backdrop{background:transparent}
-@media(max-width:899px){dialog:has(#cz){max-height:62dvh}}
+dialog:has(:is(#cz,.was-cz))::backdrop{background:transparent}
+@media(max-width:899px){dialog:has(:is(#cz,.was-cz)){max-height:62dvh}}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--tint);border-radius:24px;padding:4px;position:sticky;top:-6px;z-index:2}
 .seg button{min-height:42px;border-radius:20px;text-align:center;font-weight:500;font-size:14.5px;color:var(--mute)}.seg [aria-pressed=true]{background:var(--solid);color:var(--acc);box-shadow:var(--shadow)}
-#cz,.czp{display:grid;gap:14px}.czp h3{margin-top:4px}
+:is(#cz,.was-cz),.czp{display:grid;gap:14px}.czp h3{margin-top:4px}
 .sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
 .sw{display:grid;justify-items:center;gap:6px;font-size:13px;padding:8px 0;border-radius:20px;text-align:center}.sw i{width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,oklch(.9 calc(.07*var(--k)) var(--h)),oklch(.62 calc(.15*var(--k)) var(--h)));box-shadow:inset 0 0 0 2px #fff9}
 .sw.blue i{background:linear-gradient(150deg,#cbe4fc,#4c8ff0)}.sw[aria-pressed=true]{background:var(--tint);color:var(--acc);font-weight:500}.sw[aria-pressed=true] i{box-shadow:0 0 0 3px var(--solid),0 0 0 6px var(--fill)}
@@ -31,7 +31,7 @@ dialog:has(#cz)::backdrop{background:transparent}
 /* แต่งตัว */
 .slots{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -24px;padding:2px 24px;min-height:46px}.slots .chip{flex:none}
 .pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.pieces button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:52px;padding:8px 4px;border-radius:20px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;text-align:center;box-shadow:inset 0 0 0 1.5px var(--line)}.pieces img{width:64px;height:64px;object-fit:contain;display:block}.pieces [aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2.5px var(--fill);font-weight:500}
-@media(max-width:899px){#petdress{height:210px;position:sticky;top:0;z-index:2}}
+@media(max-width:899px){:is(#petdress,.was-petdress){height:210px;position:sticky;top:0;z-index:2}}
 /* ไอคอนและสีของโฟลเดอร์ */
 .foldhd .fi{width:60px;height:60px;border-radius:22px}.foldhd .fi .i{width:30px;height:30px}
 .dot2.any{position:relative;cursor:pointer;color:#fff}.dot2.any .i{position:absolute;width:16px;height:16px;stroke-width:2.6;pointer-events:none}.dot2.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.dot2.any[data-on]::before{box-shadow:inset 0 0 0 1px #1f3a5c26,0 0 0 3px var(--solid),0 0 0 6px var(--fill)}.dot2.any:focus-within{outline:3px solid var(--acc);border-radius:50%}
@@ -49,7 +49,7 @@ dialog:has(#cz)::backdrop{background:transparent}
 /* ปิดการเคลื่อนไหวไว้: ยังต้องเห็นว่ากำลังทำงาน จึงเหลือการจางเข้าออก */
 @media(prefers-reduced-motion:reduce){:is(.busy::after,.it.busy .fi::after,.spin,#work.on i,.dots3 i){animation:breath 1.2s ease-in-out infinite alternate!important}#work.on i{width:100%}}
 /* รายการเพลง */
-#songnow{display:flex;align-items:center;gap:6px}#songnow .grow{min-width:0;display:grid;margin-inline-start:8px}#songnow [data-act=prevsong] .i{transform:scaleX(-1)}#songnow b{font-weight:500;font-size:17px}
+:is(#songnow,.was-songnow){display:flex;align-items:center;gap:6px}:is(#songnow,.was-songnow) .grow{min-width:0;display:grid;margin-inline-start:8px}:is(#songnow,.was-songnow) [data-act=prevsong] .i{transform:scaleX(-1)}:is(#songnow,.was-songnow) b{font-weight:500;font-size:17px}
 .songlist{display:grid}.songlist [aria-pressed=true]{color:var(--acc);font-weight:500}
 .player{gap:8px}.player .plist{margin-inline-start:-6px}
 .fits{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.fits img{width:84px;height:84px}

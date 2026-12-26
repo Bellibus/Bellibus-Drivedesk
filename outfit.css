@@ -5,7 +5,7 @@
 .mecard{display:flex;align-items:center;gap:14px;width:100%;min-height:80px;padding:10px 12px;border-radius:26px;background:var(--soft);text-align:start}.mecard .mf{width:62px;height:62px}.mecard b{display:block;font-weight:500;font-size:18px}
 .mebig{display:grid;justify-items:center;gap:12px}.mebig .mf{width:148px;height:148px;box-shadow:var(--shadow)}.mebig .sws2{justify-content:center}
 .czp .dots.tall{grid-template-columns:1fr;gap:4px}
-#petdress[data-m=body]{height:300px}@media(max-width:899px){#petdress[data-m=body]{height:min(28dvh,240px)}}
+:is(#petdress,.was-petdress)[data-m=body]{height:300px}@media(max-width:899px){:is(#petdress,.was-petdress)[data-m=body]{height:min(28dvh,240px)}}
 .fitseg button{min-width:0}
 /* เลื่อนเลือกสีผมแล้วยังเห็นหน้าอยู่ */
-#petdress[data-m=body]{position:sticky;top:0;z-index:2;flex:none}
+:is(#petdress,.was-petdress)[data-m=body]{position:sticky;top:0;z-index:2;flex:none}

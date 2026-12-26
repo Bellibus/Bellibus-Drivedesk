@@ -26,7 +26,7 @@
 @media(max-width:899px){.vh .btn span{display:none}.vh .btn{padding:0;width:44px;border-radius:50%}}
 /* ลบ และค้นข้างในไฟล์ */
 .btn.red{background:linear-gradient(180deg,#e2607f,#c13d5e);box-shadow:0 10px 22px -8px #c13d5e99,inset 0 1px 0 #ffffff59}
-.acts2 [data-do=del],.acts2 [data-do=del] .i,.acts [data-do=del]{color:var(--bad)}#inside{margin-top:18px}
+.acts2 [data-do=del],.acts2 [data-do=del] .i,.acts [data-do=del]{color:var(--bad)}:is(#inside,.was-inside){margin-top:18px}
 .seek{min-height:44px;padding:6px 16px;white-space:nowrap}
 .vf .num{white-space:nowrap}
 /* ปุ่มเปิดห้องลอย และข้อความตอนห้องไปลอยอยู่ข้างนอก */
