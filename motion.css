@@ -21,6 +21,9 @@
 #tabs .tp{position:absolute;left:0;top:4px;height:44px;border-radius:22px;background:var(--btn);box-shadow:0 6px 16px -4px color-mix(in srgb,var(--fill) 50%,transparent)}
 .topbg{position:absolute!important;inset:0 0 auto;z-index:-2;pointer-events:none!important;background:linear-gradient(var(--head) 72%,color-mix(in srgb,var(--head) 0%,transparent))}
 
+/* หน้าต่างอื่นอยู่หน้า: ของตกแต่งที่ขยับตลอดหยุดไว้ก่อน เครื่องจะได้ไม่ต้องวาด (ตัวหมุนตอนทำงานยังหมุน) */
+.away :is(.gplot .gs,.eq i){animation-play-state:paused!important}
+
 /* ปุ่มที่สลับสถานะ */
 .ck::before,.it{transition:background-color .2s,border-color .2s}
 
