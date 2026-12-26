@@ -33,7 +33,7 @@ const DeskOutfit = (() => {
     const still = c => (!c.hairOn || c.hairOn.id === (wear().style || 'soft')) && !(c.wants && c.wants.size) && !(c.pops && c.pops.length) && Math.abs(c.sp.hood - (c.hooded ? 1 : 0)) < .06;
     function take(left = 40) {
       clearTimeout(timer); timer = setTimeout(() => {
-        const c = pet(), k = '1' + line(wear()); if (!c || !c.portrait || had && had.k === k) return; if (document.hidden || !still(c)) return left > 0 ? take(left - 1) : undefined;
+        const c = pet(), k = '2' + line(wear()); if (!c || !c.portrait || had && had.k === k) return; if (document.hidden || !still(c)) return left > 0 ? take(left - 1) : undefined;
         try { const on = c.outfit.headphones; c.outfit.headphones = !!wear().headphones; let v; try { v = c.portrait(192); } finally { c.outfit.headphones = on; } if (!v) return; had = { k, u: v.toDataURL('image/webp', .9) }; keep(FACE, had); show(); } catch (e) { console.warn('ถ่ายรูปโปรไฟล์ไม่ได้', e); }
       }, 700);
     }

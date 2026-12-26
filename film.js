@@ -2,7 +2,7 @@
    เล่นจากแผ่นภาพ 24 ช่อง ด้วย transform ล้วน จึงขึ้นทันทีก่อนโมเดล 3D โหลด และไม่กระตุกแม้หน้าจอกำลังคำนวณ
    เครื่องถ่ายแผ่นภาพจากจิบิตัวที่แต่งอยู่เก็บไว้เอง (Cache Storage) ถ่ายใหม่เมื่อเปลี่ยนชุด · ยังไม่เคยถ่าย = ใช้ชุดเริ่มต้นใน film/ */
 (root => {
-const VER = 1, NAMES = ['dig', 'toss', 'stow'], BOX = 'dd-film', MARK = 'bellibus-film', MS = { dig: 1800, toss: 1900, stow: 2100 };
+const VER = 2, NAMES = ['dig', 'toss', 'stow'], BOX = 'dd-film', MARK = 'bellibus-film', MS = { dig: 1800, toss: 1900, stow: 2100 };
 const at = n => './film-own/' + n;
 /** ลายเซ็นของตัวละคร: ชุดเหมือนกันได้ค่าเดียวกัน ไม่ขึ้นกับลำดับ และไม่นับหูฟังที่ใส่ให้เองตอนเปิดเพลง */
 const sign = (o, phones) => JSON.stringify([VER, !!phones, ...Object.keys(o || {}).filter(k => k !== 'headphones').sort().map(k => [k, o[k]])]);

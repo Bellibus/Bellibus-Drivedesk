@@ -4250,7 +4250,7 @@ var COLORS = {
   backColor: ["#ffffff", "#ffe08a", "#8fbdf0", "#ffc2d1", "#a9d8a0", "#c98d5a", "#3d4560"],
   patternColor: ["#8fbdf0", "#ffffff", "#ff9fae", "#ffd35c", "#8fcf9c", "#b9a2f0", "#3d4560"]
 };
-var HAIRS = [{ id: "soft", name: "สั้นฟู", ahoge: 1 }, { id: "part", name: "แสกกลาง" }, { id: "wolf", name: "วูล์ฟคัท", ahoge: 1 }, { id: "curly", name: "หยิกฟู" }, { id: "bob", name: "บ๊อบ" }, { id: "long", name: "ยาวตรง" }, { id: "wave", name: "ยาวลอน" }, { id: "pony", name: "หางม้า" }, { id: "buns", name: "ดังโงะคู่" }, { id: "twin", name: "แกละ" }];
+var HAIRS = [{ id: "soft", name: "สั้นฟู", ahoge: 1 }, { id: "twoblock", name: "ทูบล็อก" }, { id: "comma", name: "คอมม่า" }, { id: "mash", name: "มัชรูม" }, { id: "crop", name: "ซอยสั้น" }, { id: "slick", name: "เสยเปิดหน้า" }, { id: "part", name: "แสกกลาง" }, { id: "wolf", name: "วูล์ฟคัท", ahoge: 1 }, { id: "curly", name: "หยิกฟู" }, { id: "bob", name: "บ๊อบ" }, { id: "long", name: "ยาวตรง" }, { id: "wave", name: "ยาวลอน" }, { id: "pony", name: "หางม้า" }, { id: "buns", name: "ดังโงะคู่" }, { id: "twin", name: "แกละ" }];
 var DEFAULT_OUTFIT = { style: "soft", top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
 var TRAITS = ["skin", "eyes", "style", "hair", "lash", "cheeks"];
 var HOODED = new Set(CATALOG[0].items.filter((i) => i.hood).map((i) => i.id));
@@ -4708,7 +4708,7 @@ var REST2 = {
   lsh: 0,
   rsh: 0
 };
-var RELAX = { lx: 0.388, ly: 0.548, lz: 0.055, lex: 0.9, ley: 0, lez: -0.6, rx_: 0.388, ry_: 0.548, rz_: 0.055, rex: 0.9, rey: 0, rez: -0.6 };
+var RELAX = { lx: 0.37, ly: 0.514, lz: 0.045, lex: 0.9, ley: 0, lez: -0.6, rx_: 0.37, ry_: 0.514, rz_: 0.045, rex: 0.9, rey: 0, rez: -0.6 };
 var arms = (o, x, y, z, ex = 1, ey = -0.1, ez = -0.25) => Object.assign(o, { lx: x, ly: y, lz: z, lex: ex, ley: ey, lez: ez, rx_: x, ry_: y, rz_: z, rex: ex, rey: ey, rez: ez });
 var SPLAY = [0.41, 0.13, -0.08, -0.39];
 var FACE = { eye: "open", mouth: "line", blush: 1, look: null, brow: 0, browy: 0 };
@@ -5156,8 +5156,8 @@ var LOOP = { petcat: 9, playcat: 13, desk: 16, wave: 2.6, cheer: 2.55, dance: 7.
 var SITTING = /* @__PURE__ */ new Set(["sit", "game", "dangle", "sleep", "petcat", "playcat", "desk", "read", "guitar"]);
 var HAIR_FRAG = `vec3 hc=vec3((vBake.b*4.-2.)*2.3,vBake.a*.62,vBake.g*7.); vec2 ft=texture(uFur,hc).rg; float rn=ft.g; float fpx=max(fwidth(hc.x),fwidth(hc.y))*8.; float len=.40+.60*rn; float rad=.74*(1.-vS/len*.72); float w=max(.06,fpx*.4); float al=smoothstep(rad+w,rad-w,ft.r)*smoothstep(len+.12,len-.12,vS); al=mix(al,(1.-vS)*.55,smoothstep(.8,2.2,fpx));`;
 var HAIR_COL = `float hu=vBake.b*4.-2.; vec3 hq=vec3(hu*1.35,vBake.a*.30,vBake.g*7.); float hp=max(fwidth(hq.x),fwidth(hq.y))*8.; float hn=mix(textureGrad(uFur,hq,dFdx(hq),dFdy(hq)).g,.5,smoothstep(1.,3.,hp)); float hm=.5+.5*sin(hu*9.+vBake.g*40.);
-  diffuseColor.rgb*=mix(vec3(.80,.85,.955),vec3(1.05,1.045,1.03),clamp(hn*.75+hm*.25,0.,1.)); diffuseColor.rgb*=mix(vec3(.93,.95,1.),vec3(1.03),smoothstep(.0,.85,vBake.a));`;
-var HAIR_GLOW = `{ vec3 hv=normalize(vec3(-.16,.80,.60)); float hd=dot(normal,hv)+(hn-.5)*.13+(hm-.5)*.05; float ring=smoothstep(.80,.90,hd)*(1.-smoothstep(.945,1.0,hd)); outgoingLight+=mix(vec3(.62,.72,.95),vec3(1.),.45)*ring*(.10+.16*hn)*vBake.r; }`;
+  diffuseColor.rgb*=mix(vec3(.945,.955,.985),vec3(1.012,1.01,1.008),clamp(hn*.75+hm*.25,0.,1.)); diffuseColor.rgb*=mix(vec3(.93,.95,1.),vec3(1.03),smoothstep(.0,.85,vBake.a));`;
+var HAIR_GLOW = `{ vec3 hv=normalize(vec3(-.16,.80,.60)); float hd=dot(normal,hv)+(hn-.5)*.03; float ring=smoothstep(.80,.90,hd)*(1.-smoothstep(.945,1.0,hd)); outgoingLight+=mix(vec3(.62,.72,.95),vec3(1.),.45)*ring*.07*vBake.r; }`;
 function patch(mat, o = {}) {
   mat.userData.u = Object.assign({
     uShade: { value: new THREE13.Color(o.shade ?? "#a3aed2") },
@@ -5195,7 +5195,7 @@ function patch(mat, o = {}) {
       ${o.fur ? `${o.fur.useB ? "if(vBake.b<.05) discard;" : ""} ${o.lock ? HAIR_FRAG : FUR_FRAG(o.fur.freq)} if(al<.2) discard; diffuseColor.a=al; diffuseColor.rgb*=mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS)+.12*(rn-.5));` : ""}
       ${o.pat ? `if(vBake.g<.5&&vRest.y<uCut) discard; if(uPatK>0.){ bool sl=vBake.g>.5; float cx=sl?sign(vRest.x)*.39:0.; vec2 pu=vec2(atan(vRest.x-cx,vRest.z-(sl?.012:0.))*(sl?.955:1.592),vRest.y*6.37+(sl?.18:0.)); float pl=log2(max(length(fwidth(vRest))*1630.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,uPatC*${o.fur ? "mix(vec3(.80,.87,.98),vec3(1.04),smoothstep(-.1,.8,vS))" : "vec3(1.)"},textureLod(uPat,pu,pl).r*uPatK); }` : ""}
       diffuseColor.rgb*=mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)); ${o.lock ? HAIR_COL : ""} if(uStrand>0.){ float fb=fwidth(vBake.b); float ln=.5+.5*sin(vBake.b*44.); float l2=.5+.5*sin(vBake.b*97.+2.); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.85,.95),(pow(ln,3.)*(1.-smoothstep(.012,.05,fb))*.48+l2*l2*(1.-smoothstep(.006,.022,fb))*.22)*uStrand); } ${o.two ? "diffuseColor.rgb=mix(diffuseColor.rgb,uTwo*mix(uShade,vec3(1.),smoothstep(0.,1.,vBake.r)),smoothstep(.35,.65,vBake.g));" : o.pat || o.lock || o.under ? "" : "diffuseColor.rgb=mix(diffuseColor.rgb,uTint*diffuseColor.rgb,vBake.g*.75);"}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-      { float px=length(fwidth(vRest)); float k=uCloth*.55*smoothstep(.0055,.0014,px); if(k>0.){ float h=weave(vRest); vec3 vp=-vViewPosition; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-k*.00036*gr); } }`).replace("#include <opaque_fragment>", `${o.lock ? HAIR_GLOW : ""} { float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*vec3(.86,.94,1.)*f*uRim*(.35+.65*vBake.r); float lu=dot(outgoingLight,vec3(.33)); float ba=max(dot(diffuseColor.rgb,vec3(.33)),.02); outgoingLight+=diffuseColor.rgb*vec3(.80,.90,1.)*uSoft*(1.-smoothstep(.25,1.,lu/ba)); }
+      { float px=length(fwidth(vRest)); float k=uCloth*.55*smoothstep(.0055,.0014,px); if(k>0.){ float h=weave(vRest); vec3 vp=-vViewPosition; vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal-k*.00036*gr); } }`).replace("#include <opaque_fragment>", `${o.lock ? HAIR_GLOW : ""} { float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*vec3(.86,.94,1.)*f*uRim*(.35+.65*vBake.r); float lu=dot(outgoingLight,vec3(.33)); float ba=max(dot(diffuseColor.rgb,vec3(.33)),.02); outgoingLight+=diffuseColor.rgb*vec3(.80,.90,1.)*uSoft*(1.-smoothstep(.25,1.,lu/ba)); float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(mx>.80) outgoingLight*=(.80+.21*(1.-exp(-(mx-.80)/.24)))/mx; }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => "b" + !!o.sway + !!o.hood + !!o.two + !!o.skirt + !!o.long + !!o.under + !!o.pat + !!o.br + !!o.lock + JSON.stringify(o.fur || 0);
@@ -5231,7 +5231,7 @@ var Face = class {
     const g = this.g;
     g.clearRect(0, 0, FW, FH);
     for (const sd of this.cheeks ? [-1, 1] : []) {
-      const x = fx(sd * 0.182), y = fy(1.243), r = g.createRadialGradient(x, y, 6, x, y, 235), a = 0.74 * s.blush;
+      const x = fx(sd * 0.182), y = fy(1.243), r = g.createRadialGradient(x, y, 6, x, y, 235), a = 0.46 * s.blush;
       r.addColorStop(0, `rgba(255,122,124,${min(0.8, a)})`);
       r.addColorStop(0.42, `rgba(255,134,136,${min(0.62, a * 0.66)})`);
       r.addColorStop(1, "rgba(255,130,120,0)");
@@ -5241,15 +5241,6 @@ var Face = class {
       g.fillStyle = r;
       g.fillRect(x - 240, y - 240, 480, 480);
       g.restore();
-      g.strokeStyle = `rgba(235,82,78,${0.22 * s.blush})`;
-      g.lineWidth = 5;
-      g.lineCap = "round";
-      for (let i = -1; i < 2; i++) {
-        g.beginPath();
-        g.moveTo(x + i * 30 + 9, y - 12);
-        g.lineTo(x + i * 30 - 9, y + 14);
-        g.stroke();
-      }
     }
     {
       const n = g.createRadialGradient(600, fy(1.262), 2, 600, fy(1.262), 34);
@@ -5271,7 +5262,7 @@ var Face = class {
     const W2 = 97, H = 92, dark = this.ink, by = -124 - s.browy, tl = s.brow * 11 * sd;
     {
       const k = sd, a = by + tl * k * k;
-      g.fillStyle = "rgba(98,86,92,.78)";
+      g.fillStyle = "rgba(98,80,84,.92)";
       g.beginPath();
       g.moveTo(-k * 37, by - tl * k * k * 0 - s.brow * 11 + 4);
       g.quadraticCurveTo(-k * 6, by - 13 - s.brow * 3, k * 40, by + s.brow * 9 + 1);
@@ -5733,7 +5724,7 @@ var MAKE = {
     return g;
   }
 };
-var HAIR_V = 1;
+var HAIR_V = 2;
 var Chibi = class {
   constructor({ canvas: canvas2 = document.createElement("canvas"), layer = document.createElement("div"), onState } = {}) {
     canvas2.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent";
@@ -5897,8 +5888,8 @@ var Chibi = class {
       boots: patch(new THREE13.MeshPhysicalMaterial({ roughness: 0.52, clearcoat: 0.22, clearcoatRoughness: 0.45 }), { rim: 0.3 }),
       skin: patch(new THREE13.MeshPhysicalMaterial({ color: "#fff0e6", emissive: "#ff9d80", emissiveIntensity: 0.13, roughness: 0.58, sheen: 0.4, sheenRoughness: 0.5, sheenColor: "#ffc4b4" }), { shade: "#f2b3a4", rim: 0.26 }),
       limb: patch(new THREE13.MeshPhysicalMaterial({ color: "#ffe5d8", emissive: "#ff9d80", emissiveIntensity: 0.06, roughness: 0.6, sheen: 0.3, sheenRoughness: 0.5, sheenColor: "#ffc4b4" }), { shade: "#f2b3a4", rim: 0.2, soft: 0.06 }),
-      hair: patch(new THREE13.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5, sheen: 0.5, sheenRoughness: 0.4, sheenColor: "#e8f0ff" }), { shade: "#bac5e4", rim: 0.36, lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat }),
-      ahoge: patch(new THREE13.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.09, roughness: 0.5 }), { rim: 0.36, shade: "#bac5e4", lock: 1 }),
+      hair: patch(new THREE13.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.08, roughness: 0.5, sheen: 0.36, sheenRoughness: 0.4, sheenColor: "#e8f0ff" }), { shade: "#bac5e4", rim: 0.36, lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat }),
+      ahoge: patch(new THREE13.MeshPhysicalMaterial({ emissive: "#aebbe0", emissiveIntensity: 0.08, roughness: 0.5 }), { rim: 0.36, shade: "#bac5e4", lock: 1 }),
       metal: patch(new THREE13.MeshStandardMaterial({ color: "#eef1f8", roughness: 0.32, metalness: 0.35 }), { rim: 0.1 }),
       face: patch(new THREE13.MeshPhysicalMaterial({ map: this.face.tex, transparent: true, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2 }), { shade: "#e9b3ac", rim: 0 })
     };
@@ -6655,7 +6646,7 @@ var Chibi = class {
   }
   syncFuzz() {
     const wet = this.outfit.top === "raincoat";
-    for (const [q2, f] of this.fuzz) f.visible = q2.visible && !(wet && /^(coat|collar|sleeve|hood)/.test(f.userData.n));
+    for (const [q2, f] of this.fuzz) f.visible = q2.visible && !/^(hair|ahoge)$/.test(f.userData.n) && !(wet && /^(coat|collar|sleeve|hood)/.test(f.userData.n));
   }
   // ---------- พฤติกรรม ----------
   go(n, { keep = false } = {}) {
