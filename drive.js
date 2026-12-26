@@ -268,6 +268,12 @@ function createConfig({ drive, onError }) {
       if (!a.length) return null; if (a.length > 1) throw new DriveError(`พบไฟล์ ${CONFIG_NAME} มากกว่าหนึ่งไฟล์ เหลือไว้ไฟล์เดียวก่อน`);
       id = a[0].id; return data = parse(await drive.text(id));
     },
+    /** อ่านค่าใหม่จาก Drive เผื่อเครื่องอื่นแก้ คืน true เมื่อต่างจากเดิม · มีของรอบันทึกอยู่ไม่อ่าน เพราะการบันทึกรวมกับฉบับล่าสุดให้เอง */
+    async reload() {
+      if (!id || queue.length || busy) return false;
+      try { const was = data, d = parse(await drive.text(id)); if (queue.length || busy || data !== was || JSON.stringify(d) === JSON.stringify(was)) return false; data = d; return true; }
+      catch (e) { if (e.status === 401) throw e; console.warn('อ่านค่าของแอปใหม่ไม่ได้', e); return false; }
+    },
     update(fn) { fn(data); queue.push(fn); return busy ||= flush(); },
     retry: () => queue.length ? busy ||= flush() : Promise.resolve(true)
   };

@@ -3959,15 +3959,17 @@ var COLORS = {
   coat: ["#f4f6fb", "#fdf1dc", "#8fd9d5", "#8fbdf0", "#ffc2d1", "#cdbbf5", "#ffe08a", "#a9d8a0", "#e8705f", "#3d4560", "#2b2d36", "#8b909e", "#c9a27a", "#7a3f4a"],
   pants: ["#58555c", "#2f3a55", "#c8b79c", "#e9ecf3", "#6e8fb8", "#7a5a4a", "#8fbdf0", "#ffc2d1", "#2b2d36", "#d9607a", "#8b909e"],
   boots: ["#f1f3f9", "#6fd0cb", "#ffd35c", "#ff9fae", "#8a6248", "#3a3f52", "#7fb0f0", "#24252c", "#ffc2d1"],
-  hair: ["#fbfcff", "#f6dfae", "#c98d5a", "#5b4438", "#34343f", "#f5b3c8", "#a9c6f5", "#bfe5cf"],
-  eyes: ["#7a6a66", "#4a7fc0", "#3fa59a", "#8a62c4", "#b9762f", "#c0505e"],
+  hair: ["#fbfcff", "#f6dfae", "#c98d5a", "#5b4438", "#34343f", "#f5b3c8", "#a9c6f5", "#bfe5cf", "#c9583f", "#8f7fc9", "#8b909e"],
+  eyes: ["#7a6a66", "#4b3a36", "#4a7fc0", "#3fa59a", "#5f9a55", "#8a62c4", "#b9762f", "#c0505e"],
+  skin: ["#fff0e6", "#ffe3cf", "#f7d0b2", "#e8b48e", "#cf946c", "#a96f4c", "#7f4f37", "#5a3728"],
   hatColor: ["#8fbdf0", "#ffffff", "#ffc2d1", "#ffe08a", "#e8544f", "#a9d8a0", "#cdbbf5", "#c9a27a", "#3d4560"],
   glassColor: ["#4a4650", "#c98d5a", "#8fbdf0", "#ff9fae", "#f4f6fb", "#e8b84a"],
   neckColor: ["#e8705f", "#8fbdf0", "#ffe08a", "#f4f6fb", "#a9d8a0", "#cdbbf5", "#3d4560"],
   backColor: ["#ffffff", "#ffe08a", "#8fbdf0", "#ffc2d1", "#a9d8a0", "#c98d5a", "#3d4560"],
   patternColor: ["#8fbdf0", "#ffffff", "#ff9fae", "#ffd35c", "#8fcf9c", "#b9a2f0", "#3d4560"]
 };
-var DEFAULT_OUTFIT = { top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
+var DEFAULT_OUTFIT = { top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
+var TRAITS = ["skin", "eyes", "hair", "lash", "cheeks"];
 var HOODED = new Set(CATALOG[0].items.filter((i) => i.hood).map((i) => i.id));
 var two = (...a) => a.flatMap((k) => [k + "L", k + "R"]);
 var TOPS = {
@@ -4933,14 +4935,17 @@ var Face = class {
     this.tex.minFilter = THREE12.LinearMipmapLinearFilter;
     this.key = "";
     this.iris = "#7a6a66";
+    this.lash = this.cheeks = true;
+    this.ink = "#57484f";
+    this.lip = "#8a4a4a";
   }
   draw(s) {
-    const key = [s.eye, s.mouth, s.blush.toFixed(1), Math.round(s.lx * 14), Math.round(s.ly * 14), Math.round(s.blink * 7), s.brow, s.browy, Math.round(s.pop * 6), Math.round(s.mpop * 6), this.iris, s.eye === "dizzy" ? Math.round(s.t * 12) : 0].join();
+    const key = [s.eye, s.mouth, s.blush.toFixed(1), Math.round(s.lx * 14), Math.round(s.ly * 14), Math.round(s.blink * 7), s.brow, s.browy, Math.round(s.pop * 6), Math.round(s.mpop * 6), this.iris, this.lash, this.cheeks, this.ink, s.eye === "dizzy" ? Math.round(s.t * 12) : 0].join();
     if (key === this.key) return false;
     this.key = key;
     const g = this.g;
     g.clearRect(0, 0, FW, FH);
-    for (const sd of [-1, 1]) {
+    for (const sd of this.cheeks ? [-1, 1] : []) {
       const x = fx(sd * 0.182), y = fy(1.243), r = g.createRadialGradient(x, y, 6, x, y, 235), a = 0.74 * s.blush;
       r.addColorStop(0, `rgba(255,122,124,${min(0.8, a)})`);
       r.addColorStop(0.42, `rgba(255,134,136,${min(0.62, a * 0.66)})`);
@@ -4978,7 +4983,7 @@ var Face = class {
     g.translate(x, y);
     g.scale(1.68, 1.68);
     g.lineCap = g.lineJoin = "round";
-    const W2 = 97, H = 92, dark = "#57484f", by = -124 - s.browy, tl = s.brow * 11 * sd;
+    const W2 = 97, H = 92, dark = this.ink, by = -124 - s.browy, tl = s.brow * 11 * sd;
     {
       const k = sd, a = by + tl * k * k;
       g.fillStyle = "rgba(98,86,92,.78)";
@@ -5002,6 +5007,7 @@ var Face = class {
       g.fill();
     };
     const lash = (px, py, dx, dy, w2 = 7) => {
+      if (!this.lash) return;
       const l = hypot(dx, dy), nx = -dy / l * w2 / 2, ny = dx / l * w2 / 2;
       g.fillStyle = dark;
       g.beginPath();
@@ -5244,7 +5250,7 @@ var Face = class {
     g.translate(600, fy(1.226));
     const m = s.mpop;
     g.scale(1.55 * (0.72 + 0.28 * m), 1.55 * max(0.08, m));
-    g.strokeStyle = "#8a4a4a";
+    g.strokeStyle = this.lip;
     g.lineWidth = 7;
     g.lineCap = g.lineJoin = "round";
     const L = (...p) => {
@@ -5323,7 +5329,7 @@ var Face = class {
         g.strokeStyle = "rgba(190,80,90,.6)";
         g.lineWidth = 3;
         L(8, 8, 8, 12, 8, 16);
-        g.strokeStyle = "#8a4a4a";
+        g.strokeStyle = this.lip;
         g.lineWidth = 7;
         L(-25, -4, 0, 17, 25, -5);
         break;
@@ -5686,6 +5692,7 @@ var Chibi = class {
     this.setOutfit(this.outfit);
     this.wear();
     this.pose(0);
+    this.rest = [...Object.values(this.b), this.pivot].map((o) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
     this.face.draw(this.faceState(0));
     this.ready = true;
     if (!this.room3) {
@@ -6124,7 +6131,10 @@ var Chibi = class {
       M[k].main.color.set(f[c]);
       M[k].furMain.color.set(f[c]);
     }
+    if (any("skin")) this.tone(f.skin);
     this.face.iris = f.eyes;
+    this.face.lash = f.lash !== false;
+    this.face.cheeks = f.cheeks !== false;
     const piece = CATALOG.some((s) => ch.has(s.key));
     if (any("top", "hat", "glasses", "neck", "back")) this.dress();
     const first = !this.dressed;
@@ -6148,6 +6158,91 @@ var Chibi = class {
         r();
       };
     }) : Promise.resolve();
+  }
+  // สีผิว: คูณทุกสีของผิวด้วยอัตราส่วนเดียวกัน โทนเข้มลดเงาสีส้มลงไม่ให้สีจัด · ผิวเข้มใช้เส้นตาและปากเข้มขึ้นให้ยังอ่านสีหน้าออก
+  tone(c) {
+    const C2 = (x) => new THREE12.Color(x), to = C2(c), k = C2(DEFAULT_OUTFIT.skin), lum = 0.3 * to.r + 0.59 * to.g + 0.11 * to.b, d = ss(0.55, 0.1, lum), w = ss(0.86, 0.4, lum), by = (x) => {
+      const q2 = C2(x);
+      return q2.setRGB(q2.r * to.r / k.r, q2.g * to.g / k.g, q2.b * to.b / k.b);
+    };
+    for (const [n, base2] of [["skin", "#fff0e6"], ["limb", "#ffe5d8"]]) {
+      const m = this.mat[n];
+      m.color.copy(by(base2));
+      m.emissive.copy(by("#ff9d80")).multiplyScalar(1 - 0.7 * w);
+      m.sheenColor.copy(by("#ffc4b4"));
+      m.userData.u.uShade.value.copy(by("#f2b3a4")).lerp(to.clone().multiplyScalar(0.62), 0.75 * w);
+    }
+    this.face.ink = "#" + C2("#57484f").lerp(C2("#1d1315"), d).getHexString();
+    this.face.lip = "#" + C2("#8a4a4a").lerp(C2("#3a1517"), d).getHexString();
+  }
+  // รูปหน้าตรงพื้นใส คืน canvas ขนาด px · ไม่กวนท่าและห้องที่เล่นอยู่ และใช้ shader ชุดเดิม
+  portrait(px = 256) {
+    if (!this.ready || !this.rest) return null;
+    const r = this.renderer, S = this.scene, was = [], keep = (o, ...k) => {
+      for (const n of k) was.push([o, n, o[n]]);
+    }, show = (o, v) => {
+      keep(o, "visible");
+      o.visible = v;
+    };
+    const b = this.b, P = this.pivot, tr = [...Object.values(b), P].map((o) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]), yaw = this.root.rotation.y;
+    for (const o of S.children) if (!o.isLight && o !== this.root && !o.isDirectionalLight && o.visible) show(o, false);
+    for (const o of this.root.children) if (o !== P && o.visible) show(o, false);
+    show(this.phones, !!this.outfit.headphones);
+    show(this.console, false);
+    for (const [o, p, q2, s] of this.rest) {
+      o.position.copy(p);
+      o.quaternion.copy(q2);
+      o.scale.copy(s);
+    }
+    this.root.rotation.y = 0;
+    const L = [[this.key, 0.84], [this.rim, 1.5], [this.fill, 0.32], ...this.pl.map((l) => [l, 0])];
+    for (const [l, v] of L) {
+      keep(l, "intensity");
+      l.intensity = v;
+    }
+    keep(S, "environmentIntensity");
+    S.environmentIntensity = 0.56;
+    const kc = this.key.color.clone();
+    this.key.color.set("#fff6ee");
+    this.face.draw({ ...FACE, eye: "open", mouth: "smile", lx: 0, ly: 0, blink: 0, pop: 1, mpop: 1, t: 0 });
+    S.updateMatrixWorld(true);
+    const t = new THREE12.WebGLRenderTarget(px, px, { samples: 4 });
+    t.texture.colorSpace = THREE12.SRGBColorSpace;
+    t.texture.internalFormat = "RGBA8";
+    t.isXRRenderTarget = true;
+    const cam = new THREE12.PerspectiveCamera(20, 1, 0.5, 60), h = b.head.getWorldPosition(V3()), y = h.y + 0.3 * this.scale, d = 4.05 * this.scale;
+    cam.position.set(h.x, y - 0.02 * d, h.z + d);
+    cam.lookAt(h.x, y, h.z);
+    cam.layers.enable(1);
+    const c = document.createElement("canvas");
+    c.width = c.height = px;
+    const a = new Uint8Array(px * px * 4);
+    try {
+      r.setRenderTarget(t);
+      r.clear();
+      r.render(S, cam);
+      r.readRenderTargetPixels(t, 0, 0, px, px, a);
+    } finally {
+      r.setRenderTarget(null);
+      t.dispose();
+      for (const [o, n, v] of was.reverse()) o[n] = v;
+      for (const [o, p, q2, s] of tr) {
+        o.position.copy(p);
+        o.quaternion.copy(q2);
+        o.scale.copy(s);
+      }
+      this.root.rotation.y = yaw;
+      this.key.color.copy(kc);
+      S.updateMatrixWorld(true);
+    }
+    const g = c.getContext("2d"), I = g.createImageData(px, px);
+    for (let i = 0; i < px; i++) for (let j = 0; j < px; j++) {
+      const s = ((px - 1 - i) * px + j) * 4, o = (i * px + j) * 4, A = a[s + 3];
+      for (let n = 0; n < 3; n++) I.data[o + n] = A ? min(255, a[s + n] * 255 / A) : 0;
+      I.data[o + 3] = A;
+    }
+    g.putImageData(I, 0, 0);
+    return c;
   }
   get hooded() {
     return this.outfit.hood && HOODED.has(this.outfit.top);
@@ -7385,6 +7480,7 @@ export {
   SETS,
   THREE12 as THREE,
   TIMES,
+  TRAITS,
   WEATHERS,
   floorTex,
   seasonOf,
