@@ -2197,7 +2197,7 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
     let n = 0;
     L.clearToys();
     L.toy("fly", 1);
-    const loop = () => {
+    const loop2 = () => {
       if (this.busy?.k !== "fly") return;
       if (++n > 5) {
         this.busy = null;
@@ -2214,8 +2214,8 @@ diffuseColor.rgb*=mix(vec3(.74,.82,.97),vec3(1.),vBake.r); diffuseColor.rgb=mix(
       this.hold = n % 2 ? 2.6 : 1.8;
       this.tyaw = clamp(atan2(L.fly.position.x - this.pos.x, L.fly.position.z - this.pos.z), -0.9, 0.9);
     };
-    this.busy = { k: "fly", loop };
-    loop();
+    this.busy = { k: "fly", loop: loop2 };
+    loop2();
   }
   walkTo(x, z, then, run = false) {
     this.enter("walk");
@@ -4228,14 +4228,17 @@ import * as THREE12 from "three";
 import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry as RoundedBoxGeometry3 } from "three/addons/geometries/RoundedBoxGeometry.js";
 var CATALOG = [
-  { key: "top", name: "เสื้อ", color: "coat", items: [{ id: "hoodie", name: "ฮู้ดขนนุ่ม", hood: true }, { id: "sweater", name: "ไหมพรมลายเปีย" }, { id: "tee", name: "เสื้อยืด" }, { id: "raincoat", name: "เสื้อกันฝน", hood: true }, { id: "suit", name: "สูทผูกไท" }, { id: "cardigan", name: "คาร์ดิแกน" }, { id: "varsity", name: "แจ็กเก็ตวาร์ซิตี้" }, { id: "shirt", name: "เชิ้ตโอเวอร์ไซซ์" }, { id: "trench", name: "โค้ตยาว" }, { id: "hanbok", name: "เสื้อฮันบก" }] },
-  { key: "bottom", name: "ท่อนล่าง", color: "pants", items: [{ id: "long", name: "ขายาว" }, { id: "shorts", name: "ขาสั้น" }, { id: "overalls", name: "เอี๊ยม" }, { id: "slacks", name: "สแล็ค" }, { id: "wide", name: "ขากว้าง" }, { id: "pleated", name: "กระโปรงพลีต" }, { id: "chima", name: "กระโปรงฮันบก" }] },
-  { key: "shoes", name: "รองเท้า", color: "boots", items: [{ id: "boots", name: "บูต" }, { id: "sneakers", name: "ผ้าใบ" }, { id: "slides", name: "แตะสวม" }, { id: "flipflops", name: "แตะหูคีบ" }, { id: "slippers", name: "สลิปเปอร์กระต่าย" }, { id: "loafers", name: "โลฟเฟอร์" }, { id: "hightops", name: "ผ้าใบหุ้มข้อ" }] },
+  { key: "top", name: "เสื้อ", color: "coat", items: [{ id: "hoodie", name: "ฮู้ดขนนุ่ม", hood: true }, { id: "sweater", name: "ไหมพรมลายเปีย" }, { id: "tee", name: "เสื้อยืด" }, { id: "raincoat", name: "เสื้อกันฝน", hood: true }, { id: "suit", name: "สูทผูกไท" }, { id: "cardigan", name: "คาร์ดิแกน" }, { id: "varsity", name: "แจ็กเก็ตวาร์ซิตี้" }, { id: "shirt", name: "เชิ้ตโอเวอร์ไซซ์" }, { id: "trench", name: "โค้ตยาว" }, { id: "hanbok", name: "เสื้อฮันบก" }, { id: "blouse", name: "เบลาส์คอโบว์" }, { id: "offknit", name: "ไหมพรมเปิดไหล่" }, { id: "cami", name: "สายเดี่ยว" }, { id: "tweed", name: "แจ็กเก็ตทวีด" }, { id: "sundress", name: "เดรสสายเดี่ยว", full: true }, { id: "doll", name: "เดรสแขนตุ๊กตา", full: true }, { id: "shirtdress", name: "เดรสเชิ้ต", full: true }, { id: "gown", name: "ราตรีฟูฟ่อง", full: true }] },
+  { key: "bottom", name: "ท่อนล่าง", color: "pants", items: [{ id: "long", name: "ขายาว" }, { id: "shorts", name: "ขาสั้น" }, { id: "overalls", name: "เอี๊ยม" }, { id: "slacks", name: "สแล็ค" }, { id: "wide", name: "ขากว้าง" }, { id: "pleated", name: "กระโปรงพลีต" }, { id: "chima", name: "กระโปรงฮันบก" }, { id: "aline", name: "กระโปรงทรงเอ" }, { id: "flare", name: "กระโปรงยาวบาน" }, { id: "tier", name: "กระโปรงระบาย" }] },
+  { key: "shoes", name: "รองเท้า", color: "boots", items: [{ id: "boots", name: "บูต" }, { id: "sneakers", name: "ผ้าใบ" }, { id: "slides", name: "แตะสวม" }, { id: "flipflops", name: "แตะหูคีบ" }, { id: "slippers", name: "สลิปเปอร์กระต่าย" }, { id: "loafers", name: "โลฟเฟอร์" }, { id: "hightops", name: "ผ้าใบหุ้มข้อ" }, { id: "mary", name: "แมรี่เจน" }, { id: "ballet", name: "บัลเลต์ผูกโบว์" }, { id: "heels", name: "ส้นเตี้ย" }, { id: "platform", name: "รัดส้นพื้นหนา" }, { id: "longboots", name: "บูตยาว" }] },
+  { key: "sock", name: "ถุงเท้า", color: "sockColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "tights", name: "ถุงน่อง" }, { id: "knee", name: "ถุงเท้ายาว" }, { id: "lace", name: "ถุงเท้าลูกไม้" }] },
   { key: "hat", name: "หมวก", color: "hatColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "beanie", name: "ไหมพรมมีปอม" }, { id: "bucket", name: "บักเก็ต" }, { id: "cap", name: "แก๊ป" }, { id: "beret", name: "เบเรต์" }, { id: "straw", name: "หมวกสาน" }, { id: "santa", name: "ซานต้า" }, { id: "bunny", name: "หูกระต่าย" }, { id: "flower", name: "มงกุฎดอกไม้" }, { id: "crown", name: "มงกุฎ" }] },
+  { key: "acc", name: "ผมและหู", color: "accColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "ribbon", name: "ที่คาดผมโบว์" }, { id: "clip", name: "กิ๊บติดผม" }, { id: "pearl", name: "ต่างหูมุก" }, { id: "star", name: "ต่างหูดาว" }] },
   { key: "glasses", name: "แว่น", color: "glassColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "round", name: "กลม" }, { id: "square", name: "เหลี่ยม" }, { id: "sun", name: "กันแดด" }] },
-  { key: "neck", name: "คอ", color: "neckColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "scarf", name: "ผ้าพันคอ" }, { id: "bow", name: "โบว์" }] },
+  { key: "neck", name: "คอ", color: "neckColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "scarf", name: "ผ้าพันคอ" }, { id: "bow", name: "โบว์" }, { id: "pearls", name: "สร้อยมุก" }, { id: "choker", name: "โชกเกอร์" }] },
+  { key: "bag", name: "กระเป๋า", color: "bagColor", items: [{ id: "none", name: "ไม่ถือ" }, { id: "cross", name: "สะพายข้าง" }, { id: "hand", name: "กระเป๋าถือ" }, { id: "tote", name: "โท้ต" }, { id: "clutch", name: "คลัตช์หัวใจ" }] },
   { key: "back", name: "หลัง", color: "backColor", items: [{ id: "none", name: "ไม่ใส่" }, { id: "backpack", name: "เป้" }, { id: "wings", name: "ปีกปุย" }] },
-  { key: "pattern", name: "ลายเสื้อ", color: "patternColor", items: [{ id: "none", name: "ไม่มีลาย" }, { id: "stripe", name: "ริ้ว" }, { id: "dot", name: "จุด" }, { id: "check", name: "ตาราง" }, { id: "star", name: "ดาว" }, { id: "heart", name: "หัวใจ" }, { id: "cloud", name: "เมฆ" }] }
+  { key: "pattern", name: "ลายเสื้อ", color: "patternColor", items: [{ id: "none", name: "ไม่มีลาย" }, { id: "stripe", name: "ริ้ว" }, { id: "dot", name: "จุด" }, { id: "check", name: "ตาราง" }, { id: "star", name: "ดาว" }, { id: "heart", name: "หัวใจ" }, { id: "cloud", name: "เมฆ" }, { id: "floral", name: "ดอกไม้เล็ก" }] }
 ];
 var COLORS = {
   coat: ["#f4f6fb", "#fdf1dc", "#8fd9d5", "#8fbdf0", "#ffc2d1", "#cdbbf5", "#ffe08a", "#a9d8a0", "#e8705f", "#3d4560", "#2b2d36", "#8b909e", "#c9a27a", "#7a3f4a"],
@@ -4248,10 +4251,13 @@ var COLORS = {
   glassColor: ["#4a4650", "#c98d5a", "#8fbdf0", "#ff9fae", "#f4f6fb", "#e8b84a"],
   neckColor: ["#e8705f", "#8fbdf0", "#ffe08a", "#f4f6fb", "#a9d8a0", "#cdbbf5", "#3d4560"],
   backColor: ["#ffffff", "#ffe08a", "#8fbdf0", "#ffc2d1", "#a9d8a0", "#c98d5a", "#3d4560"],
-  patternColor: ["#8fbdf0", "#ffffff", "#ff9fae", "#ffd35c", "#8fcf9c", "#b9a2f0", "#3d4560"]
+  patternColor: ["#8fbdf0", "#ffffff", "#ff9fae", "#ffd35c", "#8fcf9c", "#b9a2f0", "#3d4560"],
+  sockColor: ["#ffffff", "#34343f", "#ffc2d1", "#8b909e", "#c9a27a", "#3d4560", "#7a3f4a"],
+  bagColor: ["#c98d5a", "#2b2d36", "#ffc2d1", "#f4f6fb", "#8fbdf0", "#ffe08a", "#a9d8a0", "#e8544f"],
+  accColor: ["#ff9fae", "#ffffff", "#8fbdf0", "#ffe08a", "#cdbbf5", "#e8544f", "#2b2d36"]
 };
 var HAIRS = [{ id: "soft", name: "สั้นฟู", ahoge: 1 }, { id: "twoblock", name: "ทูบล็อก" }, { id: "comma", name: "คอมม่า" }, { id: "mash", name: "มัชรูม" }, { id: "crop", name: "ซอยสั้น" }, { id: "slick", name: "เสยเปิดหน้า" }, { id: "part", name: "แสกกลาง" }, { id: "wolf", name: "วูล์ฟคัท", ahoge: 1 }, { id: "curly", name: "หยิกฟู" }, { id: "bob", name: "บ๊อบ" }, { id: "long", name: "ยาวตรง" }, { id: "wave", name: "ยาวลอน" }, { id: "pony", name: "หางม้า" }, { id: "buns", name: "ดังโงะคู่" }, { id: "twin", name: "แกละ" }];
-var DEFAULT_OUTFIT = { style: "soft", top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
+var DEFAULT_OUTFIT = { style: "soft", top: "hoodie", bottom: "long", shoes: "boots", hat: "none", glasses: "none", neck: "none", back: "none", bag: "none", sock: "none", acc: "none", pattern: "none", accent: "#e8ebf3", lash: true, cheeks: true, hood: false, headphones: false, ...Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]])) };
 var TRAITS = ["skin", "eyes", "style", "hair", "lash", "cheeks"];
 var HOODED = new Set(CATALOG[0].items.filter((i) => i.hood).map((i) => i.id));
 var two = (...a) => a.flatMap((k) => [k + "L", k + "R"]);
@@ -4265,11 +4271,30 @@ var TOPS = {
   cardigan: { coat: ["cardi", ...two("swSlv")], inner: ["tee"], thick: 1, out: 0.425 },
   varsity: { coat: ["varsity"], inner: two("jkSlv"), trim: ["vaRib"], thick: 1, out: 0.415 },
   trench: { coat: ["trench", ...two("jkSlv")], inner: ["shirt"], thick: 1, out: 0.255 },
-  hanbok: { coat: ["jeogori", ...two("jeoSlv")], inner: ["dong"], trim: ["goreum"], under: "tee", tuck: 0 }
+  hanbok: { coat: ["jeogori", ...two("jeoSlv")], inner: ["dong"], trim: ["goreum"], under: "tee", tuck: 0 },
+  // รุ่น 11 · full = ชุดกระโปรงคลุมท่อนล่าง · bust = เห็นผิวช่วงไหล่ · tc = สีขอบ (deep = เข้มกว่าสีชุด) · wide = กางแขนออกให้พ้นกระโปรง
+  blouse: { coat: ["blouse", ...two("blSlv")], trim: ["blBow"], tuck: 0.012 },
+  offknit: { coat: ["offknit", ...two("offSlv")], skin: ["bust", ...two("arm")], bust: 1, tuck: 0.024 },
+  cami: { coat: ["cami"], skin: ["bust", ...two("arm")], bust: 1, tuck: 8e-3 },
+  tweed: { coat: ["tweed", ...two("jkSlv")], inner: ["tee"], trim: ["twTrim"], tc: "edge", thick: 1, out: 0.47 },
+  sundress: { coat: ["sun"], trim: ["sash"], skin: ["bust", ...two("arm")], bust: 1, tc: "deep", full: 1, wide: 0.035 },
+  doll: { coat: ["doll", ...two("puffSlv")], inner: ["dollCol"], trim: ["dollSash"], skin: two("arm"), tc: "deep", full: 1, wide: 0.035 },
+  shirtdress: { coat: ["shirtd", ...two("shSlv")], trim: ["belt"], tc: "#8a6248", full: 1 },
+  gown: { coat: ["gown"], skin: ["bust", ...two("arm")], bust: 1, full: 1, wide: 0.1 }
 };
-var BOTTOMS = { long: ["pants"], shorts: ["shorts"], overalls: ["overall"], slacks: ["slacks"], wide: ["wide"], pleated: ["pleat"], chima: ["chima"] };
-var LEGGY = /* @__PURE__ */ new Set(["shorts", "pleated", "chima"]);
-var SHOES = { boots: two("boot"), sneakers: two("sneak"), slides: two("slide", "foot"), flipflops: two("flip", "foot"), slippers: two("slip", "foot"), loafers: two("loafer"), hightops: two("high") };
+var BOTTOMS = { long: ["pants"], shorts: ["shorts"], overalls: ["overall"], slacks: ["slacks"], wide: ["wide"], pleated: ["pleat"], chima: ["chima"], aline: ["aline"], flare: ["flare"], tier: ["tier"] };
+var SKIRTS = /* @__PURE__ */ new Set(["pleated", "chima", "aline", "flare", "tier"]);
+var LEGGY = /* @__PURE__ */ new Set(["shorts", ...SKIRTS]);
+var WIDE = { flare: 0.03, tier: 0.03, chima: 0.03 };
+var SHOES = { boots: two("boot"), sneakers: two("sneak"), slides: two("slide", "foot"), flipflops: two("flip", "foot"), slippers: two("slip", "foot"), loafers: two("loafer"), hightops: two("high"), mary: two("mary", "mfoot"), ballet: two("ballet", "mfoot"), heels: two("heel", "hfoot"), platform: two("platform", "foot"), longboots: two("lboot") };
+var LIFT = { heels: 0.045, platform: 0.04 };
+var SOCKS = { knee: two("ksock"), lace: two("lsock") };
+function partsOf(f) {
+  const T3 = TOPS[f.top], long = !T3.full && (f.bottom === "slacks" || f.bottom === "wide"), on = /* @__PURE__ */ new Set([...T3.coat, ...T3.inner || [], ...T3.trim || [], ...T3.skin || [], ...T3.full ? [] : BOTTOMS[f.bottom], ...SHOES[f.shoes], ...SOCKS[f.sock] || []]);
+  if (T3.full || LEGGY.has(f.bottom) || f.shoes !== "boots" && !long) on.add("legs");
+  if (T3.under) on.add(T3.under);
+  return on;
+}
 var SETS = [
   { id: "suit", name: "สูทเข้ม", outfit: { top: "suit", coat: "#2b2d36", bottom: "slacks", pants: "#2b2d36", shoes: "loafers", boots: "#24252c" } },
   { id: "school", name: "นักเรียนเกาหลี", outfit: { top: "suit", coat: "#2f3a55", bottom: "pleated", pants: "#8b909e", shoes: "loafers", boots: "#24252c" } },
@@ -4278,7 +4303,15 @@ var SETS = [
   { id: "varsity", name: "วาร์ซิตี้", outfit: { top: "varsity", coat: "#2f5a4a", bottom: "wide", pants: "#58555c", shoes: "sneakers", boots: "#f1f3f9", hat: "cap", hatColor: "#3d4560" } },
   { id: "winter", name: "โค้ตหน้าหนาว", outfit: { top: "trench", coat: "#c9a27a", bottom: "slacks", pants: "#58555c", shoes: "loafers", boots: "#8a6248", neck: "scarf", neckColor: "#f4f6fb" } },
   { id: "home", name: "อยู่บ้าน", outfit: { top: "shirt", coat: "#cdbbf5", pattern: "stripe", patternColor: "#ffffff", bottom: "shorts", pants: "#e9ecf3", shoes: "slippers", boots: "#ffc2d1" } },
-  { id: "beach", name: "ไปทะเล", outfit: { top: "tee", coat: "#8fd9d5", pattern: "cloud", patternColor: "#ffffff", bottom: "shorts", pants: "#c8b79c", shoes: "flipflops", boots: "#ffd35c", hat: "straw", hatColor: "#e8705f", glasses: "sun" } }
+  { id: "beach", name: "ไปทะเล", outfit: { top: "tee", coat: "#8fd9d5", pattern: "cloud", patternColor: "#ffffff", bottom: "shorts", pants: "#c8b79c", shoes: "flipflops", boots: "#ffd35c", hat: "straw", hatColor: "#e8705f", glasses: "sun" } },
+  { id: "date", name: "ไปเดต", outfit: { top: "sundress", coat: "#ffc2d1", pattern: "floral", patternColor: "#ffffff", shoes: "ballet", boots: "#ff9fae", acc: "ribbon", accColor: "#ff9fae", neck: "pearls", neckColor: "#f4f6fb", bag: "hand", bagColor: "#f4f6fb" } },
+  { id: "brunch", name: "ไปคาเฟ่", outfit: { top: "offknit", coat: "#fdf1dc", bottom: "aline", pants: "#c98d5a", shoes: "longboots", boots: "#8a6248", hat: "beret", hatColor: "#c9a27a", acc: "pearl", bag: "cross", bagColor: "#c98d5a" } },
+  { id: "work", name: "ไปทำงาน", outfit: { top: "blouse", coat: "#f4f6fb", bottom: "slacks", pants: "#3d4560", shoes: "heels", boots: "#24252c", bag: "tote", bagColor: "#c98d5a", acc: "pearl" } },
+  { id: "party", name: "งานเลี้ยง", outfit: { top: "gown", coat: "#8fbdf0", shoes: "heels", boots: "#f1f3f9", neck: "pearls", neckColor: "#f4f6fb", acc: "star", accColor: "#ffe08a", bag: "clutch", bagColor: "#f4f6fb" } },
+  { id: "picnic", name: "ปิกนิก", outfit: { top: "doll", coat: "#ffe08a", pattern: "check", patternColor: "#ffffff", shoes: "mary", boots: "#8a6248", sock: "lace", hat: "straw", hatColor: "#e8705f", bag: "tote", bagColor: "#f4f6fb" } },
+  { id: "tweed", name: "ทวีดคุณหนู", outfit: { top: "tweed", coat: "#ffc2d1", bottom: "aline", pants: "#ffc2d1", shoes: "mary", boots: "#24252c", sock: "tights", sockColor: "#ffffff", acc: "ribbon", accColor: "#2b2d36", bag: "cross", bagColor: "#2b2d36" } },
+  { id: "street", name: "เที่ยวเมือง", outfit: { top: "cami", coat: "#2b2d36", bottom: "tier", pants: "#cdbbf5", shoes: "platform", boots: "#2b2d36", neck: "choker", neckColor: "#3d4560", acc: "star", accColor: "#ffffff", bag: "cross", bagColor: "#f4f6fb" } },
+  { id: "stroll", name: "เดินเล่นยามเย็น", outfit: { top: "shirtdress", coat: "#8fbdf0", pattern: "stripe", patternColor: "#ffffff", shoes: "loafers", boots: "#8a6248", sock: "knee", sockColor: "#ffffff", acc: "clip", accColor: "#ffe08a", bag: "tote", bagColor: "#c98d5a" } }
 ];
 var tidy = (o) => {
   for (const s of CATALOG) if (!s.items.some((i) => i.id === o[s.key])) o[s.key] = DEFAULT_OUTFIT[s.key];
@@ -4335,6 +4368,19 @@ function patternTex(n) {
       g.arc(x, y, r, 0, 7);
     }
   }, 48);
+  if (n === "floral") for (const [x, y, r, a] of [[48, 40, 25, 0], [176, 24, 17, 0.5], [112, 112, 17, 0.3], [212, 108, 25, 0.9], [36, 172, 17, 0.2], [150, 196, 25, 0.6], [232, 208, 13, 0.1], [86, 226, 11, 0.4]]) {
+    for (let i = 0; i < 5; i++) {
+      const q2 = a + i * 2 * PI / 5;
+      g.beginPath();
+      g.arc(x + sin(q2) * r * 0.62, y + cos(q2) * r * 0.62, r * 0.46, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = "#000";
+    g.beginPath();
+    g.arc(x, y, r * 0.24, 0, 7);
+    g.fill();
+    g.fillStyle = "#fff";
+  }
   const t = new THREE12.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE12.RepeatWrapping;
   t.anisotropy = 4;
@@ -4401,6 +4447,23 @@ var Kit2 = class {
     return o;
   }
 };
+function heart2(r, d) {
+  const h = new THREE12.Shape();
+  h.moveTo(0, -r);
+  h.bezierCurveTo(-r * 1.72, r * 0.1, -r, r * 1.27, 0, r * 0.48);
+  h.bezierCurveTo(r, r * 1.27, r * 1.72, r * 0.1, 0, -r);
+  const b = min(d, r * 0.3);
+  return new THREE12.ExtrudeGeometry(h, { depth: d * 0.6, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 5, curveSegments: 16 });
+}
+function star2(r, d) {
+  const h = new THREE12.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = i * PI / 5, q2 = i % 2 ? r * 0.52 : r;
+    h[i ? "lineTo" : "moveTo"](sin(a) * q2, cos(a) * q2);
+  }
+  h.closePath();
+  return new THREE12.ExtrudeGeometry(h, { depth: d * 0.5, bevelEnabled: true, bevelSize: r * 0.16, bevelThickness: d * 0.6, bevelSegments: 4 }).translate(0, 0, -d * 0.25);
+}
 var rib = (n, a) => (v) => {
   const t = Math.atan2(v.x, v.z), k = 1 + a * cos(t * n);
   v.x *= k;
@@ -4610,6 +4673,93 @@ var NECK = {
     }), [s * 0.04, -0.072, -4e-3], [0.05, 0, s * 0.42]));
   } }
 };
+var loop = ([w, f, b, yf, yb], n = 64) => Array.from({ length: n }, (_, i) => {
+  const a = i / n * 2 * PI, c = cos(a);
+  return [sin(a) * w, lerp(yb, yf, 0.5 + 0.5 * c), c * (c > 0 ? f : b)];
+});
+Object.assign(NECK, {
+  pearls: { make(k, fit) {
+    const e = [[0.212, 0.212, 0.192, 0.95, 1.05], [0.3, 0.35, 0.25, 0.945, 1.06], [0.182, 0.176, 0.16, 0.962, 1.045]][fit], b = [0.0175, 0.022, 0.0165][fit], n = Math.round(PI * (e[0] + (e[1] + e[2]) / 2) / (b * 1.85));
+    k.add("main", ...loop(e, n).map((p, i) => put(sph2(i === 0 ? b * 1.4 : b, 10), p)));
+  } },
+  choker: { make(k, fit) {
+    const e = [[0.182, 0.18, 0.178, 1.04, 1.07], [0.372, 0.35, 0.34, 1.05, 1.085], [0.134, 0.122, 0.146, 1.046, 1.07]][fit], p = loop(e);
+    k.add("main", put(bend(new THREE12.CylinderGeometry(1, 1, 0.032, 72, 1, true), (v) => {
+      const c = v.z;
+      v.x *= e[0];
+      v.y += lerp(e[4], e[3], 0.5 + 0.5 * c);
+      v.z = c * (c > 0 ? e[1] : e[2]);
+    })));
+    for (const d of [-0.016, 0.016]) k.add("main", tube2(p.map((q2) => [q2[0], q2[1] + d, q2[2]]), 45e-4, 72, 6, true));
+    const f = p[0];
+    k.add("gold", put(heart2(0.03, 0.01), [0, f[1] - 0.042, f[2] + 0.012], [-0.25, 0, 0]));
+  } }
+});
+var BAGS = {
+  cross: {
+    worn: 1,
+    make(k) {
+      k.add("main", put(box2(0.215, 0.165, 0.075, 0.034), [0, -0.075, 0]), put(box2(0.222, 0.105, 0.085, 0.036), [0, -0.04, 2e-3]));
+      k.add("gold", put(box2(0.034, 0.04, 0.016, 7e-3), [0, -0.09, 0.046]), ...[-1, 1].map((s) => put(new THREE12.TorusGeometry(0.013, 4e-3, 8, 18), [s * 0.1, 0.012, 0])));
+      k.add("white", put(box2(0.196, 6e-3, 6e-3, 3e-3), [0, -0.088, 0.0435]));
+    },
+    strap(k, x, z, s) {
+      const P = [[0.115, 0.515, z[1]], [0.06, 0.64, z[0]], [-0.02, 0.78, z[0] * 1], [-0.1, 0.92, z[0] * 0.8], [-0.155, 1.005, z[0] * 0.32], [-0.15, 1.01, -z[2] * 0.35], [-0.1, 0.92, -z[2] * 0.86], [0, 0.77, -z[2]], [0.12, 0.64, -z[2] * 0.92], [x * 0.94, 0.54, -z[2] * 0.35], [x * 1.02, 0.505, z[1] * 0.35], [0.268, 0.505, z[1] * 0.86]];
+      k.add("main", tube2(P, 0.0115, 110, 8));
+    }
+  },
+  hand: { make(k) {
+    k.add("main", bend(put(box2(0.235, 0.165, 0.105, 0.04), [0, -0.18, 0]), (v) => {
+      v.x *= 1 - 0.9 * (v.y + 0.18);
+    }), put(box2(0.205, 0.08, 0.112, 0.03), [0, -0.13, 0]));
+    k.add("gold", put(box2(0.04, 0.03, 0.014, 6e-3), [0, -0.172, 0.058]), ...[-1, 1].map((s) => put(sph2(0.012, 10), [s * 0.062, -0.098, 0])));
+    k.add("main", tube2([[-0.062, -0.1, 0], [-0.058, -0.045, 0], [-0.03, -8e-3, 0], [0, 2e-3, 0], [0.03, -8e-3, 0], [0.058, -0.045, 0], [0.062, -0.1, 0]], 0.0115, 40, 10));
+    k.add("white", put(box2(0.2, 6e-3, 6e-3, 3e-3), [0, -0.232, 0.054]));
+  } },
+  tote: { make(k) {
+    k.add("main", bend(put(box2(0.285, 0.245, 0.095, 0.022), [0, -0.255, 0]), (v) => {
+      const t = (v.y + 0.255) / 0.12;
+      v.x *= 1 + 0.06 * t;
+      v.z *= 1 - 0.28 * t;
+    }), ...[-1, 1].map((s) => tube2([[-0.072, -0.15, s * 0.034], [-0.066, -0.06, s * 0.024], [-0.03, -6e-3, s * 0.01], [0, 3e-3, s * 6e-3], [0.03, -6e-3, s * 0.01], [0.066, -0.06, s * 0.024], [0.072, -0.15, s * 0.034]], 85e-4, 40, 8)));
+    k.add("white", put(heart2(0.052, 8e-3), [0, -0.255, 0.046]));
+    k.add("gold", ...[-1, 1].flatMap((s) => [-1, 1].map((q2) => put(sph2(95e-4, 8), [s * 0.072, -0.16, q2 * 0.04]))));
+  } },
+  clutch: { make(k) {
+    k.add("main", put(heart2(0.125, 0.055), [0, -0.185, -0.012]));
+    const n = 11;
+    k.add("gold", ...Array.from({ length: n }, (_, i) => {
+      const a = i / (n - 1) * PI;
+      return put(new THREE12.TorusGeometry(0.0125, 4e-3, 6, 14), [-cos(a) * 0.062, -0.105 + sin(a) * 0.105, 0], [0, i % 2 ? PI / 2 : 0.3, -a + PI / 2]);
+    }), put(sph2(0.015, 12), [0, -0.105, 0.022]));
+  } }
+};
+var ACC = {
+  ribbon: { band: 1, make(k) {
+    k.add("main", put(new THREE12.TorusGeometry(0.472, 0.017, 12, 72, PI), [0, -0.055, 0], [-0.03, 0, 0], [1.058, 0.915, 1.7]));
+    const B = (w, h, t) => [-1, 1].map((s) => bend(sph2(1, 24), (v) => {
+      const u = (v.x * s + 1) / 2, q2 = 0.26 + 0.74 * u ** 0.8;
+      v.y *= h * q2 * (1 + 0.06 * cos(v.y * 7));
+      v.z *= t * q2;
+      v.x = s * u * w;
+    }));
+    k.add("main", ...B(0.175, 0.108, 0.05).map((g) => put(g, [0.215, 0.36, 0.045], [-0.18, 0.1, -0.42])), put(sph2(1, 16), [0.215, 0.36, 0.06], [0, 0, -0.42], [0.034, 0.04, 0.036]));
+  } },
+  clip: { band: 1, make(k) {
+    k.add("main", put(bend(box2(0.115, 0.026, 0.012, 6e-3), (v) => {
+      v.z -= 1.2 * v.x * v.x;
+    }), [0.352, -0.055, 0.345], [-0.1, 0.8, 0.5, "YXZ"]), put(bend(box2(0.095, 0.022, 0.012, 6e-3), (v) => {
+      v.z -= 1.2 * v.x * v.x;
+    }), [0.372, -0.108, 0.335], [-0.05, 0.84, 0.38, "YXZ"]));
+    k.add("gold", put(star2(0.04, 0.012), [0.296, 0.01, 0.392], [-0.2, 0.62, 0.2, "YXZ"]));
+  } },
+  pearl: { make(k) {
+    for (const s of [-1, 1]) k.add("white", put(sph2(0.03, 16), [s * 0.374, -0.462, 0.012])), k.add("gold", put(sph2(0.013, 10), [s * 0.374, -0.424, 0.012]));
+  } },
+  star: { make(k) {
+    for (const s of [-1, 1]) k.add("main", put(star2(0.048, 0.013), [s * 0.382, -0.505, 0.012], [0, s * 0.35, 0])), k.add("gold", put(sph2(0.012, 10), [s * 0.376, -0.424, 0.012]), put(new THREE12.CapsuleGeometry(35e-4, 0.04, 4, 6), [s * 0.379, -0.445, 0.012]));
+  } }
+};
 var BACK = {
   backpack: {
     make(k) {
@@ -4642,7 +4792,7 @@ function wearMats(patch2, share) {
     M.furWhite = fur(M.white);
     return M;
   };
-  return { hat: set(soft2()), glasses: set(hard("#444", 0.3)), neck: set(soft2(), 0.016), back: set(soft2()) };
+  return { hat: set(soft2()), glasses: set(hard("#444", 0.3)), neck: set(soft2(), 0.016), back: set(soft2()), bag: set(hard("#c98d5a", 0.5, { clearcoat: 0.25 })), acc: set(soft2()) };
 }
 
 // src/chibi.js
@@ -5184,9 +5334,10 @@ function patch(mat, o = {}) {
     Object.assign(s.uniforms, mat.userData.u);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
       attribute vec4 aBake; varying vec4 vBake; varying vec3 vRest; uniform float uPop; uniform vec3 uPopC; uniform vec3 uSway; ${o.sway ? "uniform vec4 uHat; uniform float uHood;" : ""} ${o.br ? "uniform vec4 uBr;" : ""} ${o.skirt || o.under ? "uniform float uTuck;" : ""} ${o.long ? "uniform float uSit;" : ""} ${o.pat ? "uniform float uIn;" : ""} ${o.fur ? "attribute float aSh; varying float vS; varying vec3 vR; uniform float uLen;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>
-      vBake=aBake; vRest=position; ${o.under ? "if(aBake.g<.5){ transformed.xz*=mix(.86,1.,smoothstep(.58,.92,position.y)); transformed.y=max(transformed.y,uTuck); }" : ""} ${o.skirt ? "transformed.xz*=mix(1.,.66,smoothstep(uTuck-.035,uTuck+.05,position.y));" : ""} ${o.long ? "if(uSit>0.&&aBake.g<.5){ float q=uSit*smoothstep(.50,.28,position.y); transformed.z*=mix(1.,.42,q*smoothstep(-.02,.10,position.z)); }" : ""} ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
+      vBake=aBake; vRest=position; ${o.under ? "if(aBake.g<.5){ transformed.xz*=mix(.86,1.,smoothstep(.58,.92,position.y)); transformed.y=max(transformed.y,uTuck); }" : ""} ${o.skirt ? "transformed.xz*=mix(1.,.66,smoothstep(uTuck-.035,uTuck+.05,position.y));" : ""} ${o.long ? "if(uSit>0.&&aBake.g<.5){ float q=uSit*smoothstep(.50,.28,position.y); transformed.z*=mix(1.,.42,q*smoothstep(-.02,.10,position.z)); transformed.x*=mix(1.,.80,q); }" : ""} ${o.pat ? "if(aBake.g<.5) transformed-=normalize(normal)*uIn*smoothstep(1.02,.94,position.y);" : ""} ${o.fur ? `vS=aSh; vR=position; float ln=uLen*${o.fur.useB ? "aBake.b" : "(.55+.45*aBake.r)"}*(.82+.18*sin(position.x*37.+sin(position.y*31.))*sin(position.y*41.+position.z*29.)); transformed+=normalize(normal)*ln*aSh+vec3(0.,-.55,0.)*ln*aSh*aSh;` : ""} ${o.br ? "transformed+=normalize(normal)*uBr.w*exp(-pow((position.y-.80)/.17,2.)); if(aBake.g<.5){ float hm=smoothstep(.66,.40,position.y); transformed+=vec3(uBr.x,0.,uBr.z)*hm*(.8+.2*sin(position.x*19.+position.z*13.)); transformed.y+=uBr.y*hm*hm; }" : ""} transformed=mix(uPopC,transformed,uPop);
       ${o.sway ? "float sw=smoothstep(.30,.60,distance(position,vec3(0.,1.5,-.02)))*smoothstep(2.0,1.35,position.y); transformed+=uSway*sw*(.7+.3*sin(position.x*23.+position.z*17.)); if(uHat.w>0.){ float hk=smoothstep(-.16,-.05,uHat.x*position.y+uHat.y*position.z-uHat.z)*uHat.w; vec3 hc=vec3(0.,1.55,-.03), hd=transformed-hc; float hl=length(hd/vec3(.432,.40,.425)); transformed=mix(transformed,hc+hd/max(hl,1.),hk); } if(uHood>1.5){ vec3 oc=vec3(0.,1.50,-.045), od=transformed-oc; transformed=oc+od/max(length(od/vec3(.445,.435,.425)),1.); }" : ""}`);
     if (o.long) s.vertexShader = s.vertexShader.replace("#include <skinning_vertex>", `#include <skinning_vertex>
+      if(uSit>0.&&aBake.g<.5){ float q=uSit*smoothstep(.50,.36,position.y)*smoothstep(-.08,.08,position.z); transformed.y+=q*.17*(.47-position.y); }   // ผ้าด้านหน้าพาดบนตัก ขาไม่ทะลุ
       if(uSit>0.){ float a=atan(position.x,position.z), fl=.012+.010*(.5+.5*sin(a*16.)), dn=max(fl-transformed.y,0.)*uSit; transformed.y+=dn; vec2 r=vec2(transformed.x,transformed.z+.02); transformed.xz+=r/max(length(r),.05)*min(dn,.16)*.55; }`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec4 vBake; varying vec3 vRest; uniform vec3 uShade; uniform vec3 uTint; uniform float uRim; uniform float uCloth; uniform float uStrand; uniform float uHood; uniform float uSoft; ${o.two ? "uniform vec3 uTwo;" : ""} ${o.pat ? "uniform sampler2D uPat; uniform vec3 uPatC; uniform float uPatK; uniform float uCut;" : ""} ${o.fur ? "varying float vS; varying vec3 vR;" : ""} ${o.fur || o.lock ? "uniform highp sampler3D uFur;" : ""}
@@ -5433,7 +5584,7 @@ var Face = class {
       sh.addColorStop(1, "rgba(58,44,60,0)");
       g.fillStyle = sh;
       g.fillRect(-W2, top - 30, W2 * 2, 96);
-      const star2 = (px, py, q2) => {
+      const star3 = (px, py, q2) => {
         g.beginPath();
         for (let i = 0; i < 8; i++) {
           const a = i * PI / 4 - PI / 2, l = i & 1 ? q2 * 0.36 : q2;
@@ -5445,7 +5596,7 @@ var Face = class {
       g.fillStyle = "#fff";
       if (e === "star") {
         g.fillStyle = "#ffe27a";
-        star2(ix, iy + 2, 44);
+        star3(ix, iy + 2, 44);
         g.fillStyle = "#fff";
       }
       g.beginPath();
@@ -5461,8 +5612,8 @@ var Face = class {
       g.fill();
       g.globalAlpha = 1;
       if (e === "sparkle") {
-        star2(ix + 30, iy - 24, 17);
-        star2(ix - 10, iy + 40, 11);
+        star3(ix + 30, iy - 24, 17);
+        star3(ix - 10, iy + 40, 11);
       }
       if (e === "teary") {
         g.fillStyle = "rgba(214,240,255,.88)";
@@ -5676,9 +5827,13 @@ var MAKE = {
   },
   neck(id, big, M, y0) {
     const g = new THREE13.Group(), k = new Kit2(M.neck);
-    NECK[id].make(k);
+    NECK[id].make(k, big);
     const a = k.build();
     g.add(a);
+    if (id === "pearls" || id === "choker") {
+      a.position.y = -y0;
+      return g;
+    }
     if (id === "scarf") {
       a.position.set(0, (big ? 1.045 : 1.04) - y0, big ? 0.012 : 0);
       a.scale.set(big ? 1.42 : 1.04, big ? 1.35 : 0.95, big ? 1.42 : 1.04);
@@ -5694,6 +5849,30 @@ var MAKE = {
       a.position.set(0, (big ? 1.075 : 1.005) - y0, big ? 0.372 : 0.205);
       a.rotation.x = big ? 0 : -0.35;
       if (big) a.scale.setScalar(1.15);
+    }
+    return g;
+  },
+  acc(id, big, M) {
+    const k = new Kit2(M.acc);
+    ACC[id].make(k);
+    const g = k.build();
+    g.position.set(0, 1.615 - 1.14, -0.025);
+    return g;
+  },
+  bag(id, big, M, y0) {
+    const B = BAGS[id], g = new THREE13.Group(), k = new Kit2(M.bag);
+    B.make(k);
+    const a = g.bag = k.build();
+    g.add(a);
+    if (B.worn) {
+      const [x, z] = [[0.275, [0.245, 0.262, 0.235]], [0.345, [0.335, 0.35, 0.3]], [0.33, [0.245, 0.345, 0.24]]][big], q2 = new Kit2(M.bag);
+      B.strap(q2, x, z);
+      const b = q2.build();
+      b.position.y = -y0;
+      g.add(b);
+      a.home = V3(0.192, 0.5 - y0, z[1] + 0.04);
+      a.sit = V3(x + 0.05, 0.52 - y0, 0.03);
+      a.position.copy(a.home);
     }
     return g;
   },
@@ -5724,6 +5903,10 @@ var MAKE = {
     return g;
   }
 };
+var WEAR_V = 1;
+var PAIR = /^(sleeve|hand|arm|[hm]?foot|boot|(sw|tee|sh|jk|jeo|bl|off|puff)Slv|sneak|slide|flip|slip|loafer|high|mary|ballet|heel|platform|lboot|[kl]sock)[LR]$/;
+var FUZZ = { coat: "coat", collar: "coat", sleeve: "coat", sweater: "coat", swSlv: "coat", cardi: "coat", offknit: "coat", offSlv: "coat", slip: "sneak", hoodDown: "hoodD", hoodUp: "hoodU", hair: "hair", ahoge: "ahoge" };
+var HANDY = /* @__PURE__ */ new Set(["idle", "look", "tap", "walk", "wave", "peace", "spin", "hop", "land", "dizzy", "held", "stretch"]);
 var HAIR_V = 2;
 var Chibi = class {
   constructor({ canvas: canvas2 = document.createElement("canvas"), layer = document.createElement("div"), onState } = {}) {
@@ -5899,63 +6082,44 @@ var Chibi = class {
       q2.color = mats[k].color;
       mats[k + "R"] = q2;
     }
-    const by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", skin: "skin", handL: "limb", handR: "limb", bootL: "boots", bootR: "boots", sweater: "coat", swSlvL: "coat", swSlvR: "coat", tee: "coat", teeSlvL: "coat", teeSlvR: "coat", armL: "limb", armR: "limb", legs: "limb", shorts: "pants", overall: "pants", sneakL: "sneak", sneakR: "sneak", shorts: "pants", slacks: "pants", wide: "pants", pleat: "pants", chima: "pants" };
+    mats.sock = cloth();
+    const by = this.by = { coat: "coat", collar: "coat", sleeveL: "coat", sleeveR: "coat", hoodDown: "hoodD", hoodUp: "hoodU", handL: "limb", handR: "limb", bootL: "boots", bootR: "boots", tee: "coat", legs: "limb", bust: "skin" };
     for (const T3 of Object.values(TOPS)) for (const k of ["trim", "inner", "coat"]) for (const n of T3[k] || []) by[n] ??= k;
-    for (const n of Object.values(SHOES).flat()) by[n] ??= /^foot/.test(n) ? "limb" : "sneak";
+    for (const n of Object.values(BOTTOMS).flat()) by[n] = "pants";
+    for (const n of Object.values(SHOES).flat()) by[n] ??= /foot/.test(n) ? "limb" : /^(mary|heel|lboot)/.test(n) ? "boots" : "sneak";
+    for (const k of ["L", "R"]) {
+      by["arm" + k] = "limb";
+      by["ksock" + k] = by["lsock" + k] = "sock";
+    }
     mats.skin.envMap = mats.face.envMap = this.scene.environment;
     mats.skin.envMapIntensity = 0.86;
     mats.face.envMapIntensity = 0.86;
-    gl.scene.traverse((o) => {
-      if (o.isBone) this.b[o.name] = o;
-      if (o.isSkinnedMesh) {
-        const n = o.material.name;
-        o.material = mats[by[n] || n];
-        const g = o.geometry;
-        g.setAttribute("aBake", g.attributes.color);
-        g.deleteAttribute("color");
-        if (/^(sleeve|swSlv|teeSlv|shSlv|jkSlv|jeoSlv)/.test(n)) {
-          const k = g.attributes.aBake;
-          for (let i = 0; i < k.count; i++) k.setY(i, 1);
-        }
-        if (n === "face") {
-          const q2 = g.attributes.position, uv = new Float32Array(q2.count * 2);
-          for (let i = 0; i < q2.count; i++) {
-            uv[i * 2] = (q2.getX(i) + 0.3) / 0.6;
-            uv[i * 2 + 1] = 1 - (q2.getY(i) - 1.155) / 0.4;
-          }
-          g.setAttribute("uv", new THREE13.BufferAttribute(uv, 2));
-        }
-        o.castShadow = n !== "face" && n !== "metal" && n !== "string";
-        o.receiveShadow = true;
-        o.frustumCulled = false;
-        this.m[n] = o;
-      }
-    });
     this.fuzz = [];
-    const fur = (names, src, fu, o = {}) => {
+    const fur = (k, src, fu, o = {}) => {
       const m = patch(new THREE13.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: true }), { fur: fu, rim: 0.3, soft: 0.14, ...o, share: { uPop: src.userData.u.uPop, uPopC: src.userData.u.uPopC, uShade: src.userData.u.uShade, ...o.pat ? { uPat: src.userData.u.uPat, uPatC: src.userData.u.uPatC, uPatK: src.userData.u.uPatK, uCut: src.userData.u.uCut, uIn: src.userData.u.uIn } : {} } });
       m.color = src.color;
-      for (const n of names) {
-        const q2 = this.m[n], f = new THREE13.SkinnedMesh(shellGeo(q2.geometry, fu.n, fu.useB), m);
-        f.bind(q2.skeleton, q2.bindMatrix);
-        f.position.copy(q2.position);
-        f.quaternion.copy(q2.quaternion);
-        f.scale.copy(q2.scale);
-        f.frustumCulled = false;
-        f.receiveShadow = true;
-        f.renderOrder = 1;
-        q2.parent.add(f);
-        f.userData.n = n;
-        this.fuzz.push([q2, f]);
-      }
+      this.furM[k] = [m, fu];
     };
+    this.furM = {};
     const cf = { len: 0.026, freq: 138, n: this.big ? 7 : 6, useB: true };
-    fur(["coat", "collar", "sleeveL", "sleeveR", "sweater", "swSlvL", "swSlvR", "cardi"], this.mat.coat, cf, { pat: 1, br: this.uBr });
-    fur(["slipL", "slipR"], this.mat.sneak, cf);
-    fur(["hoodDown"], this.mat.hoodD, cf);
-    fur(["hoodUp"], this.mat.hoodU, cf);
-    fur(["hair"], this.mat.hair, { len: 0.01, freq: 140, n: this.big ? 5 : 4, useB: false }, { lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat });
-    fur(["ahoge"], this.mat.ahoge, { len: 0.01, freq: 125, n: 5, useB: false }, { lock: 1 });
+    fur("coat", mats.coat, cf, { pat: 1, br: this.uBr });
+    fur("sneak", mats.sneak, cf);
+    fur("hoodD", mats.hoodD, cf);
+    fur("hoodU", mats.hoodU, cf);
+    fur("hair", mats.hair, { len: 0.01, freq: 140, n: this.big ? 5 : 4, useB: false }, { lock: 1, sway: this.uSway, hood: this.uHood, hat: this.uHat });
+    fur("ahoge", mats.ahoge, { len: 0.01, freq: 125, n: 5, useB: false }, { lock: 1 });
+    const L0 = [];
+    gl.scene.traverse((o) => {
+      if (o.isBone) this.b[o.name] = o;
+      if (o.isSkinnedMesh) L0.push(o);
+    });
+    this.skel = L0[0].skeleton;
+    this.body = L0[0].parent;
+    this.parts = {};
+    for (const o of L0) {
+      this.own(o.material.name, o.geometry);
+      o.removeFromParent();
+    }
     this.m.face.renderOrder = 2;
     for (const k in this.b) this.b[k].userData.r = this.b[k].position.clone();
     this.rig();
@@ -5966,8 +6130,13 @@ var Chibi = class {
     this.done = () => {
     };
     this.sync = true;
+    this.dressed = false;
     this.hairs = { soft: Promise.resolve(this.hairOn = { id: "soft", geo: this.m.hair.geometry, fur: this.fuzz.find((f) => f[0] === this.m.hair)[1].geometry }) };
     await this.hairLoad(this.outfit.style).then((h) => this.hairSet(h), (e) => console.warn("โหลดทรงผมไม่ได้", e));
+    await this.partsLoad(this.outfit).catch((e) => {
+      console.warn(e);
+      for (const k of ["top", "bottom", "shoes", "sock"]) this.outfit[k] = DEFAULT_OUTFIT[k];
+    });
     this.setOutfit(this.outfit);
     this.wear();
     this.pose(0);
@@ -5988,6 +6157,105 @@ var Chibi = class {
     if (!this.big) this.thin(3);
     await this.compile();
   }
+  // ลงทะเบียนชิ้นส่วนหนึ่งชิ้นกับโครงกระดูกหลัก · ชิ้นข้างซ้ายสร้างข้างขวาให้ด้วย · คืนเมชที่เพิ่ม
+  own(n, g) {
+    const out = [], put2 = (n2, g2) => {
+      const o = new THREE13.SkinnedMesh(g2, this.mat[this.by[n2] || n2]);
+      o.name = "m_" + n2;
+      o.bind(this.skel, new THREE13.Matrix4());
+      o.castShadow = n2 !== "face" && n2 !== "metal" && n2 !== "string";
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+      o.visible = !this.ready;
+      this.body.add(o);
+      this.m[n2] = o;
+      out.push(o);
+      const F = this.furM[FUZZ[n2.replace(/[LR]$/, "")]];
+      if (F) {
+        const f = new THREE13.SkinnedMesh(shellGeo(g2, F[1].n, F[1].useB), F[0]);
+        f.bind(this.skel, o.bindMatrix);
+        f.frustumCulled = false;
+        f.receiveShadow = true;
+        f.renderOrder = 1;
+        f.visible = false;
+        f.userData.n = n2;
+        if (this.thinK) f.geometry.setDrawRange(0, f.geometry.userData.per * this.thinK);
+        this.body.add(f);
+        this.fuzz.push([o, f]);
+        out.push(f);
+      }
+    };
+    g.setAttribute("aBake", g.attributes.color);
+    g.deleteAttribute("color");
+    if (/Slv|^sleeve/.test(n)) {
+      const k = g.attributes.aBake;
+      for (let i = 0; i < k.count; i++) k.setY(i, 1);
+    }
+    if (n === "face") {
+      const q2 = g.attributes.position, uv = new Float32Array(q2.count * 2);
+      for (let i = 0; i < q2.count; i++) {
+        uv[i * 2] = (q2.getX(i) + 0.3) / 0.6;
+        uv[i * 2 + 1] = 1 - (q2.getY(i) - 1.155) / 0.4;
+      }
+      g.setAttribute("uv", new THREE13.BufferAttribute(uv, 2));
+    }
+    put2(n, g);
+    if (PAIR.test(n)) put2(n.slice(0, -1) + "R", this.flip(g));
+    return out;
+  }
+  flip(g) {
+    const o = new THREE13.BufferGeometry(), A = g.attributes, B = this.skel.bones, sw = B.map((b) => {
+      const n = b.name.replace(/[LR]$/, (q2) => q2 === "L" ? "R" : "L"), i = B.findIndex((q2) => q2.name === n);
+      return /^(head|chest)$/.test(b.name) || i < 0 ? B.indexOf(b) : i;
+    });
+    for (const k of ["position", "normal", "aBake", "skinIndex", "skinWeight"]) {
+      const a = A[k], s = a.itemSize, v = k === "skinIndex" ? new Uint8Array(a.count * s) : new Float32Array(a.count * s);
+      for (let i = 0, j = 0; i < a.count; i++) for (let c = 0; c < s; c++) {
+        const x = a.getComponent(i, c);
+        v[j++] = k === "skinIndex" ? sw[x] : c === 0 && (k === "position" || k === "normal") ? -x : x;
+      }
+      o.setAttribute(k, new THREE13.BufferAttribute(v, s));
+    }
+    const ix = g.index.array.slice();
+    for (let i = 0; i < ix.length; i += 3) {
+      const t = ix[i];
+      ix[i] = ix[i + 1];
+      ix[i + 1] = t;
+    }
+    o.setIndex(new THREE13.BufferAttribute(ix, 1));
+    return o;
+  }
+  // โหลดชิ้นที่ชุด f ต้องใช้และยังไม่มี · โหลดไม่ได้ = ลองใหม่ได้รอบหน้า
+  partsLoad(f) {
+    return Promise.all([...partsOf(f)].filter((n) => !this.m[n]).map((n) => this.partLoad(n.replace(/R$/, (q2) => PAIR.test(n) ? "L" : q2))));
+  }
+  partLoad(n) {
+    return this.parts[n] ??= (async () => {
+      const r = await fetch(`${this.wearUrl ?? "wear/"}${n}.glb?v=${WEAR_V}`).catch(() => ({}));
+      if (!r.ok) throw new Error("โหลดเสื้อผ้าไม่ได้ เช็คอินเทอร์เน็ตแล้วลองอีกครั้ง");
+      const L = new GLTFLoader();
+      L.setMeshoptDecoder(MeshoptDecoder);
+      const gl = await L.parseAsync(await r.arrayBuffer(), "");
+      let q2;
+      gl.scene.traverse((o) => {
+        if (o.isSkinnedMesh) q2 = o;
+      });
+      const J = q2.skeleton.bones.map((b) => this.skel.bones.findIndex((c) => c.name === b.name));
+      if (J.some((v, i) => v !== i)) {
+        const a = q2.geometry.attributes.skinIndex;
+        for (let i = 0; i < a.count; i++) for (let c = 0; c < 4; c++) a.setComponent(i, c, J[a.getComponent(i, c)]);
+      }
+      const M = this.own(n, q2.geometry);
+      this.wake?.();
+      if (this.ready && !this.sync) await new Promise((ok) => {
+        (this.jobs ??= []).unshift(...M.map((o) => () => this.warmDraw([o])), ok);
+        this.warmed = false;
+      });
+    })().catch((e) => {
+      delete this.parts[n];
+      throw e;
+    });
+  }
   // ---------- เตรียมของล่วงหน้า ให้เปลี่ยนชุดหรือท่าได้โดยภาพไม่ค้าง ----------
   // 1) compile: ส่ง shader ทุกแบบไปคอมไพล์ขนานตอนโหลด  2) warmStep: หลังเริ่มเล่น ทยอยปั้นและวาดของที่ยังไม่เคยขึ้นจอ เฟรมละชิ้น
   async compile() {
@@ -5997,6 +6265,15 @@ var Chibi = class {
     g.setAttribute("color", new THREE13.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
     if (this.room3) for (const q2 of this.room3.mats()) sw.add(new THREE13.Mesh(g, q2));
     for (const M of Object.values(this.wearM)) for (const q2 of new Set(Object.values(M))) sw.add(new THREE13.Mesh(g, q2));
+    {
+      const q2 = this.m.ahoge.geometry, sh = this.fuzz.find((f) => f[0] === this.m.ahoge)[1].geometry;
+      for (const [m2, G] of [...["sneak", "inner", "trim", "sock", "limb", "pants", "boots"].map((k) => [this.mat[k], q2]), [this.furM.sneak[0], sh]]) {
+        const o = new THREE13.SkinnedMesh(G, m2);
+        o.bind(this.skel, new THREE13.Matrix4());
+        o.receiveShadow = true;
+        sw.add(o);
+      }
+    }
     const go = async (o) => {
       let t;
       await Promise.race([this.renderer.compileAsync(o, this.cam, this.scene), new Promise((r) => t = setTimeout(r, 4e3))]);
@@ -6008,7 +6285,7 @@ var Chibi = class {
     this.rain(true);
     await go(this.root);
     this.rain(this.outfit.top === "raincoat");
-    for (const n2 of ["stripe", "dot", "check", "star", "heart", "cloud"]) this.renderer.initTexture(patternTex(n2));
+    for (const n2 of CATALOG.find((s) => s.key === "pattern").items.map((i) => i.id).slice(1)) this.renderer.initTexture(patternTex(n2));
     const jobs = this.jobs = [], one2 = (...o) => jobs.push(() => this.warmDraw(o));
     for (const k in m) one2(m[k]);
     for (const [, f] of this.fuzz) one2(f);
@@ -6027,9 +6304,6 @@ var Chibi = class {
       this.warmDraw([m.coat, m.hoodDown, m.hoodUp]);
       this.rain(this.outfit.top === "raincoat");
     });
-    for (const s of CATALOG) if (MAKE[s.key]) {
-      for (const i of s.items) if (i.id !== "none") for (const big of s.key === "neck" || s.key === "back" ? [0, 1] : [0]) jobs.push(...this.build(s.key, i.id, big));
-    }
   }
   rain(on) {
     const m = this.m, a = this.mat;
@@ -6049,7 +6323,7 @@ var Chibi = class {
         o.traverse((q2) => {
           q2.frustumCulled = false;
         });
-        this.b[k === "hat" || k === "glasses" ? "head" : "chest"].add(o);
+        (k === "bag" && !BAGS[id].worn ? this.pivot : this.b[/^(hat|glasses|acc)$/.test(k) ? "head" : "chest"]).add(o);
         if (this.thinK) this.thinWear(this.thinK);
       },
       () => {
@@ -6182,11 +6456,11 @@ var Chibi = class {
     const btn = new THREE13.CylinderGeometry(95e-4, 0.0105, 0.01, 20);
     [[-0.128, 0.022, y], [-0.128, -0.018, pk], [-0.108, 2e-3, dk], [-0.148, 2e-3, dk]].forEach(([a, b, m]) => add(btn, m, c, a, b, -0.024, PI / 2));
     add(new THREE13.CylinderGeometry(0.018, 0.02, 0.016, 24), dk, c, 0.128, 0.012, -0.026, PI / 2);
-    const heart2 = new THREE13.Shape();
-    heart2.moveTo(0, -0.026);
-    heart2.bezierCurveTo(-0.05, 4e-3, -0.03, 0.036, 0, 0.014);
-    heart2.bezierCurveTo(0.03, 0.036, 0.05, 4e-3, 0, -0.026);
-    add(new THREE13.ExtrudeGeometry(heart2, { depth: 4e-3, bevelEnabled: true, bevelSize: 2e-3, bevelThickness: 2e-3, bevelSegments: 3 }), std("#ffffff", 0.3), c, 0, 0, 0.02);
+    const heart3 = new THREE13.Shape();
+    heart3.moveTo(0, -0.026);
+    heart3.bezierCurveTo(-0.05, 4e-3, -0.03, 0.036, 0, 0.014);
+    heart3.bezierCurveTo(0.03, 0.036, 0.05, 4e-3, 0, -0.026);
+    add(new THREE13.ExtrudeGeometry(heart3, { depth: 4e-3, bevelEnabled: true, bevelSize: 2e-3, bevelThickness: 2e-3, bevelSegments: 3 }), std("#ffffff", 0.3), c, 0, 0, 0.02);
     add(new THREE13.CapsuleGeometry(8e-3, 0.05, 6, 12), y, c, -0.11, 0.083, 0).rotation.z = PI / 2;
     add(new THREE13.CapsuleGeometry(8e-3, 0.05, 6, 12), y, c, 0.11, 0.083, 0).rotation.z = PI / 2;
     c.position.set(0, 0.775 - this.chestW.y, 0.395);
@@ -6363,9 +6637,37 @@ var Chibi = class {
   }
   // ---------- ชุด ----------
   // คืน Promise ที่จบเมื่อชุดขึ้นจอแล้ว · เปลี่ยนแค่บางช่องก็ทำแค่ช่องนั้น
+  // ชิ้นที่ยังไม่เคยโหลดจะใส่ชุดเดิมไว้ก่อนจนไฟล์มาครบ · สั่งซ้อนกันใช้คำสั่งล่าสุด
   setOutfit(o) {
-    const was = this.outfit, f = this.outfit = tidy({ ...was, ...o }), ch = new Set(Object.keys(f).filter((k) => f[k] !== was[k])), any = (...k) => !this.dressed || k.some((x) => ch.has(x));
-    if (!this.mat || this.dressed && !ch.size) return Promise.resolve();
+    const f = tidy({ ...this.want || this.outfit, ...o });
+    if (!this.mat || !this.wearM) {
+      this.outfit = f;
+      return Promise.resolve();
+    }
+    this.want = null;
+    if (![...partsOf(f)].some((n) => !this.m[n])) return this.putOn(f);
+    this.want = f;
+    return this.wantP = this.partsLoad(f).then(() => {
+      if (this.want === f) {
+        this.want = null;
+        return this.putOn(f);
+      }
+      return this.want ? this.wantP : void 0;
+    }, (e) => {
+      if (this.want !== f) return this.want ? this.wantP : void 0;
+      this.want = null;
+      throw e;
+    });
+  }
+  get fitted() {
+    return !this.want && !this.wants?.size && this.hairOn?.id === this.outfit.style;
+  }
+  // ชุดบนตัวตรงกับที่สั่งแล้ว
+  putOn(f) {
+    const was = this.outfit;
+    this.outfit = f;
+    const ch = new Set(Object.keys(f).filter((k) => f[k] !== was[k])), any = (...k) => !this.dressed || k.some((x) => ch.has(x));
+    if (this.dressed && !ch.size) return Promise.resolve();
     const m = this.mat, set = (k, c) => m[k].color.set(c);
     if (any("coat")) {
       for (const k of ["coat", "hoodD", "hoodU"]) set(k, f.coat);
@@ -6379,12 +6681,14 @@ var Chibi = class {
     if (any("top", "coat", "pants")) {
       const c = m.coat.color, lt = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b > 0.38;
       set("inner", "#fbfaf7");
-      set("trim", f.top === "hanbok" ? f.pants : f.top === "varsity" ? lt ? "#3d4a6e" : "#f6f1e4" : lt ? "#3d4a6e" : "#b04a5a");
+      const tc = TOPS[f.top].tc;
+      set("trim", tc === "deep" ? c.clone().lerp(new THREE13.Color(lt ? "#c2456a" : "#ffffff"), lt ? 0.42 : 0.55) : tc === "edge" ? lt ? "#3a3f52" : "#f6f1e4" : tc ? tc : f.top === "hanbok" ? f.pants : f.top === "varsity" ? lt ? "#3d4a6e" : "#f6f1e4" : lt ? "#3d4a6e" : "#b04a5a");
     }
     if (any("hair")) {
       set("hair", f.hair);
       set("ahoge", f.hair);
     }
+    if (any("sockColor")) set("sock", f.sockColor);
     if (any("accent2")) this.phoneMat.color.set(f.accent2 || "#5bbfd6");
     if (any("coat", "boots", "pants", "top")) for (const k of ["coat", "hoodD", "hoodU", "boots", "sneak", "pants", "inner", "trim"]) {
       const c = m[k].color, l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
@@ -6396,8 +6700,8 @@ var Chibi = class {
       if (f.pattern !== "none") u.uPat.value = patternTex(f.pattern);
       else u.uPat.value ??= patternTex("dot");
       u.uPatC.value.set(f.patternColor);
-      const T3 = TOPS[f.top], sk = f.bottom === "chima" || f.bottom === "pleated" || f.bottom === "overalls" && T3.thick && !T3.hood;
-      u.uCut.value = !T3.tuck ? 0 : f.bottom === "overalls" ? 0.565 : f.bottom === "pleated" ? 0.59 : 0;
+      const T3 = TOPS[f.top], sk = !T3.full && (SKIRTS.has(f.bottom) || f.bottom === "overalls" && T3.thick && !T3.hood);
+      u.uCut.value = !T3.tuck ? 0 : f.bottom === "overalls" ? 0.565 : SKIRTS.has(f.bottom) && f.bottom !== "chima" ? 0.59 : 0;
       u.uIn.value = u.uCut.value ? T3.tuck : 0;
       const tk = sk && !u.uCut.value && f.top !== "hanbok";
       m.pants.userData.u.uTuck.value = tk ? T3.out ?? 0.425 : 9;
@@ -6406,7 +6710,7 @@ var Chibi = class {
       this.rain(f.top === "raincoat");
     }
     const M = this.wearM;
-    for (const [k, c] of [["hat", "hatColor"], ["neck", "neckColor"], ["back", "backColor"], ["glasses", "glassColor"]]) if (any(c)) {
+    for (const [k, c] of [["hat", "hatColor"], ["neck", "neckColor"], ["back", "backColor"], ["glasses", "glassColor"], ["bag", "bagColor"], ["acc", "accColor"]]) if (any(c)) {
       M[k].main.color.set(f[c]);
       M[k].furMain.color.set(f[c]);
     }
@@ -6415,7 +6719,7 @@ var Chibi = class {
     this.face.lash = f.lash !== false;
     this.face.cheeks = f.cheeks !== false;
     const piece = CATALOG.some((s) => ch.has(s.key));
-    if (any("top", "hat", "glasses", "neck", "back")) this.dress();
+    if (any("top", "bottom", "hat", "glasses", "neck", "back", "bag", "acc")) this.dress();
     const first = !this.dressed;
     this.dressed = true;
     if (!this.ready) return Promise.resolve();
@@ -6473,6 +6777,54 @@ var Chibi = class {
     })().catch((e) => {
       delete this.hairs[id];
       throw e;
+    });
+  }
+  /* ที่คาดผมกับกิ๊บแนบผิวผมของทรงที่ใส่อยู่: วัดรัศมีผมรอบแนวคาดทีละมุม แล้วเลื่อนชิ้นเข้าออกตามนั้น */
+  hugHair(id, g) {
+    if (g.userData.hair === this.hairOn.id) return;
+    g.userData.hair = this.hairOn.id;
+    const N = 36, H = this.hairOn.geo.attributes.position, ring = id === "ribbon", R3 = new Array(N + 1).fill(0), P = g.position;
+    for (let i = 0; i < H.count; i++) {
+      const x = H.getX(i), y = H.getY(i) - 1.14 - P.y, z = H.getZ(i) - P.z;
+      if (ring) {
+        if (abs(z) > 0.05 || y < -0.09) continue;
+        const j = Math.round(clamp(Math.atan2(y, x) / PI, 0, 1) * N), r = Math.hypot(x, y);
+        if (r < (y > 0.25 ? 0.46 : 0.62) && r > R3[j]) R3[j] = r;
+      } else if (x > 0.1 && abs(y + 0.06) < 0.07 && abs(x - z) < 0.1) R3[0] = max(R3[0], Math.hypot(x, z));
+    }
+    if (!ring) R3.fill(R3[0]);
+    const near = (i) => {
+      for (let k = 0; k <= N; k++) if (R3[i - k] || R3[i + k]) return R3[i - k] || R3[i + k];
+      return 0.46;
+    }, S = R3.map((_, i) => {
+      let a = 0, w = 0;
+      for (let k = -4; k <= 4; k++) if (i + k >= 0 && i + k <= N) a += near(i + k) * (5 - abs(k)), w += 5 - abs(k);
+      return a / w;
+    });
+    const B = R3.map((_, i) => {
+      const q2 = i / N * PI, c = cos(q2) / 0.4994, d = sin(q2) / 0.4319, e = 0.055 / 0.4319, A = c * c + d * d, h = d * e;
+      return (-h + Math.sqrt(h * h + A * (1 - e * e))) / A;
+    });
+    const push = (a) => {
+      const u = clamp(a / PI, 0, 1) * N, i = min(N - 1, u | 0), t = u - i, D = (k) => clamp(S[k] + 4e-3 - B[k], -0.13, 0.05);
+      return D(i) * (1 - t) + D(i + 1) * t;
+    }, dc = clamp(S[0] - 0.492, -0.13, 0.05) * 0.7071;
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position, b = o.userData.p0 ??= p.array.slice();
+      for (let i = 0; i < p.count; i++) {
+        let x = b[i * 3], y = b[i * 3 + 1], z = b[i * 3 + 2];
+        if (ring) {
+          const a = Math.atan2(y, x) < -PI / 2 ? PI : Math.atan2(y, x), d = push(a);
+          x += cos(a) * d;
+          y += sin(a) * d;
+        } else {
+          x += dc;
+          z += dc;
+        }
+        p.setXYZ(i, x, y, z);
+      }
+      p.needsUpdate = true;
     });
   }
   hairSet(h) {
@@ -6578,10 +6930,10 @@ var Chibi = class {
   }
   // สวมของ: ชิ้นที่ยังไม่พร้อมจะแทรกคิวเตรียมก่อน ระหว่างนั้นใส่ของเดิมไว้ ตัวละครขยับต่อได้
   dress() {
-    const f = this.outfit, thick = TOPS[f.top].thick ? 1 : 0, W2 = this.worn, S = this.shown ??= {};
+    const f = this.outfit, T3 = TOPS[f.top], thick = T3.thick ? 1 : 0, W2 = this.worn, S = this.shown ??= {};
     this.wants.clear();
-    for (const k of ["hat", "glasses", "neck", "back"]) {
-      const id = f[k], big = k === "neck" || k === "back" ? thick : 0, key = id === "none" ? null : `${k}:${id}${big}`;
+    for (const k of ["hat", "acc", "glasses", "neck", "back", "bag"]) {
+      const id = f[k], big = k === "back" ? thick : k === "neck" ? /^(pearls|choker)$/.test(id) ? T3.hood ? 1 : T3.bust ? 2 : 0 : thick : k === "bag" && BAGS[id]?.worn ? thick || (T3.full || SKIRTS.has(f.bottom) ? 2 : 0) : 0, key = id === "none" ? null : `${k}:${id}${big}`;
       if (key && !W2[key]?.hot) {
         const J = this.build(k, id, big);
         if (this.sync) for (const j of J) j();
@@ -6607,6 +6959,11 @@ var Chibi = class {
     this.hatOn = S.hat && HATS[S.hat.slice(4, -1)].cover ? 1 : 0;
     this.wing = S.back ? W2[S.back].wing : null;
     this.tail = S.neck ? W2[S.neck].tail : null;
+    {
+      const b = S.bag && BAGS[S.bag.slice(4, -1)];
+      this.handbag = b && !b.worn ? W2[S.bag] : null;
+      this.crossbag = b?.worn ? W2[S.bag].bag : null;
+    }
     if (!this.wants.size) this.done();
   }
   popStep(dt) {
@@ -6624,12 +6981,11 @@ var Chibi = class {
     });
   }
   wear() {
-    const s = this.sp, m = this.m, u = s.hood, f = this.outfit, big = HOODED.has(f.top), T3 = TOPS[f.top], on = /* @__PURE__ */ new Set([...T3.coat, ...T3.inner || [], ...T3.trim || [], ...T3.skin || [], ...BOTTOMS[f.bottom], ...SHOES[f.shoes]]);
-    if (LEGGY.has(f.bottom) || f.shoes !== "boots" && f.bottom !== "slacks" && f.bottom !== "wide") on.add("legs");
-    if (T3.under) on.add(T3.under);
-    for (const n of this.wardrobe ??= /* @__PURE__ */ new Set([...Object.values(TOPS).flatMap((t) => [...t.coat, ...t.inner || [], ...t.trim || [], ...t.skin || []]), ...Object.values(BOTTOMS).flat(), ...Object.values(SHOES).flat(), "legs"])) m[n].visible = on.has(n);
+    const s = this.sp, m = this.m, u = s.hood, f = this.outfit, big = HOODED.has(f.top), T3 = TOPS[f.top], on = partsOf(f), base2 = this.base ??= /* @__PURE__ */ new Set(["skin", "face", "hair", "ahoge", "handL", "handR", "hoodUp", "hoodDown"]);
+    for (const n in m) if (!base2.has(n)) m[n].visible = on.has(n);
     const A = this.mat;
-    for (const n of ["shirt", "tee", "jkSlvL", "jkSlvR"]) m[n].material = T3.coat.includes(n) ? A.coat : A.inner;
+    for (const n of ["shirt", "tee", "jkSlvL", "jkSlvR"]) if (m[n]) m[n].material = T3.coat.includes(n) ? A.coat : A.inner;
+    for (const n of ["legs", "footL", "footR", "mfootL", "mfootR", "hfootL", "hfootR"]) if (m[n]) m[n].material = f.sock === "tights" || n !== "legs" && f.sock !== "none" ? A.sock : A.limb;
     m.hoodUp.visible = u > 0.04;
     m.hoodDown.visible = big && u < 0.5;
     this.mat.hoodU.userData.u.uPop.value = clamp(u, 0.05, 1.12);
@@ -6637,6 +6993,11 @@ var Chibi = class {
     this.uHood.value = u > 0.55 ? this.hairOn.id === "soft" ? 1 : 2 : 0;
     const hk = this.shown?.hat, hat = u < 0.5 && hk ? this.worn[hk] : null;
     if (hk) this.worn[hk].visible = !!hat;
+    {
+      const a = this.shown?.acc, ai = a?.slice(4, -1);
+      if (a && ACC[ai].band) this.hugHair(ai, this.worn[a]);
+      if (a) this.worn[a].visible = !(ACC[a.slice(4, -1)].band && (u >= 0.5 || hat && (this.hatOn || a === "acc:ribbon0")));
+    }
     const c = hat && this.hatOn;
     m.ahoge.visible = !!HAIRS.find((q2) => q2.id === this.hairOn.id).ahoge && u < 0.5 && !c && !(hat && hk === "hat:crown0");
     this.uHat.value.set(cos(0.2), sin(0.2), cos(0.2) * 1.625 - sin(0.2) * 0.025, c ? 1 : 0);
@@ -6894,12 +7255,12 @@ var Chibi = class {
         } else {
           cat.tyaw = -s * 1.15;
           let i = 0;
-          const loop = () => {
+          const loop2 = () => {
             cat.enter(++i % 3 ? "bat" : "pounce");
             if (cat.state === "bat") cat.hold = rand(1.4, 2.6);
           };
-          cat.busy = { loop };
-          loop();
+          cat.busy = { loop: loop2 };
+          loop2();
         }
       }, hypot(cat.pos.x - this.pos.x, cat.pos.z) > 1.3);
     };
@@ -7246,6 +7607,7 @@ var Chibi = class {
     const p = { ...REST2 }, bare = !HOODED.has(this.outfit.top);
     if (bare) Object.assign(p, RELAX);
     POSES2[this.state](this.st, p, this);
+    this.carry(p, dt);
     if (this.tune1) Object.assign(p, this.tune1);
     const c = this.cur = this.fo.apply(this.bl.apply(p, dt), dt), s = this.sp, b = this.b;
     const wig = this.wig ? sin(this.time * 26) * this.wig : 0, pat = this.pat ? this.pat * (0.1 + sin(this.time * 16) * 0.035) : 0;
@@ -7274,12 +7636,14 @@ var Chibi = class {
     this.ik("L", c.lx, c.ly, c.lz, c.lex, c.ley, c.lez, c.lhx, c.lhy, c.lhz, c.lsh);
     this.ik("R", c.rx_, c.ry_, c.rz_, c.rex, c.rey, c.rez, c.rhx, c.rhy, c.rhz, c.rsh);
     {
-      const f = this.outfit, q2 = ss(0.55, 1.15, -(c.lgx + c.rgx) / 2), sk = f.bottom === "chima" || f.bottom === "pleated", u = this.mat;
+      const f = this.outfit, T3 = TOPS[f.top], q2 = ss(0.55, 1.15, -(c.lgx + c.rgx) / 2), sk = !T3.full && SKIRTS.has(f.bottom), u = this.mat, long = T3.full || f.top === "trench";
       u.pants.userData.u.uSit.value = sk ? q2 : 0;
-      u.coat.userData.u.uSit.value = f.top === "trench" ? q2 : 0;
-      this.m.pleat.castShadow = this.m.chima.castShadow = !this.tk && q2 < 0.3;
-      this.m.overall.castShadow = !this.tk;
-      this.m.trench.castShadow = q2 < 0.3;
+      u.coat.userData.u.uSit.value = long ? q2 : 0;
+      if (!T3.full) for (const n of BOTTOMS[f.bottom]) this.m[n].castShadow = !(this.tk || sk && q2 > 0.3);
+      if (long) this.m[T3.coat[0]].castShadow = q2 < 0.3;
+      this.pivot.position.y += (LIFT[f.shoes] || 0) * (1 - q2);
+      if (this.crossbag) this.crossbag.position.lerpVectors(this.crossbag.home, this.crossbag.sit, q2);
+      this.carried();
     }
     const m = this.m;
     this.fingers("L", c.lopen, c.lgrip, c.lpt);
@@ -7296,6 +7660,39 @@ var Chibi = class {
     if (c.con > 0.02) this.console.localToWorld(this.glow.position.set(0, 0.06, -0.02));
     this.pillow.visible = c.pil > 0.02 && this.seat !== "bed";
     this.pillow.scale.setScalar(max(0.01, ss(0, 0.7, c.pil)));
+  }
+  // ถือกระเป๋ามือซ้าย: ท่าที่มือว่างเท่านั้น ท่าอื่นกระเป๋าหดหาย · กระโปรงบานกางแขนออกเล็กน้อย
+  carry(p, dt) {
+    const f = this.outfit, T3 = TOPS[f.top], w = T3.full ? T3.wide || 0 : WIDE[f.bottom] || 0, on = this.handbag && HANDY.has(this.state) && this.state !== "stretch";
+    this.bagT = clamp((this.bagT ?? 0) + (on ? dt : -dt) / 0.22, 0, 1);
+    if (this.sync) this.bagT = on ? 1 : 0;
+    if (on && p.ly > 0.6 && p.lx < 0.3) Object.assign(p, { lx: RELAX.lx, ly: RELAX.ly, lz: RELAX.lz, lex: RELAX.lex, ley: RELAX.ley, lez: RELAX.lez });
+    if (on) {
+      p.lgrip = 0.85;
+      p.lx += 0.035;
+      p.ly += 0.03;
+    }
+    if (w && !SITTING.has(this.state)) {
+      if (p.ly < 0.66 && p.lx > 0.33) {
+        p.lx += w;
+        p.ly += w * 0.6;
+      }
+      if (p.ry_ < 0.66 && p.rx_ > 0.33) {
+        p.rx_ += w;
+        p.ry_ += w * 0.6;
+      }
+    }
+  }
+  carried() {
+    const g = this.handbag;
+    if (!g) return;
+    g.visible = this.bagT > 0.01;
+    if (!g.visible) return;
+    this.pivot.updateWorldMatrix(true, true);
+    const v = this.pivot.worldToLocal(this.b.handL.localToWorld(V3(0.012, -0.088, 0.03)));
+    g.position.copy(v);
+    g.rotation.set(this.sp.sx * 0.5, 0.38, this.sp.sz * 0.6 - this.pivot.rotation.z);
+    g.bag.scale.setScalar(max(0.01, ss(0, 1, this.bagT)));
   }
   // สีหน้าเปลี่ยนผ่านการกะพริบ ปากยืดหด ไม่สลับภาพทันที · ตากวาดมองเองเป็นจังหวะ
   faceState(dt) {
@@ -7708,8 +8105,8 @@ var Chibi = class {
     this.sync = false;
     this.last = 0;
     let n = 0;
-    const loop = (t) => {
-      this.raf = requestAnimationFrame(loop);
+    const loop2 = (t) => {
+      this.raf = requestAnimationFrame(loop2);
       if (document.hidden || this.paused) {
         this.last = 0;
         return;
@@ -7727,7 +8124,7 @@ var Chibi = class {
       this.draw();
       this.tune(raw);
     };
-    this.raf = requestAnimationFrame(loop);
+    this.raf = requestAnimationFrame(loop2);
   }
   // วัดเฟรมจริง ถ้าเครื่องเริ่มไม่ไหวค่อยลดความละเอียด ให้ลื่นไว้ก่อน
   thin(k) {
@@ -7837,7 +8234,9 @@ export {
   TRAITS,
   WEATHERS,
   floorTex,
+  partsOf,
   seasonOf,
+  tidy,
   viewTex,
   wallTex
 };
