@@ -1,0 +1,7 @@
+/* กล่องคำพูดของจิบิ (news.js) */
+.bubble{position:absolute;left:0;top:0;z-index:3;width:max-content;max-width:min(268px,calc(100% - 86px));will-change:transform}
+.bub{position:relative;background:#fff;color:#1f3a5c;border-radius:22px;padding:12px 14px;box-shadow:0 10px 26px #1f3a5c33;transform-origin:var(--tip,50%) 100%}
+.bub::after{content:"";position:absolute;left:calc(var(--tip,50%) - 8px);bottom:-7px;width:16px;height:16px;border-radius:4px;background:#fff;transform:rotate(45deg)}
+.bub p{margin:0;font-size:15.5px;line-height:1.45;text-wrap:balance;white-space:pre-line}
+.bbs{display:flex;gap:8px;margin-top:10px;position:relative;z-index:1}.bbs .btn{min-height:44px;padding:6px 16px;font-size:15px;white-space:nowrap}.bbs .btn.q{background:#eaf2fc;color:#1f3a5c;box-shadow:none}
+.room.talking .say{visibility:hidden}

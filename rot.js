@@ -91,8 +91,14 @@ function createRot(h) {
     return `<section class="card rotc">${h.item(n, { path: 1, norot: 1 })}<div class="rws">${why.map(chip).join('')}${e.mb ? `<span class="rw">${h.size(e.mb)}</span>` : ''}</div><div class="rbs">${btn('rotdel', n.id, 'trash', 'ทิ้ง')}${btn('rotarch', n.id, 'archive', 'เข้าคลัง')}${btn('rotkeep', n.id, 'check', 'ยังใช้อยู่')}</div></section>`; };
   const cards = a => `<div class="rots">${a.slice(0, S.lim).map(row).join('')}</div>` + h.rest(a);
   const pick = `<button class="btn q" data-act="picking">${ic('ticks')}เลือกหลายไฟล์</button>`;
+  /* ถุงของวันนี้: เปิดจากห้องของจิบิ (news.js) เลือกเองทีละไฟล์ว่าจะทิ้งหรือเก็บ */
+  const stale = () => { const r = view(cfg()), t = now(); return get().tips.filter(e => e.n.t !== 'folder' && stage(e.last, r, t) === 3); };
+  function sack(ids) {
+    const a = stale().filter(e => ids.includes(e.n.id)), all = `<button class="btn q" data-act="bagall">ดูไฟล์น่าลบทั้งหมด</button>`; if (!a.length) return h.empty('check', 'ถุงว่างแล้ว', 'พรุ่งนี้ค่อยคัดมาให้ใหม่') + `<div class="row" style="justify-content:center">${all}</div>`;
+    return `<section class="card rothd"><div class="grow"><h2>ถุงวันนี้ ${a.length} ไฟล์</h2><p class="mute sm">ไม่ได้แตะมานานแล้ว เปิดดูก่อน แล้วเลือกว่าจะทิ้งหรือเก็บ แอปไม่ลบเอง</p></div>${all}</section>` + cards(a);
+  }
   function tips() {
-    const r = get(), a = r.tips; if (!a.length) return h.empty('check', 'ไม่มีไฟล์น่าลบ', 'Drive ยังสดอยู่ ถ้ามีไฟล์ซ้ำหรือไฟล์บูดจะมาอยู่ตรงนี้');
+    if (S.bag) return sack(h.bag()); const r = get(), a = r.tips; if (!a.length) return h.empty('check', 'ไม่มีไฟล์น่าลบ', 'Drive ยังสดอยู่ ถ้ามีไฟล์ซ้ำหรือไฟล์บูดจะมาอยู่ตรงนี้');
     return `<section class="card rothd"><div class="grow"><h2>น่าลบ ${a.length.toLocaleString('th-TH')} รายการ${r.mb >= .5 ? ` รวม ${h.size(r.mb)}` : ''}</h2><p class="mute sm">แอปไม่ลบเอง เปิดดูก่อนแล้วค่อยเลือก ของในถังขยะ Drive กู้คืนได้ 30 วัน ของในคลังอยู่ได้ตลอดแต่ยังกินพื้นที่</p></div>${pick}</section>` + cards(a);
   }
   const PART = [['bad', 'บูดแล้ว'], ['near', 'ใกล้บูด'], ['wilt', 'เริ่มเหี่ยว'], ['media', 'รูป วิดีโอ เสียง'], ['pickled', 'ของดอง']];
@@ -106,12 +112,12 @@ function createRot(h) {
   const pickle = ids => { if (!can()) return; const p = view(cfg()).pickle, on = !ids.every(i => p[i]), ch = ids.filter(i => !!p[i] !== on); return h.save(c => Ops.pickle(c, ch, on), on ? `ดอง ${h.many(ids)} แล้ว จะไม่บูด` : `เลิกดอง ${h.many(ids)} แล้ว`, c => Ops.pickle(c, ch, !on)); };
   const opts = [[1, 2, 3, 6, 9, 12], [6, 9, 12, 18, 24], [12, 18, 24, 36, 60, 120]];
   return {
-    tips, page, tag, keep, pickle, count: () => get().tips.length, isPickled: n => !!view(cfg()).pickle[n.id],
+    tips, page, tag, keep, pickle, stale: () => stale().map(e => e.n.id), old: () => ago(view(cfg()).m[2] * MONTH + DAY), count: () => get().tips.length, isPickled: n => !!view(cfg()).pickle[n.id],
     /** เปิดไฟล์ในแอปนับเป็นการแตะ จดเฉพาะไฟล์ที่เริ่มเก่าแล้ว ไฟล์ค่าจะได้ไม่โต */
     saw(n) { if (h.off() || !cfg() || n.own !== 'me' || n.x || n.ia) return; const r = view(cfg()), t = now(); if (!stage(touched(n, r), r, t)) return; h.quiet(c => Ops.saw(c, n.id, t)); memo = null; },
     settings: () => { const m = view(cfg()).m; return `<h3>ไฟล์บูด</h3><div class="rotset">${m.map((v, i) => `<label>${STAGE[i + 1]}<select class="in" data-rot="${i}"${h.off() ? ' disabled' : ''}>${[...new Set([...opts[i], v])].sort((a, b) => a - b).map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${ago(x * MONTH + DAY)}</option>`).join('')}</select></label>`).join('')}</div><p class="mute sm">นับจากครั้งสุดท้ายที่เปิด แก้ หรืออัปโหลด</p>`; },
     change(e) { const k = e.dataset && e.dataset.rot; if (k == null) return false; if (can()) { const v = +e.value; h.save(c => Ops.limit(c, +k, v), 'เปลี่ยนเวลาบูดแล้ว').then(() => h.reset()); } return true; },
-    acts: { rotpart: b => { S.rot = b.dataset.k; S.lim = 120; S.sel = []; h.render(true); }, rotdel: (b, id) => h.del([id]), rotarch: (b, id) => h.archive([id]), rotkeep: (b, id) => keep([id]) }
+    acts: { bagall: () => { S.bag = false; S.lim = 120; h.render(true); }, rotpart: b => { S.rot = b.dataset.k; S.lim = 120; S.sel = []; h.render(true); }, rotdel: (b, id) => h.del([id]), rotarch: (b, id) => h.archive([id]), rotkeep: (b, id) => keep([id]) }
   };
 }
 const X = { scan, stage, touched, ago, view, Ops, STAGE, MONTH, DAY, ICONS, createRot };

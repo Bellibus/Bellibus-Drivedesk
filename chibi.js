@@ -538,7 +538,7 @@ var tidyRoom = (o) => {
   o.pos = p;
   return o;
 };
-var SPOT = { season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.92, 0.56], dog: [0.92, 0.56], bird: [0.4, -0.8], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
+var SPOT = { "news:parcel": [0.52, 0.62], "news:bag": [-0.52, 0.62], season: [0.8, 0.58], seasonwall: [0, 2.02], lamp: [-1, -0.72], plant: [-0.72, -0.98], bed: [-0.36, -0.98], desk: [0.94, -0.52], rug: [0, 0.3], pet: [-0.92, 0.56], dog: [0.92, 0.56], bird: [0.4, -0.8], side: [0.27, -1.16], hobby: [0.56, -1.22], shelf: [0.68, 2.02], deco: [-0.955, 2.02], "gift:bear": [-0.62, -0.3], "gift:hourglass": [0.62, 0.55], "gift:fishbowl": [-1, 0.05], "gift:gramophone": [0.98, 0.6], "gift:starlamp": [-0.46, -1.25], "gift:trophy": [0.7, 0.2] };
 var ONWALL = /* @__PURE__ */ new Set(["shelf", "deco", "seasonwall"]);
 var petals = (k, at, n, R3, r, c, m = "matte", sc = [1, 1, 0.55], rot) => {
   for (let i = 0; i < n; i++) {
@@ -576,6 +576,16 @@ var books = (k, x, y, z, L, d = 0.19) => {
 };
 var legs = (k, w, d, h, r, c, y0 = 0) => {
   for (const [x, z] of [[-w, -d], [w, -d], [-w, d], [w, d]]) k.add("gloss", cap(r, h - r * 2), c, [x, y0 + h / 2, z]);
+};
+var parcels = (k, n) => {
+  for (const [w, h, d, x, y, z, r, c, t] of [[0.44, 0.3, 0.36, 0, 0, 0, 0.14, "#e6bb8c", "#ffa9bb"], [0.32, 0.24, 0.28, 0.02, 0.3, -0.01, -0.24, "#f0cc9f", "#94c6ff"], [0.25, 0.2, 0.23, 0.37, 0, 0.08, -0.34, "#dcae7c", "#ffe08a"]].slice(0, n)) {
+    const at = (a, b, e) => [x + a * cos(r) + e * sin(r), y + b, z - a * sin(r) + e * cos(r)], R3 = [0, r, 0];
+    k.add("matte", box(w, h, d, 0.028), c, at(0, h / 2, 0), R3);
+    k.add("gloss", box(w * 0.19, h + 0.01, d + 0.01, 0.012), t, at(-w * 0.04, h / 2, 0), R3);
+    k.add("gloss", box(w * 0.27, h * 0.32, 8e-3, 3e-3), "#ffffff", at(w * 0.28, h * 0.4, d / 2 + 3e-3), R3);
+    k.add("gloss", box(w * 0.17, h * 0.05, 0.01, 3e-3), "#9db4d0", at(w * 0.28, h * 0.42, d / 2 + 4e-3), R3);
+  }
+  return { fp: n > 2 ? [0.86, 0.42] : [0.46, 0.42], top: n > 1 ? 0.54 : 0.3 };
 };
 var heartS = (s = 1) => {
   const h = new THREE4.Shape();
@@ -1192,6 +1202,25 @@ var ITEMS = {
       });
       const c = [0, T3 - L + 0.02, 0];
       return { fp: [0.66, 0.4], air: 1, spot: [0.03, -0.85], cat: c, spots: [c], swing: L, top: T3 };
+    }
+  },
+  // ของที่บอกสภาพไฟล์ (setNews) ไม่อยู่ในแค็ตตาล็อก ผู้ใช้เลือกหรือลากไม่ได้ · box ใน shapes.js ด้านแรกคือกว้าง
+  news: {
+    parcel1: (k) => parcels(k, 1),
+    parcel2: (k) => parcels(k, 2),
+    parcel3: (k) => parcels(k, 3),
+    bag: (k, h) => {
+      const g = lathe([[0, 0], [0.17, 5e-3], [0.255, 0.07], [0.27, 0.17], [0.22, 0.29], [0.13, 0.38], [0.075, 0.425], [0.1, 0.48], [0.15, 0.55], [0.135, 0.55], [0.06, 0.44]], 56), P3 = g.attributes.position;
+      for (let i = 0; i < P3.count; i++) {
+        const x = P3.getX(i), y = P3.getY(i), z = P3.getZ(i), a = Math.atan2(z, x), s = 1 + 0.05 * sin(a * 7 + y * 8) * Math.min(1, y * 6) + 0.02 * sin(a * 12);
+        P3.setX(i, x * s);
+        P3.setZ(i, z * s);
+      }
+      g.computeVertexNormals();
+      k.add("leaf", g, tone("#7f9a94", "#a9c0b8", 0.05, 0.5));
+      k.add("gloss", new THREE4.TorusGeometry(0.08, 0.02, 10, 26), C.yel, [0, 0.425, 0], [PI / 2, 0, 0]);
+      h.fume([-0.17, 0, 0.17], 0.66);
+      return { fp: [0.5, 0.48], top: 0.56 };
     }
   },
   gift: {
@@ -4446,7 +4475,7 @@ var ZF = ZB + 0.11;
 var FURN2 = ["bed", "desk", "plant", "lamp", "rug", "shelf", "deco", "side", "hobby", "pet", "dog", "bird", "season", "seasonwall"];
 var ZOO = /* @__PURE__ */ new Set(["pet", "dog", "bird"]);
 var ORDER = ["side", "hobby", "lamp", "plant", "pet", "dog", "bird", "season"];
-var ROAM = /^(side|hobby|lamp|plant|pet|dog|bird|season|gift:.*)$/;
+var ROAM = /^(side|hobby|lamp|plant|pet|dog|bird|season|gift:.*|news:.*)$/;
 var rank = (k) => {
   const i = ORDER.indexOf(k);
   return i < 0 ? 9 : i;
@@ -4710,6 +4739,19 @@ var Room = class {
         o.add(q2);
         U.cover = q2;
       },
+      fume: (X, y) => {
+        const q2 = new THREE10.Group(), m = this.fumeM ??= new THREE10.MeshBasicMaterial({ color: "#93bd4a", transparent: true, opacity: 0.85, depthWrite: false });
+        q2.position.y = y;
+        X.forEach((x, i) => {
+          const l = new THREE10.Mesh(tube([0, 1, 2, 3, 4].map((j) => [(j % 2 ? 0.032 : -0.032) * (i % 2 ? -1 : 1), j * 0.075, 0]), 0.017, 24), m);
+          l.position.x = x;
+          l.position.y = i % 2 ? 0.07 : 0;
+          q2.add(l);
+        });
+        o.add(q2);
+        U.fume = q2;
+        U.anim.push("fume");
+      },
       hand: (n, l, w, c, z) => {
         const q2 = new THREE10.Group(), kk = new Kit();
         kk.add("gloss", box(w, l, 0.01, 4e-3), c, [0, l / 2 - 0.02, 0]);
@@ -4944,6 +4986,7 @@ var Room = class {
       if (id !== "none") want[k] = [k, id];
     }
     for (const i of f.gifts) want["gift:" + i] = ["gift", i];
+    Object.assign(want, this.newsWant());
     const fresh = [];
     for (const k in this.on) if (!want[k] || this.on[k].userData.key !== want[k].join(":")) {
       this.g.remove(this.on[k]);
@@ -4985,6 +5028,35 @@ var Room = class {
     this.fresh = fresh;
     return ch;
   }
+  /* ของที่บอกสภาพไฟล์ { parcel: 0-3, bag: 0|1 } ไม่อยู่ใน cfg จึงไม่ถูกบันทึกไปกับห้อง · hush = กำลังจัดห้อง ซ่อนไว้ก่อนไม่ให้ขวาง */
+  newsWant(n = this.news) {
+    const w = {};
+    if (n && !this.hush) {
+      if (n.parcel > 0) w["news:parcel"] = ["news", "parcel" + min(["pet", "dog", "season"].every((k) => this.idOf(k) !== "none") ? 2 : 3, n.parcel)];
+      if (n.bag) w["news:bag"] = ["news", "bag"];
+    }
+    return w;
+  }
+  setNews(n = this.news) {
+    this.news = n;
+    const want = this.newsWant(), fresh = [];
+    let ch = false;
+    for (const k in this.on) if (k.startsWith("news:") && this.on[k].userData.key !== want[k]?.join(":")) {
+      this.g.remove(this.on[k]);
+      delete this.on[k];
+      ch = true;
+    }
+    for (const k in want) if (!this.on[k]) {
+      const q2 = this.on[k] = this.make(...want[k]);
+      this.g.add(q2);
+      q2.scale.setScalar(1);
+      this.pops.push({ o: q2, t: 0 });
+      fresh.push(k);
+      ch = true;
+    }
+    if (ch) this.layout(this.half, this.wide, this.far);
+    return fresh;
+  }
   // ---------- ตำแหน่ง ----------
   fpOf(k) {
     const u = this.on[k]?.userData;
@@ -5025,7 +5097,7 @@ var Room = class {
   /* ความไม่น่าวางของจุดหนึ่ง: ทับของอื่น · กลางห้องที่จิบิเดิน · มุมสัตว์เบียดกัน · ของสูงบังหมอนบนเตียง */
   fuss(k, p, skip) {
     const u = this.on[k].userData, [w] = this.fpOf(k), top = u.top ?? u.bb?.max.y ?? 0.4, bed = this.on.bed;
-    let c = this.clash(k, p, skip) * 30 + (abs(p[0]) < 0.9 && p[1] > -0.55 ? top > 0.9 ? 2 : 0.9 : 0);
+    let c = this.clash(k, p, skip) * 30 + (k.startsWith("news:") ? max(0, 0.62 - abs(p[0])) * 4 + max(0, 0.35 - p[1]) * 1.5 + [...ZOO].reduce((a, q2) => a + (this.on[q2] && !this.on[q2].userData.air ? max(0, 0.72 - Math.hypot(p[0] - this.at(q2)[0], p[1] - this.at(q2)[1])) * 5 : 0), 0) : abs(p[0]) < 0.9 && p[1] > -0.55 ? top > 0.9 ? 2 : 0.9 : 0);
     if (ZOO.has(k)) {
       for (const q2 of ZOO) if (q2 !== k && this.on[q2] && !this.on[q2].userData.air && !skip?.has(q2)) {
         const o = this.at(q2);
@@ -5312,6 +5384,12 @@ var Room = class {
     }
     for (const k in this.on) for (const n of this.on[k].userData.anim) {
       const o = this.on[k], u = o.userData;
+      if (n === "fume") u.fume.children.forEach((l, i) => {
+        const q2 = (t * 0.42 + i * 0.37) % 1;
+        l.position.y = (i % 2 ? 0.05 : 0) + q2 * 0.13;
+        l.rotation.z = sin(t * 1.8 + i * 2) * 0.14;
+        l.scale.set(1, 0.35 + 0.75 * sin(q2 * PI), 1);
+      });
       if (n === "clock") {
         const d = this.now ?? (this.now = /* @__PURE__ */ new Date()), mi = d.getMinutes(), hr = d.getHours() % 12 + mi / 60;
         u.hands.hour.rotation.z = -hr * PI / 6;
@@ -5465,7 +5543,7 @@ var RoomLayer = class {
     const h = this.h, r = h.room3, live = /* @__PURE__ */ new Set([r.dust, r.beam, r.scr, ...h.sky?.fx || []]);
     for (const k in r.on) {
       const u = r.on[k].userData;
-      for (const n of ["fish", "disc", "sand", "cover", "sw"]) if (u[n]?.isObject3D) live.add(u[n]);
+      for (const n of ["fish", "disc", "sand", "cover", "sw", "fume"]) if (u[n]?.isObject3D) live.add(u[n]);
     }
     const go = (o, l) => {
       if (live.has(o) || r.bulbM.includes(o.material)) l = 0;
@@ -8108,6 +8186,7 @@ var Chibi = class {
     if (d && !this.room3) {
       this.room3 = new Room(this.pl, this.roomCfg);
       this.scene.add(this.room3.g);
+      if (this.newsCfg) this.room3.setNews(this.newsCfg);
     }
     if (!d) this.arr = false;
     if (this.room3) {
@@ -8181,6 +8260,50 @@ var Chibi = class {
       this.warmed = false;
     });
   }
+  // ของที่บอกสภาพไฟล์: setNews({ parcel: 0-3, bag: 0|1 }) แตะแล้วเรียก onNews('parcel'|'bag') · สร้างทีละส่วนระหว่างเฟรม ไม่สะดุด
+  setNews(n) {
+    this.newsCfg = n = { parcel: clamp(n.parcel | 0, 0, 3), bag: n.bag ? 1 : 0 };
+    const r = this.room3;
+    if (!r) return Promise.resolve();
+    if (r.news && r.news.parcel === n.parcel && r.news.bag === n.bag) return Promise.resolve();
+    this.wake();
+    const done = () => {
+      if (this.newsCfg !== n) return;
+      for (const k of r.setNews(n)) if (this.ready && this.decor && !this.sync) this.emitAt(r.on[k].localToWorld(V3(0, 0.5, 0)), "wear", 3);
+    };
+    if (this.sync || !this.ready) {
+      done();
+      return Promise.resolve();
+    }
+    const J = Object.values(r.newsWant(n)).filter((w) => !r.cache[w.join(":")]).flatMap((w) => [Object.assign(() => {
+      r.draft(...w);
+    }, { lite: 1 }), () => {
+      const m = r.make(...w);
+      if (m.parent) return;
+      r.g.add(m);
+      m.updateMatrixWorld(true);
+      this.warmDraw([m]);
+      r.g.remove(m);
+    }]);
+    return new Promise((ok) => {
+      (this.jobs ??= []).unshift(...J, () => {
+        done();
+        ok();
+      });
+      this.warmed = false;
+    });
+  }
+  // ยืนคุยอยู่กับที่จนกว่าจะเรียก hushTalk() · pose = ท่าตอนเริ่มพูด
+  talk(pose = "wave") {
+    this.queue = [];
+    this.after = null;
+    this.go(pose);
+    this.talking = true;
+  }
+  hushTalk() {
+    this.talking = false;
+    if (this.state === "idle") this.hold = min(this.hold, this.st + 1);
+  }
   // เวลาและอากาศ: hour 0-24, 'now' หรือ null (ใช้ dark อย่างเดียว) · weather clear cloud rain snow auto
   setSky(o) {
     const s = this.sky;
@@ -8234,6 +8357,10 @@ var Chibi = class {
   // โหมดจัดห้อง: แตะเพื่อเลือก (onPick(ช่อง)) ลากเพื่อย้าย ปล่อยแล้ว onArrange(roomSet) เอาไปบันทึก
   arrange(on) {
     this.arr = !!on && this.decor;
+    if (this.room3 && !!this.room3.hush !== !!this.arr) {
+      this.room3.hush = !!this.arr;
+      this.room3.setNews();
+    }
     if (!on) this.room3?.drop();
     this.canvas.style.touchAction = this.arr ? "none" : this.fixed ? "pan-y" : "none";
   }
@@ -8761,6 +8888,12 @@ var Chibi = class {
   useItem(k) {
     const r = this.room3, o = r?.on[k];
     if (!o) return false;
+    if (k.startsWith("news:")) {
+      r.pops.push({ o, t: 0.42, k });
+      navigator.vibrate?.(8);
+      this.onNews?.(k.slice(5));
+      return true;
+    }
     const id = r.cfg[k], f = { plant: "water", side: id === "tea" ? "tea" : "dance", shelf: "read", hobby: id === "easel" ? "paint" : "guitar", desk: "desk", bed: "sleep", rug: "sit", "gift:gramophone": "dance", "gift:trophy": "cheer" }[k];
     if (k !== "rug") r.pops.push({ o, t: 0.42, k });
     navigator.vibrate?.(8);
@@ -9006,7 +9139,7 @@ var Chibi = class {
       return f();
     }
     if (this.queue.length) return this.enter(this.queue.shift());
-    if (!this.auto) {
+    if (!this.auto || this.talking) {
       if (SITTING.has(this.state)) this.hold = 1e9;
       else this.enter("idle");
       return;

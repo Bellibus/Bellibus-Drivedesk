@@ -1,0 +1,20 @@
+/* ห้องของจิบิบอกสภาพไฟล์: ของในห้อง เรื่องที่พูด และการเงียบ  node test/test_news.js */
+const a = require('assert'), N = require('../news'), NOW = new Date(2026, 11, 28, 10, 0).getTime(), DAY = 864e5, D = N.dayOf(NOW);
+let ok = 0, bad = 0; const A = (x, y) => a.deepStrictEqual(x, y), t = (n, f) => { try { f(); ok++; } catch (e) { bad++; console.log('ตก', n, e.message); } };
+const F = (o = {}) => ({ fresh: 0, known: 0, due: 0, stale: [], dup: { n: 0, mb: 0 }, ...o }), old = n => Array.from({ length: n }, (_, i) => 'f' + i), k = (f, c = {}, now = NOW) => { const s = N.scene(f, c, now), r = N.topic(f, s.bag, c, now); return r && r.k; };
+t('ไม่มีอะไร = ห้องโล่งและไม่พูด', () => { A(N.scene(F(), {}, NOW), { parcel: 0, bag: [], pick: null }); A(k(F()), null); });
+t('พัสดุไม่เกิน 3 กล่อง', () => { A(N.scene(F({ fresh: 2 }), {}, NOW).parcel, 2); A(N.scene(F({ fresh: 40 }), {}, NOW).parcel, 3); });
+t('ถุงวันละไม่เกิน 5 เรียงจากน่าทิ้งสุด', () => { const s = N.scene(F({ stale: old(30) }), {}, NOW); A(s.bag, old(5)); A(s.pick, old(5)); });
+t('ถุงวันนี้คัดครั้งเดียว จัดแล้วไม่เติม', () => { const c = {}; N.Ops.bag(c, D, old(5)); const s = N.scene(F({ stale: old(30).slice(2) }), c, NOW); A(s.bag, ['f2', 'f3', 'f4']); A(s.pick, null); A(N.scene(F({ stale: old(30).slice(5) }), c, NOW).bag, []); });
+t('อีกเครื่องคัดไปก่อนแล้ว ใช้ถุงเดิม', () => { const c = {}; N.Ops.bag(c, D, ['x']); N.Ops.bag(c, D, ['y']); A(c.news.bag.ids, ['x']); });
+t('วันใหม่ได้ถุงใหม่', () => { const c = {}; N.Ops.bag(c, D, old(5)); A(N.scene(F({ stale: ['z'] }), c, NOW + DAY).bag, ['z']); });
+t('เรื่องด่วนก่อน', () => { const f = F({ fresh: 3, due: 1, stale: old(9), dup: { n: 4, mb: 900 } }); A(k(f), 'due'); A(k({ ...f, due: 0 }), 'new'); A(k({ ...f, due: 0, fresh: 0 }), 'rot'); A(k({ ...f, due: 0, fresh: 0, stale: [] }), 'dup'); });
+t('ไฟล์ซ้ำเล็กน้อยไม่พูด', () => A(k(F({ dup: { n: 4, mb: 20 } })), null));
+t('ไว้ก่อน: ของใหม่เงียบถึงเที่ยงคืน กล่องยังอยู่', () => { const c = {}, f = F({ fresh: 2 }); N.Ops.later(c, 'new', N.until('new', NOW)); A(k(f, c), null); A(k(f, c, new Date(2026, 11, 28, 23, 59).getTime()), null); A(k(f, c, new Date(2026, 11, 29, 0, 1).getTime()), 'new'); A(N.scene(f, c, NOW).parcel, 2); });
+t('ไว้ก่อน: ไฟล์บูดเงียบ 7 วัน ถุงหายด้วย', () => { const c = {}, f = F({ stale: old(3) }); N.Ops.later(c, 'rot', N.until('rot', NOW)); A(N.scene(f, c, NOW + 6 * DAY).bag, []); A(k(f, c, NOW + 6 * DAY), null); A(k(f, c, NOW + 7 * DAY), 'rot'); });
+t('พูดแล้ววันนี้ไม่พูดซ้ำ จนกว่าจะมีเพิ่ม', () => { const c = {}; N.Ops.said(c, 'new', D, 2); A(k(F({ fresh: 2 }), c), null); A(k(F({ fresh: 3 }), c), 'new'); A(k(F({ fresh: 2 }), c, NOW + DAY), 'new'); });
+t('ปิดแล้วเงียบและห้องโล่ง', () => { const c = {}; N.Ops.off(c, true); const f = F({ fresh: 3, stale: old(9) }); A(k(f, c), null); A(N.scene(f, c, NOW), { parcel: 0, bag: [], pick: null }); });
+t('นับที่จัดวันนี้ ย้อนกลับลบออก ขึ้นวันใหม่เริ่มใหม่', () => { const c = {}; N.Ops.did(c, D, 6); N.Ops.did(c, D, 2); A(c.news.did, { d: D, n: 8 }); N.Ops.did(c, D, -2); A(c.news.did.n, 6); N.Ops.did(c, 'x', 1); A(c.news.did, { d: 'x', n: 1 }); N.Ops.did(c, 'x', -5); A(c.news.did.n, 0); });
+t('ค่าเสียในไฟล์ไม่ทำให้พัง', () => { for (const news of [null, 5, [], { bag: 1, hush: 'x', said: [], did: null }]) { N.scene(F({ fresh: 1 }), { news }, NOW); A(k(F({ fresh: 1 }), { news }), 'new'); N.Ops.did({ news }, D, 1); N.Ops.later({ news }, 'new', 1); } });
+t('บทพูดตรงจำนวน', () => { A(N.LINE.new({ known: 2 }, 3)[0], 'มีพัสดุมาส่ง 3 กล่อง\nฉันพอรู้ว่า 2 กล่องควรอยู่ไหน'); A(/ยังไม่แน่ใจ/.test(N.LINE.new({ known: 0 }, 3)[0]), true); A(/ทุกกล่อง/.test(N.LINE.new({ known: 3 }, 3)[0]), true); A(N.cheer(8, true), 'โล่งเลย วันนี้เราจัดไป 8 รายการ'); });
+console.log(`ผ่าน ${ok} · ตก ${bad}`); process.exit(bad ? 1 : 0);
