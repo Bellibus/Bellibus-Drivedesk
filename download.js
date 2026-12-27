@@ -114,10 +114,10 @@ function createDownloads(h) {
   async function save() {
     const f = ready; if (!f) return;
     if (ios() && navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f] }); if (ready === f) { ready = null; gone(); } } // ปิดแผ่นแชร์โดยไม่บันทึก: เก็บไฟล์ไว้ให้กดใหม่ได้
+      try { await navigator.share({ files: [f] }); if (ready === f) { ready = null; gone(); if (h.done) h.done(); } } // ปิดแผ่นแชร์โดยไม่บันทึก: เก็บไฟล์ไว้ให้กดใหม่ได้
       catch (e) { if (ready === f) { show(`“${f.name}” พร้อมแล้ว`, { btn: 'บันทึก' }); if (!/AbortError|NotAllowedError/.test(e.name)) { console.error(e); h.toast('เปิดแผ่นบันทึกไม่ได้: ' + e.message); } } } return;
     }
-    link(f); ready = null; show(`ดาวน์โหลด “${f.name}” แล้ว`); hide = setTimeout(gone, 7000);
+    link(f); if (h.done) h.done(); ready = null; show(`ดาวน์โหลด “${f.name}” แล้ว`); hide = setTimeout(gone, 7000);
   }
   async function go(p) {
     if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่'); const j = job = new AbortController(), what = p.zip ? `${num(p.files.length)} ไฟล์` : `“${p.name}”`; ready = null; let last = 0, lock = null, late = false; h.begin(); show(`กำลังดาวน์โหลด ${what}`, { pct: 0, x: 'ยกเลิก' });

@@ -47,7 +47,7 @@ function createFocus(x) {
   /* ---------- เสียงและจอ ---------- */
   /* iPhone ยอมให้มีเสียงเมื่อเปิดจากการกดเท่านั้น จึงเตรียมไว้ตั้งแต่กดเริ่ม */
   function prime() { try { if (navigator.audioSession && !x.music()) navigator.audioSession.type = 'ambient'; ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (_) { /* ไม่มีเสียง ยังดูเวลาบนจอได้ */ } }
-  function chime(notes) { if (!ac) return; ac.resume(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + .05 + i * .22; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.6); }); }
+  function chime(notes) { if (!ac || x.quiet && x.quiet()) return; ac.resume(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + .05 + i * .22; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.6); }); }
   async function screen(again) {
     const want = L.awake && working() && x.shown() && !document.hidden; if (again) noLock = false;
     if (!want) { const l = lock; lock = null; if (l && l !== 1) l.release().catch(() => {}); return; }

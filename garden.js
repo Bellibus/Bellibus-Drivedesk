@@ -102,13 +102,14 @@ function createGarden(x) {
   const pose = n => { const P = x.pet(); if (P && P.decor && !x.focusing()) P.go(n); };
   const cell = i => $(`#gplots [data-n="${i}"]`);
   function rain(list) { if (x.calm()) return; list.forEach(i => { const e = cell(i); if (!e) return; const w = document.createElement('span'); w.className = 'grain'; w.innerHTML = '<i></i>'.repeat(9); e.append(w); [...w.children].forEach((d, j) => an(d, [{ transform: 'translateY(-10px)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(110px)', opacity: 0 }], 620 + j * 40, { delay: j * 70, easing: 'ease-in', fill: 'both' })); setTimeout(() => w.remove(), 1700); }); }
+  const ring = k => x.sound && x.sound(k);
   function pop(sel) { const e = $(sel); if (e) an(e, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 620); }
 
   /* ---------- ช่อในแจกันบนขอบหน้าต่าง ---------- */
   async function vase() {
     const P = x.pet(), g = x.cfg.data ? G() : null; if (!P || !P.room3 || !g || busyVase) return; const b = g.made.find(b => b.id === g.show), key = b ? b.s.join() : ''; if (key === vased) return; busyVase = true;
     try {
-      if (key && !kit) kit = await import('./flora.js?v=2612262028'); const R = P.room3, old = R.g.getObjectByName('garden-vase'); if (old) { old.removeFromParent(); old.traverse(o => o.geometry && o.geometry.dispose()); }
+      if (key && !kit) kit = await import('./flora.js?v=2612272025'); const R = P.room3, old = R.g.getObjectByName('garden-vase'); if (old) { old.removeFromParent(); old.traverse(o => o.geometry && o.geometry.dispose()); }
       if (key) { const o = kit.vase(b.s.map(s => { const f = split(s); return [f.k.id, f.c[1]]; }), R.M); o.name = 'garden-vase'; o.position.set(-.40, .99, -1.36); o.scale.setScalar(.62); R.g.add(o); } vased = key; P.canvas.dataset.vase = key;
     } catch (e) { console.warn('วางแจกันไม่ได้', e); } finally { busyVase = false; }
   }
@@ -155,22 +156,22 @@ function createGarden(x) {
     garden: () => x.go(), gtab: b => { x.go(b.dataset.t); },
     gplant: b => { if (!can()) return; const g = G(), last = sel || {}; sel = { i: num(b), k: kindOf(last.k) && (!kindOf(last.k).price && !kindOf(last.k).cat || g.seeds[last.k]) ? last.k : 'daisy', p: g.pots.includes(last.p) ? last.p : 'clay' }; sheet(); },
     gseed: b => { sel.k = b.dataset.k; sheet(); }, gpot: b => { sel.p = b.dataset.p; sheet(); },
-    gsow: async () => { const s = { ...sel }; const r = await run('plant', s); x.shut(); if (!r) return x.toast('ปลูกไม่ได้ ลองเลือกใหม่อีกครั้ง'); pop(`#gplots [data-n="${s.i}"] .gp`); if (!G().n) x.toast('ปลูกแล้ว แตะกระถางเพื่อรดน้ำครั้งแรก'); },
+    gsow: async () => { const s = { ...sel }; const r = await run('plant', s); x.shut(); if (!r) return x.toast('ปลูกไม่ได้ ลองเลือกใหม่อีกครั้ง'); ring('done'); pop(`#gplots [data-n="${s.i}"] .gp`); if (!G().n) x.toast('ปลูกแล้ว แตะกระถางเพื่อรดน้ำครั้งแรก'); },
     gtap: async b => {
       const i = num(b), p = G().plots[i], t = now(); if (!p) return; const r = rounds(p);
-      if (stage(p, t, r) === 3) { const q = await run('pick', { i, at: p.at, rounds: r }); if (!q) return; const f = split(q.f); if (q.isNew) { x.dlg(f.i === 3 ? 'เจอสีหายาก' : 'ดอกใหม่ในสมุด', `<div class="gnew"><span class="gnewp"><img src="${thumb(q.f)}" alt=""></span><b>${nameOf(q.f)}</b><p class="mute">ได้ ${STEMS} ดอก และ ${q.coins} เหรียญ${q.plot ? '<br>ได้ที่วางกระถางเพิ่มอีก 1 ที่' : ''}</p></div>`, '<button class="btn" data-act="close">เก็บใส่ตะกร้า</button>'); pop('.gnewp'); } else x.toast(`เก็บ${nameOf(q.f)} ${STEMS} ดอก ได้ ${q.coins} เหรียญ`); return pose('cheer'); }
+      if (stage(p, t, r) === 3) { const q = await run('pick', { i, at: p.at, rounds: r }); if (!q) return; const f = split(q.f); ring(q.isNew ? 'gift' : 'star'); if (q.isNew) { x.dlg(f.i === 3 ? 'เจอสีหายาก' : 'ดอกใหม่ในสมุด', `<div class="gnew"><span class="gnewp"><img src="${thumb(q.f)}" alt=""></span><b>${nameOf(q.f)}</b><p class="mute">ได้ ${STEMS} ดอก และ ${q.coins} เหรียญ${q.plot ? '<br>ได้ที่วางกระถางเพิ่มอีก 1 ที่' : ''}</p></div>`, '<button class="btn" data-act="close">เก็บใส่ตะกร้า</button>'); pop('.gnewp'); } else x.toast(`เก็บ${nameOf(q.f)} ${STEMS} ดอก ได้ ${q.coins} เหรียญ`); return pose('cheer'); }
       if (wet(p, t) < WET * .5) { if (await run('water', { i })) { rain([i]); pose('water'); } return; }
       const k = kindOf(p.k), left = p.need - grown(p, t, r); x.dlg(k.name, `<div class="gpre">${plantPic(p, stage(p, t, r))}<div><b>บานในอีก ${span(left)}</b><p class="mute sm">ดินชุ่มอยู่อีก ${span(wet(p, t))}${left > wet(p, t) ? '<br>ต้องรดน้ำอีกรอบก่อนบาน' : ''}<br>โฟกัสครบ 1 รอบ โตเร็วขึ้น 1 ชม.</p></div></div>`, `<button class="btn q" data-act="gclear" data-n="${i}">ถอนต้นนี้</button><button class="btn" data-act="close">รอได้</button>`);
     },
     gclear: async b => { const i = num(b), p = G().plots[i]; if (!p) return x.shut(); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'ถอนเลย เมล็ดไม่คืน'; return; } await run('clear', { i, at: p.at }); x.shut(); },
     gwater: async () => { const t = now(), l = G().plots.map((p, i) => p && stage(p, t, rounds(p)) < 3 ? i : -1).filter(i => i >= 0); if (await run('water')) { rain(l); pose('water'); } },
-    gfeed: async b => { const g = G(), r = await run('feed', { f: b.dataset.f, n: fedToday(g, day()) }); if (!r) return; pose('feed'); if (r.seed) { x.dlg('แมวคาบอะไรมาให้', `<div class="gnew"><span class="gnewp"><img src="flora/${r.seed}-0.webp" alt=""></span><b>เมล็ด${kindOf(r.seed).name}</b><p class="mute">เมล็ดหายากที่ซื้อไม่ได้ เอาไปปลูกในสวนได้เลย</p></div>`, '<button class="btn" data-act="close">ขอบใจนะเหมียว</button>'); pop('.gnewp'); } else x.toast(r.fav ? 'ของโปรดวันนี้เลย ได้ 2 ใจ' : 'แมวกินหมดเกลี้ยง ได้ 1 ใจ'); },
+    gfeed: async b => { const g = G(), r = await run('feed', { f: b.dataset.f, n: fedToday(g, day()) }); if (!r) return; pose('feed'); ring(r.seed ? 'gift' : 'chibi'); if (r.seed) { x.dlg('แมวคาบอะไรมาให้', `<div class="gnew"><span class="gnewp"><img src="flora/${r.seed}-0.webp" alt=""></span><b>เมล็ด${kindOf(r.seed).name}</b><p class="mute">เมล็ดหายากที่ซื้อไม่ได้ เอาไปปลูกในสวนได้เลย</p></div>`, '<button class="btn" data-act="close">ขอบใจนะเหมียว</button>'); pop('.gnewp'); } else x.toast(r.fav ? 'ของโปรดวันนี้เลย ได้ 2 ใจ' : 'แมวกินหมดเกลี้ยง ได้ 1 ใจ'); },
     gswap: () => run('swap', { swap: G().swap }),
     gpaper: b => { paper = b.dataset.w; draw(); }, gadd: b => { if (hand.length < MAXB) hand.push(b.dataset.s); draw(); }, gundo: () => { hand.pop(); draw(); },
     gtie: async () => { const s = [...hand], id = now(); hand = []; if (!await run('tie', { id, s, w: paper })) { hand = s; draw(); return x.toast(G().made.length >= KEEP ? `เก็บได้ ${KEEP} ช่อ ส่งหรือแกะช่อเก่าก่อน` : 'ผูกช่อไม่ได้ ลองอีกครั้ง'); } bunchBox(id); },
     gbunch: b => bunchBox(id2(b)), guntie: async b => { if (await run('untie', { id: id2(b) })) { x.shut(); x.toast('แกะช่อแล้ว ดอกไม้กลับเข้าตะกร้า'); } },
     gshow: async b => { const id = id2(b), on = G().show !== id; if (await run('show', { id: on ? id : 0 })) { x.shut(); x.toast(on ? 'วางไว้ริมหน้าต่างในห้องแล้ว' : 'เก็บออกจากห้องแล้ว'); } },
-    gsend: async b => { const g = G(), o = orderOf(g, day()), r = o && await run('send', { id: id2(b), order: o.id }); if (!r) return; x.shut(); x.toast(`ส่งช่อแล้ว ได้ ${r.pay} เหรียญ`); pose('cheer'); }
+    gsend: async b => { const g = G(), o = orderOf(g, day()), r = o && await run('send', { id: id2(b), order: o.id }); if (!r) return; x.shut(); ring('gift'); x.toast(`ส่งช่อแล้ว ได้ ${r.pay} เหรียญ`); pose('cheer'); }
   };
   setInterval(() => { if (!document.hidden) draw(); }, 5000);
   const waiting = () => { if (!x.cfg.data || !x.cfg.data.garden) return false; const t = now(); return G().plots.some(p => p && stage(p, t, rounds(p)) === 3); };

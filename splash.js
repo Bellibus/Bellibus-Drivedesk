@@ -13,7 +13,7 @@ if (el) {
   let tone = ''; try { tone = localStorage.getItem('bellibus-tone') || ''; } catch (_) { /* อ่านไม่ได้ = สว่าง */ }
   const h = new Date().getHours(); if (tone === 'night' || (tone === 'clock' && (h < 6 || h >= 18))) el.classList.add('dark');
   el.insertAdjacentHTML('beforeend', mark());
-  const gone = () => el.remove(), go = () => el.classList.add('go');
+  const gone = () => el.remove(), go = () => { el.classList.add('go'); root.DeskSplash.at = performance.now(); if (typeof Sfx !== 'undefined') Sfx.intro(root.DeskSplash.at); };   // เสียงเปิดตัว (sound.js) เล่นตามจังหวะนี้
   // รอภาพ D ถอดเสร็จก่อนเริ่ม จะได้ไม่หล่นมาเป็นช่องว่าง · ช้าเกินหรือภาพเสียก็เริ่มเลย
   Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.decode())), new Promise(r => setTimeout(r, 500))]).then(go, go);
   el.addEventListener('animationend', e => { if (e.target === el) gone(); });
