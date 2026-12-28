@@ -217,7 +217,8 @@ label{display:grid;gap:6px;font-weight:500}
 #top .icb:not(#search .icb){width:50px;height:50px}
 #main,.main{padding:calc(var(--toph,100px) + 2px) 34px 44px 10px}
 :is(#main,.main) .it .ck{display:grid}:is(#main,.main):not(.picking) .it:not(:hover,:focus-within,.sel) .ck{opacity:.3}
-#fab{display:none}
+/* หน้าแรกไม่มีปุ่ม "เพิ่ม" ในแถบเครื่องมือ จึงใช้ปุ่มลอย หน้าอื่นใช้ปุ่มในแถบ */
+#fab{right:34px;bottom:30px}#app:not([data-v=home]) #fab{display:none;opacity:0;transform:scale(.4)}#app[data-v=home] #main{padding-bottom:116px}
 #selbar,#toast{left:50%;right:auto;translate:-50%;bottom:28px;margin-left:calc(var(--rail)/2)}
 #selbar{display:flex;align-items:center;padding:8px 12px 8px 24px;gap:14px;white-space:nowrap}#selbar .acts{display:flex}#selbar .acts button{display:flex;align-items:center;gap:8px;font-size:15px;padding:0 16px;min-height:46px;border-radius:23px}
 #toast{max-width:560px}

@@ -1,0 +1,10 @@
+/* ปุ่ม + ลอย: หน้าแรกมีทั้งคอมและมือถือ หน้าอื่นบนคอมใช้ปุ่ม "เพิ่ม" ในแถบเครื่องมือ */
+module.exports = async ({ p, ok, shot, click, vp }) => {
+  const pc = vp.width >= 900, wait = ms => p.waitForTimeout(ms), seen = () => p.evaluate(() => { const b = document.querySelector('#fab'), r = b.getBoundingClientRect(); return getComputedStyle(b).opacity === '1' && r.width > 0 && r.right <= innerWidth && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  const shown = async () => { for (let i = 0; i < 20; i++) { if (await seen()) return true; await wait(250); } return false; }; // เครื่องไม่มีการ์ดจอวาดช้า รอจนปุ่มขึ้นจริง
+  await click('#nav [data-v=home]'); ok('ปุ่ม +: เห็นและกดได้ในหน้าแรก', await shown()); await shot('fab-home');
+  ok('ปุ่ม +: เลื่อนสุดหน้าแล้วไม่บังอะไร', await p.evaluate(async () => { const m = document.querySelector('#main'); m.scrollTop = m.scrollHeight; await new Promise(r => setTimeout(r, 400)); const f = document.querySelector('#fab').getBoundingClientRect(); return f.width > 0 && [...m.querySelectorAll('button,.card,.it')].every(e => { const r = e.getBoundingClientRect(); return !r.width || r.right <= f.left || r.left >= f.right || r.bottom <= f.top || r.top >= f.bottom; }); })); await shot('fab-end');
+  await p.evaluate(() => { document.querySelector('#main').scrollTop = 0; }); await click('#fab'); await wait(500); ok('ปุ่ม +: เปิดกล่องเพิ่ม', await p.evaluate(() => document.querySelector('#dlg').open && !!document.querySelector('#dlg [data-act=updir]'))); await shot('fab-open'); await click('#dlg [data-act=close]'); await wait(500);
+  await click('#nav [data-v=files]'); await wait(1000); ok('ปุ่ม +: หน้าไฟล์มีปุ่มเพิ่มแบบเดียว ไม่ซ้ำ', await seen() === !pc && await p.evaluate(() => { const b = document.querySelector('#main .onlypc[data-act=new]'); return !!b && b.getBoundingClientRect().width > 0; }) === pc);
+  await click('#nav [data-v=home]'); await click('.fopen'); await wait(1000); ok('ปุ่ม +: ไม่ขึ้นในหน้าโฟกัส', !(await seen())); await click('#nav [data-v=home]'); ok('ปุ่ม +: กลับหน้าแรกแล้วขึ้นอีก', await shown());
+};
