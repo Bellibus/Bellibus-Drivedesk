@@ -2,7 +2,7 @@
    หลัก: ไม่มีคำสั่งลบถาวร · ก่อนแก้อะไร ตรวจกับ Drive สดทุกครั้ง ไม่เชื่อรายการที่จำไว้ในเครื่อง · อ่านไม่ได้ = ไม่ให้แก้ */
 (function (root) {
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
-const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 100;
+const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 500, MAX_EACH = 100;
 const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,viewedByMeTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
 const SHARE = 'id,name,mimeType,parents,webViewLink,shared,permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view)';
 const G = 'application/vnd.google-apps.', LINK = G + 'shortcut', MORE = 'id,name,mimeType,description,createdTime,viewedByMeTime,ownedByMe,trashed,lastModifyingUser(displayName),sharingUser(displayName),contentRestrictions(readOnly,systemRestricted),copyRequiresWriterPermission,writersCanShare,capabilities(canEdit,canComment,canCopy,canShare)';
@@ -155,11 +155,11 @@ function createOps({ drive, config, rootId }) {
   }
 
   /** ตรวจครบทุกรายการก่อน ผิดรายการเดียว = ไม่ทำสักรายการ */
-  async function preflight(g, ids, { moving = true, check } = {}) {
+  async function preflight(g, ids, { moving = true, check, tick, max = MAX_BATCH } = {}) {
     ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ');
-    if (ids.length > MAX_BATCH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_BATCH} รายการ ยังไม่ได้ทำรายการใด`);
-    const bad = [], items = [];
-    (await pool(ids, async id => { const f = await g.read(id); return { f, why: await g.reason(f, moving) || (check ? await check(f) : '') }; }, 6)).forEach((r, i) => {
+    if (ids.length > max) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${max} รายการ ยังไม่ได้ทำรายการใด`);
+    const bad = [], items = []; let k = 0;
+    (await pool(ids, async id => { const f = await g.read(id), v = { f, why: await g.reason(f, moving) || (check ? await check(f) : '') }; if (tick && ids.length > 20) tick(++k, ids.length, true); return v; }, 6)).forEach((r, i) => {
       if (r.error) { if (r.error.status === 401) throw r.error; bad.push(`“${ids[i]}” ${r.error.message}`); } else if (r.value.why) bad.push(`“${r.value.f.name}” ${r.value.why}`); else items.push(r.value.f); });
     if (bad.length) throw new DriveError('ยังไม่ได้ทำรายการใด: ' + bad.slice(0, 3).join(' · ') + (bad.length > 3 ? ` และอีก ${bad.length - 3} รายการ` : ''));
     return items;
@@ -175,7 +175,7 @@ function createOps({ drive, config, rootId }) {
     /** from = ต้องยังอยู่ในโฟลเดอร์นี้ ใช้กับการย้ายที่เสนอไว้ก่อนหน้า */
     async move(ids, to, on, from) {
       const g = guard(), ups = await g.target(to);
-      const items = await preflight(g, ids, { check: f => f.trashed ? 'อยู่ในถังขยะ' : from && f.parents[0] !== from ? 'ถูกย้ายไปที่อื่นแล้ว' : f.id === to || ups.has(f.id) ? 'ย้ายเข้าไปในตัวเองไม่ได้' : '' });
+      const items = await preflight(g, ids, { tick: on, check: f => f.trashed ? 'อยู่ในถังขยะ' : from && f.parents[0] !== from ? 'ถูกย้ายไปที่อื่นแล้ว' : f.id === to || ups.has(f.id) ? 'ย้ายเข้าไปในตัวเองไม่ได้' : '' });
       return each(items, f => shift(f, to, { drivedeskFrom: null, drivedeskAt: null }), on);
     },
     async rename(id, name) { const v = named(name), g = guard(), [f] = await preflight(g, [id], { moving: false }); return each([f], x => drive.patch(x.id, { name: v })); },
@@ -183,7 +183,7 @@ function createOps({ drive, config, rootId }) {
     async renameMany(list, on) {
       const want = new Map(list.map(x => [x.id, x])), key = s => s.normalize('NFC').toLowerCase();
       want.forEach(x => { if (!String(x.to || '').trim()) throw new DriveError('ยังไม่ได้ทำรายการใด: มีไฟล์ที่ยังไม่ได้ใส่ชื่อ'); });
-      const g = guard(), items = await preflight(g, [...want.keys()], { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : f.mimeType === FOLDER ? 'เป็นโฟลเดอร์' : f.name !== want.get(f.id).from ? 'ถูกเปลี่ยนชื่อไปแล้ว ตรวจรายการใหม่อีกครั้ง' : '' });
+      const g = guard(), items = await preflight(g, [...want.keys()], { max: MAX_EACH, moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : f.mimeType === FOLDER ? 'เป็นโฟลเดอร์' : f.name !== want.get(f.id).from ? 'ถูกเปลี่ยนชื่อไปแล้ว ตรวจรายการใหม่อีกครั้ง' : '' });
       const dirs = [...new Set(items.map(f => f.parents[0]))], near = await pool(dirs, p => drive.listAll(`'${p}' in parents and trashed = false`, null, 'id,name'), 4), lost = near.find(x => x.error); if (lost) throw lost.error;
       dirs.forEach((p, i) => { const seen = new Map(); near[i].value.forEach(f => { const w = want.get(f.id), k = key(w ? w.to : f.name); seen.set(k, [...seen.get(k) || [], f]); });
         items.forEach(f => { const to = want.get(f.id).to; if (f.parents[0] === p && (seen.get(key(to)) || []).some(x => x.id !== f.id)) throw new DriveError(`ยังไม่ได้ทำรายการใด: มีไฟล์ชื่อ “${to}” อยู่ในโฟลเดอร์นั้นแล้ว`); }); });
@@ -192,18 +192,24 @@ function createOps({ drive, config, rootId }) {
     /** “ลบ” = คลังเก็บของแอป (จำที่เดิม) หรือถังขยะของ Drive ตามที่ตั้งไว้ */
     async remove(ids, mode, on) {
       if (mode !== 'archive' && mode !== 'trash') throw new DriveError('ไม่รู้จักวิธีเก็บแบบนี้');
-      const g = guard(), arc = g.c.sys.archive, items = await preflight(g, ids, { check: async f => f.trashed ? 'อยู่ในถังขยะอยู่แล้ว' : (await g.up(f)).has(arc) ? 'อยู่ในคลังอยู่แล้ว' : '' });
+      const g = guard(), arc = g.c.sys.archive, items = await preflight(g, ids, { tick: on, check: async f => f.trashed ? 'อยู่ในถังขยะอยู่แล้ว' : (await g.up(f)).has(arc) ? 'อยู่ในคลังอยู่แล้ว' : '' });
       return each(items, f => mode === 'trash' ? drive.patch(f.id, { trashed: true }) : shift(f, arc, { drivedeskFrom: f.parents[0], drivedeskAt: String(Date.now()) }), on);
     },
     async restore(ids, on) {
       const g = guard(), arc = g.c.sys.archive;
-      const items = await preflight(g, ids, { check: async f => f.trashed || (await g.up(f)).has(arc) ? '' : 'ไม่ได้อยู่ในคลังหรือถังขยะ' });
-      return each(items, async f => {
+      const items = await preflight(g, ids, { tick: on, check: async f => f.trashed || (await g.up(f)).has(arc) ? '' : 'ไม่ได้อยู่ในคลังหรือถังขยะ' });
+      /* ถังขยะแสดงของในโฟลเดอร์ที่ถูกทิ้งด้วย กู้โฟลเดอร์ชั้นนอกก่อน ของข้างในมักกลับมาเอง จึงอ่านใหม่แล้วกู้เฉพาะที่ยังอยู่ในถัง */
+      const want = new Set(items.map(f => f.id)), over = new Map(), deep = []; for (const f of items) { const a = [...await g.up(f)].filter(p => want.has(p)); over.set(f.id, a); (deep[a.length] ||= []).push(f); }
+      const out = { done: [], failed: [] }, lost = new Set(); let n = 0;
+      for (const a of deep) if (a) { const r = await each(a, async f => {
+        if (over.get(f.id).some(p => lost.has(p))) throw new DriveError('โฟลเดอร์ที่ครอบอยู่กู้คืนไม่สำเร็จ');
+        if (over.get(f.id).length) { const now = await drive.get(f.id); return now.trashed ? drive.patch(f.id, { trashed: false }) : now; }
         if (f.trashed) return drive.patch(f.id, { trashed: false });
         let to = f.properties && f.properties.drivedeskFrom || rootId;
         try { await g.target(to); } catch (e) { if (e.status === 401 || e.status === 0) throw e; to = rootId; } // ที่เดิมหายไปหรือถูกล็อก ส่งไปชั้นบนสุด
         return shift(f, to, { drivedeskFrom: null, drivedeskAt: null });
-      }, on);
+      }, () => on && on(++n, items.length)); out.done.push(...r.done); out.failed.push(...r.failed); r.failed.forEach(x => lost.add(x.id)); }
+      return out;
     },
     async make(name, mimeType, parent) { const v = named(name), g = guard(); await g.target(parent, true); return drive.create({ name: v, mimeType, parents: [parent] }); },
     async copy(id) { const g = guard(), f = await g.read(id); let p = f.parents && f.parents[0] || rootId; try { await g.target(p); } catch (e) { if (e.status === 401 || e.status === 0) throw e; p = rootId; } return drive.copy(id, { name: 'สำเนาของ ' + f.name, parents: [p] }); },
@@ -222,14 +228,14 @@ function createOps({ drive, config, rootId }) {
       };
     },
     /** แชร์หลายไฟล์กับหลายคน ตรวจครบทุกไฟล์ก่อน แล้วบอกผลรายไฟล์ */
-    async shareMany(ids, emails, role, opt, on) { if (!ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); if (!emails.length) throw new DriveError('ใส่อีเมลก่อน'); const g = guard(), items = await preflight(g, ids, { moving: false, check: f => f.trashed ? 'อยู่ในถังขยะ' : '' });
+    async shareMany(ids, emails, role, opt, on) { if (!ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); if (!emails.length) throw new DriveError('ใส่อีเมลก่อน'); const g = guard(), items = await preflight(g, ids, { moving: false, max: MAX_EACH, check: f => f.trashed ? 'อยู่ในถังขยะ' : '' });
       return each(items, async f => { const bad = []; for (const m of emails) try { await drive.addPermission(f.id, m, role, opt); } catch (e) { if (e.status === 401) throw e; bad.push(`${m}: ${e.message}`); } if (bad.length) throw new DriveError(bad.join(' · ')); return f; }, on); },
     /** ลิงก์: role ว่าง = ปิด  โฟลเดอร์ที่มีของล็อกอยู่ข้างในเปิดไม่ได้ เพราะคนมีลิงก์จะเห็นของข้างในทั้งหมด */
     async shareLink(id, role) { if (role && !ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: !!role }); const old = (await drive.permissions(id)).filter(p => p.type === 'anyone');
       if (!role) { for (const p of old) await drive.dropPermission(id, p.id); return; } return old.length ? drive.setPermission(id, old[0].id, role) : drive.addLink(id, role); },
     async setRole(id, pid, role) { if (!ROLES.includes(role)) throw new DriveError('ไม่รู้จักสิทธิ์นี้'); const g = guard(); await preflight(g, [id], { moving: false }); return drive.setPermission(id, pid, role); },
     /** ทางลัด: ไม่แตะไฟล์ต้นทาง จึงทำกับไฟล์ของคนอื่นและของที่ล็อกได้ ตรวจแค่ปลายทาง */
-    async links(ids, to, on) { const g = guard(); await g.target(to); ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ'); if (ids.length > MAX_BATCH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_BATCH} รายการ ยังไม่ได้ทำรายการใด`);
+    async links(ids, to, on) { const g = guard(); await g.target(to); ids = [...new Set(ids)]; if (!ids.length) throw new DriveError('ยังไม่ได้เลือกรายการ'); if (ids.length > MAX_EACH) throw new DriveError(`ทำได้ครั้งละไม่เกิน ${MAX_EACH} รายการ ยังไม่ได้ทำรายการใด`);
       const r = await pool(ids, async id => { const f = await g.read(id); if (f.trashed) throw new DriveError(`“${f.name}” อยู่ในถังขยะ`); return f; }, 6), bad = r.find(x => x.error); if (bad) throw bad.error;
       return each(r.map(x => x.value), f => drive.create({ name: f.name, mimeType: LINK, parents: [to], shortcutDetails: { targetId: f.shortcutDetails ? f.shortcutDetails.targetId : f.id } }), on); },
     /** ค่าของไฟล์ที่แก้ได้จากหน้ารายละเอียด รับเฉพาะช่องที่รู้จัก */
@@ -282,6 +288,6 @@ function createConfig({ drive, onError }) {
 /** ทำพร้อมกันทีละ n รายการ ตัวที่ล้มไม่ทำให้ตัวอื่นหยุด */
 async function pool(a, fn, n) { const out = Array(a.length); let i = 0; await Promise.all(Array.from({ length: Math.min(n, a.length) }, async () => { while (i < a.length) { const k = i++; try { out[k] = { value: await fn(a[k], k) }; } catch (error) { out[k] = { error }; } } })); return out; }
 
-const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, FOLDER, LINK, CONFIG_NAME, FIELDS };
+const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, MAX_BATCH, FOLDER, LINK, CONFIG_NAME, FIELDS };
 if (typeof module !== 'undefined') module.exports = T; else root.DriveKit = T;
 })(typeof window === 'undefined' ? globalThis : window);
