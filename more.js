@@ -23,7 +23,7 @@ function sift(list, f, { chain, cat, now = Date.now() }) {
 }
 
 function createMore(o) {
-  const { $, $$, esc, ic, by, raw, dlg, shut, cancel, toast, run, fail, drive, ops, fresh, note, when, many, send, S, render, chain, catOf, cats, ctx, isOpen, off, why, path } = o;
+  const { $, $$, esc, ic, by, raw, dlg, shut, cancel, toast, run, fail, drive, ops, fresh, note, when, many, send, S, render, chain, catOf, cats, ctx, isOpen, off, why, isSys, path } = o;
   const here = id => isOpen() && ctx().id === id, sel = (id, v, a) => `<select id="${id}">${a.map(r => `<option value="${r[0]}"${r[0] === v ? ' selected' : ''}>${r[1]}</option>`).join('')}</select>`, wait = t => `<p class="mute load"><i class="spin"></i>${t}</p>`;
   const stamp = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }), size = b => !b ? '' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
   const oops = (e, s = '#err') => { const x = $(s); if (x) x.textContent = e.message; if (e.status === 401 || !x) fail(e); };
@@ -35,27 +35,47 @@ function createMore(o) {
   const acts = n => `<h3 class="moreh">เพิ่มเติม</h3><div class="acts2">${EXTRA(n).map(a => `<button data-act="do" data-do="${a[0]}"${a[3] ? ' disabled' : ''}>${ic(a[1])}${a[2]}</button>`).join('')}</div>`;
 
   /* ---------- แชร์ ---------- */
-  let people = [], link = '';
+  let people = [], link = '', going = null;
+  const wide = n => n.t === 'folder' ? 'ของทุกอย่างในโฟลเดอร์นี้' : 'ข้อมูลในไฟล์นี้', app = n => n.lk ? `“${n.n}” เป็นที่เก็บข้อมูลของแอปที่ใช้งานจริง` : `ใน “${n.n}” มีที่เก็บข้อมูลของแอปที่ใช้งานจริง`;
+  const giveable = n => n.t !== 'folder' && n.t !== 'link' && !why(n);
+  const nameOf = id => { const p = people.find(p => p.id === id) || {}; return p.emailAddress || p.displayName || 'บัญชีนี้'; }, shutTell = n => [`${app(n)} ถ้าแอปนั้นอ่านข้อมูลผ่านลิงก์นี้ ปิดแล้วแอปจะหยุดทำงาน`, 'ยืนยันปิดลิงก์'];
+  /** คำเตือนอยู่ท้ายกล่อง ไม่เปิดกล่องใหม่ สิ่งที่พิมพ์ไว้จึงไม่หาย  go ทำงานเมื่อกดยืนยันเท่านั้น */
+  function ask(text, yes, go) { const x = $('#sure'); if (!x) return; going = go; x.innerHTML = `<p>${esc(text)}</p><div class="row"><button type="button" class="btn q grow" data-act="sureno">ไม่ทำ</button><button type="button" class="btn grow" data-act="sureyes">${esc(yes)}</button></div>`; x.parentNode.classList.add('asking'); x.querySelector('button').focus(); }
+  function unask() { const x = $('#sure'); going = null; if (x) { x.innerHTML = ''; x.parentNode.classList.remove('asking'); } }
   const roleOf = r => (ROLE.find(x => x[0] === r) || [0, r])[1];
-  function permsHtml() { const a = people.filter(p => p.type !== 'anyone' && p.role !== 'owner'); return a.length ? a.map(p => `<div class="row pm">${ic('user')}<span class="grow">${esc(p.emailAddress || p.displayName || p.type)}</span><select data-ch="prole" data-p="${esc(p.id)}" aria-label="สิทธิ์ของ ${esc(p.emailAddress || p.displayName || '')}">${ROLE.map(r => `<option value="${r[0]}"${r[0] === p.role ? ' selected' : ''}>${r[1]}</option>`).join('')}${ROLE.some(r => r[0] === p.role) ? '' : `<option selected>${esc(p.role)}</option>`}</select><button type="button" class="icb" data-act="unshare" data-p="${esc(p.id)}" aria-label="เลิกแชร์กับ ${esc(p.emailAddress || p.displayName || '')}">${ic('x')}</button></div>`).join('') : '<p class="mute">ยังไม่ได้แชร์กับใคร</p>'; }
+  function permsHtml() { const a = people.filter(p => p.type !== 'anyone' && p.role !== 'owner'); return a.length ? a.map(p => p.pendingOwner ? `<div class="row pm">${ic('user')}<span class="grow">${esc(p.emailAddress || p.displayName || '')}<br><span class="mute sm">รอรับเป็นเจ้าของ ถ้าเขาไม่ได้รับอีเมล ให้คัดลอกลิงก์ไฟล์ส่งให้เขากดรับ</span></span><button type="button" class="btn q" data-act="keepown" data-p="${esc(p.id)}">ยกเลิกการโอน</button></div>` : `<div class="row pm">${ic('user')}<span class="grow">${esc(p.emailAddress || p.displayName || p.type)}</span><select data-ch="prole" data-p="${esc(p.id)}" aria-label="สิทธิ์ของ ${esc(p.emailAddress || p.displayName || '')}">${ROLE.map(r => `<option value="${r[0]}"${r[0] === p.role ? ' selected' : ''}>${r[1]}</option>`).join('')}${ROLE.some(r => r[0] === p.role) ? '' : `<option selected>${esc(p.role)}</option>`}</select><button type="button" class="icb" data-act="unshare" data-p="${esc(p.id)}" aria-label="เลิกแชร์กับ ${esc(p.emailAddress || p.displayName || '')}">${ic('x')}</button></div>`).join('') : '<p class="mute">ยังไม่ได้แชร์กับใคร</p>'; }
   const linkHtml = n => `<div class="row wrap">${sel('lrole', link, [['', 'เฉพาะคนที่เพิ่มไว้'], ...ROLE.map(r => [r[0], 'ทุกคนที่มีลิงก์ ' + r[1]])])}<button type="button" class="btn" data-act="linkset" id="linkset" disabled>เปลี่ยน</button></div><p class="sm mute" id="lnote">${link ? 'ตอนนี้ใครมีลิงก์ก็เปิดได้ โดยไม่ต้องเข้าสู่ระบบ' : 'ตอนนี้คนที่มีลิงก์แต่ไม่ได้อยู่ในรายชื่อจะเปิดไม่ได้'}</p>`;
+  const giveHtml = n => !giveable(n) || people.some(p => p.pendingOwner) ? '' : `<details><summary>โอนเจ้าของไฟล์ให้คนอื่น</summary><div class="gv"><label>อีเมลของเจ้าของใหม่<input class="in" id="tomail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="name@example.com"></label><button type="button" class="btn q" data-act="give">ส่งคำขอโอน</button><p class="sm mute">อีกฝ่ายต้องกดรับก่อน จึงจะเปลี่ยนเจ้าของ บัญชี Google ส่วนตัวโอนให้บัญชีที่ทำงานหรือสถานศึกษาไม่ได้</p></div></details>`;
   async function share(ids) {
-    const n = by(ids[0]), solo = ids.length === 1; ctx({ id: n.id, ids });
-    dlg('แชร์ ' + esc(many(ids)), `<label>อีเมล ใส่ได้หลายคน คั่นด้วยเว้นวรรค<input class="in" id="fmail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" data-focus placeholder="name@example.com" autocomplete="off"></label><label>สิทธิ์${sel('frole', 'reader', ROLE)}</label><label>ข้อความถึงผู้รับ (ไม่ใส่ก็ได้)<input class="in" id="fmsg" maxlength="500" autocomplete="off"></label><button type="button" class="tog" role="switch" aria-checked="true" id="fnote" data-act="sharenote">ให้ Google ส่งอีเมลแจ้ง<i></i></button><p class="err" id="err" role="alert"></p>${solo ? `<h3>ลิงก์</h3><div id="plink">${wait('กำลังดูลิงก์')}</div><button type="button" class="btn q" data-act="do" data-do="url">${ic('url')}คัดลอกลิงก์</button><h3>คนที่เข้าถึงได้</h3><div id="perms">${wait('กำลังดูว่าแชร์กับใครอยู่')}</div>` : ''}`, cancel + '<button class="btn">แชร์</button>', '', 'share');
+    const n = by(ids[0]), solo = ids.length === 1, sys = ids.map(by).filter(isSys); ctx({ id: n.id, ids }); going = null;
+    dlg('แชร์ ' + esc(many(ids)), `${sys.length ? `<p class="note" style="margin:0">${solo ? n.lk ? 'รายการนี้เป็นไฟล์ระบบของแอปที่ใช้งานจริง' : 'มีไฟล์ระบบของแอปที่ใช้งานจริงอยู่ข้างใน' : `ในนี้มีไฟล์ระบบของแอปที่ใช้งานจริง ${sys.length} รายการ`} แอปจะถามยืนยันก่อนเปลี่ยนสิทธิ์</p>` : ''}<label>อีเมล ใส่ได้หลายคน คั่นด้วยเว้นวรรค<input class="in" id="fmail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" data-focus placeholder="name@example.com" autocomplete="off"></label><label>สิทธิ์${sel('frole', 'reader', ROLE)}</label><label>ข้อความถึงผู้รับ (ไม่ใส่ก็ได้)<input class="in" id="fmsg" maxlength="500" autocomplete="off"></label><button type="button" class="tog" role="switch" aria-checked="true" id="fnote" data-act="sharenote">ให้ Google ส่งอีเมลแจ้ง<i></i></button><p class="err" id="err" role="alert"></p>${solo ? `<h3>ลิงก์</h3><div id="plink">${wait('กำลังดูลิงก์')}</div><button type="button" class="btn q" data-act="do" data-do="url">${ic('url')}คัดลอกลิงก์</button><h3>คนที่เข้าถึงได้</h3><div id="perms">${wait('กำลังดูว่าแชร์กับใครอยู่')}</div><div id="give"></div>` : ''}`, '<div id="sure" role="alert"></div>' + cancel + '<button class="btn">แชร์</button>', '', 'share');
     if (solo) await showPerms(n);
   }
+  const paint = n => { if (!$('#perms')) return; $('#perms').innerHTML = permsHtml(); $('#plink').innerHTML = linkHtml(n); const g = $('#give'), t = $('#tomail'), was = t ? t.value : ''; g.innerHTML = giveHtml(n); if (was && $('#tomail')) { $('#tomail').value = was; g.firstElementChild.open = true; } };
   async function showPerms(n) {
-    try { const a = await drive.permissions(n.id); if (!here(n.id) || !$('#perms')) return; people = a; link = (a.find(p => p.type === 'anyone') || { role: '' }).role; $('#perms').innerHTML = permsHtml(); $('#plink').innerHTML = linkHtml(n); }
+    try { const a = await drive.permissions(n.id); if (!here(n.id) || !$('#perms')) return; people = a; link = (a.find(p => p.type === 'anyone') || { role: '' }).role; paint(n); }
     catch (e) { if (here(n.id) && $('#perms')) { $('#perms').innerHTML = `<p class="err">ดูรายชื่อที่แชร์ไม่ได้: ${esc(e.message)}</p>`; $('#plink').innerHTML = ''; } if (e.status === 401) fail(e); }
   }
-  /** ทำกับสิทธิ์ แล้วอ่านรายชื่อจริงกลับมาแสดง */
-  async function perm(b, fn, log) { const n = by(ctx().id); b.disabled = true; $('#err').textContent = ''; try { await fresh(); await fn(n); note(log(n)); o.shared([n.id]); } catch (e) { oops(e); } if (here(n.id)) await showPerms(n); }
+  /** ทำกับสิทธิ์ แล้วอ่านรายชื่อจริงกลับมาแสดง  tell(n) = คำเตือนและชื่อปุ่ม ใช้กับไฟล์ระบบ หรือทุกไฟล์เมื่อ always */
+  async function perm(b, fn, log, tell, always) {
+    const n = by(ctx().id), go = async sure => { unask(); b.disabled = true; $('#err').textContent = ''; try { await fresh(); await fn(n, sure); note(log(n)); o.shared([n.id]); } catch (e) { if (e.reason === 'sure' && !sure && here(n.id)) { b.disabled = false; return ask(...tell(n), () => go(true)); } oops(e); } if (here(n.id)) await showPerms(n); };
+    $('#err').textContent = ''; return always || isSys(n) ? ask(...tell(n), () => go(true)) : go(false);
+  }
   async function submitShare(form) {
-    const { ids } = ctx(), m = emails($('#fmail').value), role = $('#frole').value, b = form.querySelector('.df .btn:last-child'), er = $('#err'); if (b.disabled) return;
+    const { ids } = ctx(), m = emails($('#fmail').value), role = $('#frole').value, b = form.querySelector('.df > .btn:last-child'), er = $('#err'); if (b.disabled) return; if (document.activeElement && document.activeElement.id === 'tomail') return give();
     if (m.bad.length) return er.textContent = `อีเมลนี้ไม่ถูกต้อง: ${m.bad.slice(0, 3).join(', ')}`; if (!m.ok.length) return er.textContent = 'ใส่อีเมลก่อน';
-    b.disabled = true; er.textContent = ''; const who = m.ok.length > 1 ? m.ok.length + ' คน' : m.ok[0], what = many(ids), opt = { quiet: $('#fnote').getAttribute('aria-checked') !== 'true', message: $('#fmsg').value.trim() };
-    try { await fresh(); const r = await ops().shareMany(ids, m.ok, role, opt); if (r.done.length) note(`แชร์ ${what} กับ ${m.ok.join(', ')}`); o.shared(ids); if (r.failed.length) { b.disabled = false; er.textContent = r.failed.slice(0, 3).map(x => `“${x.name}” ${x.error}`).join(' · '); return; } shut(); toast(`แชร์ ${what} กับ ${who} แล้ว`); }
-    catch (e) { b.disabled = false; oops(e); }
+    er.textContent = ''; const who = m.ok.length > 1 ? m.ok.length + ' คน' : m.ok[0], what = many(ids), opt = { quiet: $('#fnote').getAttribute('aria-checked') !== 'true', message: $('#fmsg').value.trim() }, sys = ids.map(by).filter(isSys);
+    const warn = () => ask(`${app(sys[0] || by(ids[0]))}${sys.length > 1 ? ` และยังมีอีก ${sys.length - 1} รายการ` : ''} ถ้าแชร์ ${m.ok.join(', ')} จะ${role === 'writer' ? 'เห็นและแก้' : 'เห็น'}${sys.length > 1 ? 'ข้อมูลเหล่านี้' : wide(sys[0] || by(ids[0]))}ได้`, 'ยืนยันแชร์', () => go(true));
+    const go = async sure => { unask(); b.disabled = true;
+      try { await fresh(); const r = await ops().shareMany(ids, m.ok, role, { ...opt, sure }); if (r.done.length) note(`แชร์ ${what} กับ ${m.ok.join(', ')}`); o.shared(ids); if (r.failed.length) { b.disabled = false; er.textContent = r.failed.slice(0, 3).map(x => `“${x.name}” ${x.error}`).join(' · '); return; } shut(); toast(`แชร์ ${what} กับ ${who} แล้ว`); }
+      catch (e) { b.disabled = false; if (e.reason === 'sure' && !sure) return warn(); oops(e); } };
+    return sys.length ? warn() : go(false);
+  }
+  function give() {
+    const m = emails($('#tomail').value), er = $('#err'), b = $('#give [data-act=give]'); if (b.disabled) return; if (m.bad.length || m.ok.length > 1) return er.textContent = m.bad.length ? `อีเมลนี้ไม่ถูกต้อง: ${m.bad[0]}` : 'โอนให้ได้ครั้งละหนึ่งคน'; if (!m.ok.length) return er.textContent = 'ใส่อีเมลของเจ้าของใหม่ก่อน';
+    const to = m.ok[0];
+    return perm(b, async n => { await ops().transfer(n.id, to); $('#tomail') && ($('#tomail').value = ''); }, n => `ขอโอน “${n.n}” ให้ ${to}`,
+      n => [`โอน “${n.n}” ให้ ${to}? เมื่อเขากดรับแล้ว ไฟล์จะย้ายออกจากไดรฟ์ของคุณและยกเลิกไม่ได้ คุณยังแก้ไขได้จนกว่าเขาจะถอนสิทธิ์ ก่อนเขากดรับยังยกเลิกได้`, 'ส่งคำขอโอน'], true);
   }
   async function copyUrl(ids) { const u = ids.map(i => by(i).url).filter(u => /^https:\/\/([\w-]+\.)*google\.com\//.test(u || '')); if (!u.length) return toast('ไฟล์นี้ไม่มีลิงก์'); try { await navigator.clipboard.writeText(u.join('\n')); toast('คัดลอกลิงก์แล้ว คนที่ยังไม่มีสิทธิ์จะเปิดไม่ได้จนกว่าจะแชร์'); } catch (e) { console.warn(e); dlg('ลิงก์', `<p class="mute">เบราว์เซอร์ไม่ให้คัดลอกเอง แตะค้างที่ลิงก์เพื่อคัดลอก</p><textarea class="in" rows="${Math.min(6, u.length + 1)}" readonly aria-label="ลิงก์">${esc(u.join('\n'))}</textarea>`); } }
 
@@ -128,8 +148,11 @@ function createMore(o) {
   const A = {
     shared: () => o.go('shared', { dir: 0, cat: null }), extgo: b => { state.delete(b.dataset.to); render(); }, fclear: () => { S.f = FILTER(); render(true); },
     sharenote: b => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'),
-    linkset: b => { const r = $('#lrole').value; perm(b, n => ops().shareLink(n.id, r), n => r ? `เปิดลิงก์ “${n.n}” ให้ทุกคนที่มีลิงก์ ${roleOf(r)}` : `ปิดลิงก์ “${n.n}”`); },
-    unshare: b => perm(b, n => ops().unshare(n.id, b.dataset.p), n => `เลิกแชร์ “${n.n}”`),
+    linkset: b => { const r = $('#lrole').value; perm(b, (n, s) => ops().shareLink(n.id, r, s), n => r ? `เปิดลิงก์ “${n.n}” ให้ทุกคนที่มีลิงก์ ${roleOf(r)}` : `ปิดลิงก์ “${n.n}”`,
+      n => r ? [`${app(n)} ถ้าเปิดลิงก์ ใครมีลิงก์ก็${r === 'writer' ? 'เห็นและแก้' : 'เห็น'}${wide(n)}ได้ โดยไม่ต้องเข้าสู่ระบบ`, 'ยืนยันเปลี่ยนลิงก์'] : shutTell(n)); },
+    sureyes: () => { const g = going; if (g) g(); }, sureno: () => { unask(); const n = by(ctx().id); if (n && ctx().ids && ctx().ids.length === 1) paint(n); }, give,
+    keepown: b => perm(b, (n, s) => ops().keepOwner(n.id, b.dataset.p, s), n => `ยกเลิกการโอน “${n.n}”`, n => [`${app(n)} ยกเลิกคำขอโอนเจ้าของใช่ไหม`, 'ยกเลิกการโอน']),
+    unshare: b => perm(b, (n, s) => ops().unshare(n.id, b.dataset.p, s), n => `เลิกแชร์ “${n.n}”`, n => [`${app(n)} ถ้าแอปนั้นใช้ ${nameOf(b.dataset.p)} อ่านข้อมูล ถอนแล้วแอปจะหยุดทำงาน`, 'ยืนยันถอนสิทธิ์']),
     verup: () => { pick.dataset.id = ctx().id; pick.click(); },
     verback: b => { const n = by(ctx().id), r = revs[b.dataset.i]; if (!r || tooBig(r)) return; shut(); run('กลับไปใช้เวอร์ชันเก่าของ', `“${n.n}”`, async () => one(await put(n, await ops().old(n.id, r.id)), raw(n.id))); },
     versave: b => { const n = by(ctx().id), r = revs[b.dataset.i], f = raw(n.id); if (!r || tooBig(r)) return; const x = extOf(n.n), name = (x ? n.n.slice(0, -x.length - 1) : n.n) + ` (เวอร์ชัน ${new Date(r.modifiedTime).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })})` + (x ? '.' + x : ''); shut(); run('สร้างไฟล์จากเวอร์ชัน', `“${name}”`, async () => { const file = new File([await ops().old(n.id, r.id)], name, { type: f.mimeType }); return one(await send(await ops().uploader().open(file, f.parents[0]), file, () => {})); }); },
@@ -140,10 +163,10 @@ function createMore(o) {
   const submit = async (k, form) => { const b = form.querySelector('.btn:not([type=button])'); if (k === 'share') return submitShare(form); if (k === 'talk') { const t = form.querySelector('textarea'); return speak(b, { cid: form.dataset.c, text: t.value }, t); } if (k === 'info' && await save(b, { description: $('#fdesc').value }, 'แก้คำอธิบาย')) toast('บันทึกคำอธิบายแล้ว'); };
   function change(t) {
     if (t.id === 'lrole') { const v = t.value, n = by(ctx().id); $('#linkset').disabled = v === link; if (v !== link) $('#lnote').textContent = !v ? 'กด “เปลี่ยน” เพื่อปิดลิงก์ คนที่อยู่ในรายชื่อยังเปิดได้เหมือนเดิม' : (n.t === 'folder' ? 'ใครมีลิงก์จะเห็นของในโฟลเดอร์นี้ทั้งหมด รวมโฟลเดอร์ย่อย' : 'ใครมีลิงก์จะเปิดได้โดยไม่ต้องเข้าสู่ระบบ') + ' ตรวจว่าไม่มีข้อมูลผู้ป่วยก่อนกด “เปลี่ยน”'; return true; }
-    const c = t.dataset.ch || ''; if (c === 'prole') { const v = t.value; perm(t, n => ops().setRole(n.id, t.dataset.p, v), n => `เปลี่ยนสิทธิ์ใน “${n.n}” เป็น ${roleOf(v)}`); return true; }
+    const c = t.dataset.ch || ''; if (c === 'prole') { const v = t.value; perm(t, (n, s) => ops().setRole(n.id, t.dataset.p, v, s), n => `เปลี่ยนสิทธิ์ใน “${n.n}” เป็น ${roleOf(v)}`, n => [`${app(n)} ${v === 'writer' ? `ถ้าเปลี่ยน ${nameOf(t.dataset.p)} จะแก้${wide(n)}ได้` : `ถ้าแอปนั้นใช้ ${nameOf(t.dataset.p)} บันทึกข้อมูล เปลี่ยนแล้วแอปจะบันทึกไม่ได้`}`, 'ยืนยันเปลี่ยนสิทธิ์']); return true; }
     if (c.startsWith('f-')) { S.f[c.slice(2)] = t.value; S.lim = 120; render(true); return true; } return false;
   }
-  return { acts, has: k => Object.hasOwn(act, k), act: (k, ids) => act[k](ids), A, submit, change, follow, grab, real: origin, makeLinks, extra, pending, pic, thumbs, lost, bar, sift: a => sift(a, S.f, { chain, cat: n => (catOf(n) || {}).id }), filtering: () => active(S.f) };
+  return { acts, shutTell, has: k => Object.hasOwn(act, k), act: (k, ids) => act[k](ids), A, submit, change, follow, grab, real: origin, makeLinks, extra, pending, pic, thumbs, lost, bar, sift: a => sift(a, S.f, { chain, cat: n => (catOf(n) || {}).id }), filtering: () => active(S.f) };
 }
 const X = { createMore, ICONS, FILTER, emails, target, sift };
 if (typeof module !== 'undefined') module.exports = X; else root.DeskMore = X;

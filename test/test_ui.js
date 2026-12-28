@@ -36,7 +36,7 @@ async function run(b, k, vp, o = {}) {
   if (process.env.PUSH) { await require('./ui_push')({ p, c, w, ok, shot, click, toast, k }); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const until = async f => { for (let i = 0; i < 40; i++) { if (f()) return true; await p.waitForTimeout(250); } return false; }; // รอผลที่บันทึกลง Drive
   const sorts = () => require('./ui_sort')({ p, w, ok, shot, click, until }); if (process.env.SORT) { await sorts(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
-  const outs = () => require('./ui_share')({ p, w, ok, shot, click, toast, until }); if (process.env.SHARE) { await outs(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
+  const outs = () => require('./ui_share')({ p, w, ok, shot, click, toast, until, row }); if (process.env.SHARE) { await outs(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const sums = () => require('./ui_overview')({ p, w, ok, shot, click }); if (process.env.SUM) { await sums(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const rots = () => require('./ui_rot')({ p, w, ok, shot, click, toast, until, row }); if (process.env.ROT) { await rots(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }
   const rooms = () => require('./ui_room')({ p, w, k, ok, shot, click, until }); if (process.env.ROOM) { await rooms(); ok('ไม่มี error', !er.length); er.length && console.log(er.slice(0, 6)); return c.close(); }

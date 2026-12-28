@@ -54,7 +54,7 @@ function createShare(h) {
   const chip = (t, c = '') => `<span class="rw ${c}">${esc(t)}</span>`;
   const chips = e => e.ps.slice(0, 4).map(p => isPub(p) ? chip((p.allowFileDiscovery ? 'ใครก็ค้นเจอและ' : 'ใครมีลิงก์ก็') + does(p.role), p.role === 'writer' || p.allowFileDiscovery ? 'w-pub' : 'w-dup') : chip(`${label(p)} ${does(p.role)}`)).join('') + (e.ps.length > 4 ? chip(`และอีก ${num(e.ps.length - 4)} คน`) : '') + (e.inner ? chip(`รวมของข้างใน ${num(e.inner)} รายการ`) : '');
   function row(e, close) {
-    const f = e.f, n = by(f.id), w = n ? h.why(n) : 'อยู่นอกส่วนที่แอปจัดการ', b = (act, i, t) => `<button class="btn q" data-act="${act}" data-id="${esc(f.id)}">${ic(i)}${t}</button>`, out = google(f.webViewLink) ? `<a class="btn q" href="${esc(f.webViewLink)}" target="_blank" rel="noopener noreferrer">${ic('ext')}เปิดใน Drive</a>` : '';
+    const f = e.f, n = by(f.id), w = n ? h.whyShare(n) : 'อยู่นอกส่วนที่แอปจัดการ', b = (act, i, t) => `<button class="btn q" data-act="${act}" data-id="${esc(f.id)}">${ic(i)}${t}</button>`, out = google(f.webViewLink) ? `<a class="btn q" href="${esc(f.webViewLink)}" target="_blank" rel="noopener noreferrer">${ic('ext')}เปิดใน Drive</a>` : '';
     return `<section class="card rotc">${n ? h.item(n, { path: 1, norot: 1, plain: 1 }) : `<div class="it">${h.badge({ t: h.kind(f) })}<div class="grow"><div class="nm">${esc(f.name)}</div></div></div>`}<div class="rws">${chips(e)}${n && n.ia ? chip('อยู่ในคลังเก็บ แต่ยังเปิดได้') : ''}</div>${w ? `<p class="mute sm outw">เปลี่ยนสิทธิ์ในแอปไม่ได้ เพราะ${esc(w)}</p>` : ''}<div class="rbs">${w ? out : (close ? b('outclose', 'lock', 'ปิดลิงก์') : '') + b('outsee', 'people', 'ดูและแก้สิทธิ์')}</div></section>`;
   }
   const cards = (a, close) => `<div class="rots">${a.slice(0, S.lim).map(e => row(e, close)).join('')}</div>` + h.rest(a);
@@ -75,11 +75,13 @@ function createShare(h) {
     return nav + bad + (PART[S.tab.out] || PART.pub)(res) + '<p class="mute sm outf">ตรวจเฉพาะไฟล์ที่คุณเป็นเจ้าของ ไฟล์ Google ที่เคยสั่ง “เผยแพร่ไปยังเว็บ” ไม่อยู่ในรายการนี้</p>';
   }
   /** ปิดลิงก์แล้วย้อนกลับได้ คนที่มีชื่ออยู่ยังเปิดได้เหมือนเดิม */
-  const flip = (id, role, was) => { const n = by(id); if (!n || h.blocked([id])) return; return h.run(role ? 'เปิดลิงก์' : 'ปิดลิงก์', `“${n.n}”`, async () => { const f = h.raw(id); await h.ops().shareLink(id, role); await changed([id]); return { done: [{ before: f, after: { ...f, shared: role ? true : (files.find(x => x.id === id) || f).shared } }], failed: [] }; }, { ids: [id], undo: role ? null : () => flip(id, was) }); };
+  const flip = (id, role, was, sure) => { const n = by(id); if (!n || h.blocked([id], h.whyShare)) return; return h.run(role ? 'เปิดลิงก์' : 'ปิดลิงก์', `“${n.n}”`, async () => { const f = h.raw(id); await h.ops().shareLink(id, role, sure); await changed([id]); return { done: [{ before: f, after: { ...f, shared: role ? true : (files.find(x => x.id === id) || f).shared } }], failed: [] }; }, { ids: [id], undo: role ? null : () => flip(id, was, '', sure) }); };
+  /* ไฟล์ระบบ: บอกผลที่จะตามมาก่อน แล้วรอให้กดยืนยัน */
+  const close = id => { const e = res && res.pub.find(x => x.f.id === id), n = by(id); if (!e || !n) return; if (!h.isSys(n)) return flip(id, '', e.ps[0].role); const [t, yes] = h.shutTell(n); h.dlg(`ปิดลิงก์ “${esc(n.n)}”`, `<p>${esc(t)}</p>`, `<button type="button" class="btn q" data-act="close">ไม่ทำ</button><button type="button" class="btn" data-act="outsure" data-id="${esc(id)}">${yes}</button>`); };
   return {
     page, changed, forget() { files = res = null; at = 0; err = ''; epoch++; },
     acts: { outscan: async () => { try { await h.fresh(); } catch (e) { return h.fail(e); } load(); show(); }, outwho: b => { S.who = b.dataset.k; S.lim = 120; h.render(true); }, outsee: (b, id) => h.share(id),
-      outclose: (b, id) => { const e = res && res.pub.find(x => x.f.id === id); if (e) flip(id, '', e.ps[0].role); } }
+      outclose: (b, id) => close(id), outsure: (b, id) => { const e = res && res.pub.find(x => x.f.id === id); h.shut(); if (e) flip(id, '', e.ps[0].role, true); } }
   };
 }
 const X = { scan, label, createShare };

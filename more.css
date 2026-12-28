@@ -13,3 +13,7 @@ form[data-form=talk],form[data-form=info]{display:grid;gap:10px;justify-items:st
 :is(#inf,.was-inf){display:grid;gap:14px}:is(#inf,.was-inf) h3,:is(#inf,.was-inf) .kv{margin:0}
 /* แถบที่บอกว่าแปลประโยคค้นหาว่าอย่างไร (ask.js) */
 .askbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 14px}.askbar b{overflow-wrap:anywhere}.askbar .chip[aria-pressed=false]{text-decoration:line-through;opacity:.65}.askbar .lnk{min-height:42px;padding:0 6px;background:none;color:var(--mute,inherit);font:500 14px var(--font);text-decoration:underline;text-underline-offset:3px}
+
+/* คำเตือนก่อนเปลี่ยนสิทธิ์ อยู่ท้ายกล่องแทนปุ่มเดิม · โอนเจ้าของ */
+.df.asking>.btn{display:none}#sure{flex:1 1 100%;min-width:0}#sure:empty{display:none}#sure p{margin:0 0 12px;overflow-wrap:anywhere}#sure .row{gap:10px}#sure .btn{flex:1}
+.gv{display:grid;gap:10px;justify-items:start}.gv label{width:100%}.gv p{margin:0}.pm .btn{white-space:nowrap}
