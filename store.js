@@ -19,7 +19,7 @@ function build(raw, cfg, rootId, more) {
   const nodes = [], map = new Map(), kids = new Map(), holds = new Set();
   const add = (f, p, up, arch) => {
     const own = f.ownedByMe ? 'me' : (f.owners && f.owners[0] && f.owners[0].displayName) || 'คนอื่น', t = kind(f), lk = !!(up && up.lk) || lockIds.has(f.id);
-    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, tc: Math.max(Date.parse(f.createdTime) || 0, Date.parse(f.viewedByMeTime) || 0), md5: f.md5Checksum, url: f.webViewLink };
+    const n = { id: f.id, t, n: f.name, p, mb: (+f.size || 0) / 1e6, at: Date.parse(f.modifiedTime) || 0, own, lk, ia: !!arch || !!(up && up.ia), star: f.starred || pins.has(f.id) ? 1 : 0, up: Date.parse(f.createdTime) || 0, tc: Math.max(Date.parse(f.createdTime) || 0, Date.parse(f.viewedByMeTime) || 0), md5: f.md5Checksum, url: f.webViewLink };
     if (LIVE.test(f.mimeType)) n.run = 1; if (f.sharedWithMeTime) n.sh = Date.parse(f.sharedWithMeTime) || 1; if (f.shared) n.pub = 1; if (t === 'link') { const d = f.shortcutDetails || {}; n.to = d.targetId; n.tt = kind({ mimeType: d.targetMimeType, name: f.name }); }
     if (arch) n.arch = arch;
     const cat = fileCat[f.id] || main[f.id] || (p === 0 ? (lk ? 'sys' : t === 'folder' ? 'unsure' : null) : null); if (cat && p === 0) n.cat = cat;
