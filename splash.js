@@ -13,12 +13,16 @@ if (el) {
   let tone = ''; try { tone = localStorage.getItem('bellibus-tone') || ''; } catch (_) { /* อ่านไม่ได้ = สว่าง */ }
   const h = new Date().getHours(); if (tone === 'night' || (tone === 'clock' && (h < 6 || h >= 18))) el.classList.add('dark');
   el.insertAdjacentHTML('beforeend', mark());
-  const gone = () => el.remove(), go = () => { el.classList.add('go'); root.DeskSplash.at = performance.now(); if (typeof Sfx !== 'undefined') Sfx.intro(root.DeskSplash.at); };   // เสียงเปิดตัว (sound.js) เล่นตามจังหวะนี้
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, gone = () => el.remove(), go = () => { el.classList.add('go'); root.DeskSplash.at = performance.now(); setTimeout(pause, calm ? 1000 : HOLD); if (typeof Sfx !== 'undefined') Sfx.intro(root.DeskSplash.at); };   // เสียงเปิดตัว (sound.js) เล่นตามจังหวะนี้
   // รอภาพ D ถอดเสร็จก่อนเริ่ม จะได้ไม่หล่นมาเป็นช่องว่าง · ช้าเกินหรือภาพเสียก็เริ่มเลย
   Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.decode())), new Promise(r => setTimeout(r, 500))]).then(go, go);
+  /* แอปยังโหลดไม่เสร็จตอนถึงจังหวะเฟด: ค้างโลโก้ไว้ก่อน ไม่เช่นนั้นข้างหลังเป็นพื้นเปล่า · พร้อม = app.js ใส่การ์ดใน #gate แล้ว */
+  const gate = document.getElementById('gate'), HOLD = 2300, CAP = 15000; let tap = false, held = false;   // splash.js อยู่ท้ายหน้า #gate จึงมีแล้ว
+  const ready = () => !gate || gate.childElementCount > 0, free = () => { held = false; el.classList.remove('hold'); setTimeout(gone, 3000); };   // กันค้าง ไม่ว่าเกิดอะไรขึ้นต้องเข้าแอปได้
+  const pause = () => { if (ready()) return free(); held = true; el.classList.add('hold', 'late'); setTimeout(() => held && free(), CAP); };
+  const see = new MutationObserver(() => { if (!ready()) return; see.disconnect(); if (tap) el.classList.add('bye'); if (held) free(); }); if (!ready()) see.observe(gate, { childList: true });
   el.addEventListener('animationend', e => { if (e.target === el) gone(); });
-  el.addEventListener('pointerdown', () => el.classList.add('bye'));   // แตะเพื่อข้าม
-  setTimeout(gone, 6000);   // กันค้าง ไม่ว่าเกิดอะไรขึ้นต้องเข้าแอปได้
+  el.addEventListener('pointerdown', () => { tap = true; if (ready()) el.classList.add('bye'); });   // แตะเพื่อข้าม · แอปยังไม่พร้อมก็จำไว้ แล้วข้ามให้ทันทีที่พร้อม
 }
 document.querySelectorAll('.logo').forEach(e => { e.innerHTML = mark(); });
 root.DeskSplash = { mark };

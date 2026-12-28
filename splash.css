@@ -21,6 +21,8 @@
 #splash.go{animation:sp-out .6s 2.46s cubic-bezier(.4,0,.3,1) forwards}#splash.go .mark{animation:sp-lift .34s 2.34s ease forwards}
 /* แอปข้างหลังขยับเข้ามารับพอดีกับที่ฉากเปิดละลายออก */
 #splash.go~#app :is(#body,#rail,#gate .card){animation:sp-in .46s 2.6s cubic-bezier(.22,.8,.3,1) backwards}#splash.bye~#app :is(#body,#rail,#gate .card){animation:sp-in2 .4s cubic-bezier(.22,.8,.3,1)}
+/* แอปยังไม่พร้อม: หยุดค้างที่โลโก้เต็มตัวก่อนเฟด · การ์ดที่มาทีหลังขึ้นพร้อมจังหวะเฟด ไม่รอครบ 2.6 วินาทีซ้ำ */
+#splash.hold,#splash.hold .mark,#splash.hold~#app :is(#body,#rail){animation-play-state:paused!important}#splash.go.late~#app #gate .card{animation-delay:.3s}
 @keyframes sp-in{from{opacity:0;transform:translateY(24px) scale(.96)}}@keyframes sp-in2{from{opacity:0;transform:translateY(16px) scale(.98)}}
 #splash.bye{animation:sp-out .32s ease forwards;pointer-events:none}
 @keyframes sp-back{from{transform:scale(.86) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
