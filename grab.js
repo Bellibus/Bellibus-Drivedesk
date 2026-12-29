@@ -1,5 +1,5 @@
-/* grab.js — โหลดไฟล์จากลิงก์ Drive ที่คนอื่นให้มา: วางลิงก์ สแกน QR ด้วยกล้อง หรืออ่าน QR จากรูป แล้วเลือกโหลดหรือโหลดทั้งหมด
-   อ่านอย่างเดียว ไม่เพิ่มอะไรลง Drive ของผู้ใช้ และไม่จดลงดัชนี รายการอยู่ในหน่วยความจำของหน้านี้เท่านั้น
+/* grab.js — เก็บไฟล์จากลิงก์ Drive ที่คนอื่นให้มาเข้า Drive ของผู้ใช้: วางลิงก์ สแกน QR ด้วยกล้อง หรืออ่าน QR จากรูป แล้วเลือกไฟล์และที่เก็บ
+   ไฟล์นี้อ่านอย่างเดียว ตอนเก็บส่งต่อให้ ops.take ใน drive.js  ไม่มีการโหลดลงเครื่อง
    ภาพจากกล้องและรูปอ่านในเครื่อง ไม่ส่งไปไหน */
 (function (root) {
 const G = 'application/vnd.google-apps.', FOLDER = G + 'folder', LINK = G + 'shortcut', MAXN = 5000, ID = /^[\w-]{10,}$/;
@@ -20,7 +20,7 @@ function parse(text) {
   return out;
 }
 
-/** รายการของลิงก์ชุดหนึ่ง อ่านทีละโฟลเดอร์เมื่อเปิด   api = drive.linked(keys)   map ใช้กับ DeskDown.plan ได้ตรงๆ */
+/** รายการของลิงก์ชุดหนึ่ง อ่านทีละโฟลเดอร์เมื่อเปิด   api = drive.linked(keys)   parents ในแผนที่ = โฟลเดอร์ในลิงก์ */
 function createTree({ api, keys, pool, no = () => false }) {
   const map = new Map(), kids = new Map(), roots = [], picked = new Set(), busy = new Map();
   const learn = f => { if (f.resourceKey) keys.set(f.id, f.resourceKey); const s = f.shortcutDetails; if (s && s.targetResourceKey) keys.set(s.targetId, s.targetResourceKey); };
@@ -41,7 +41,7 @@ function createTree({ api, keys, pool, no = () => false }) {
     })().finally(() => busy.delete(id));
     busy.set(id, p); return p;
   }
-  /** อ่านโฟลเดอร์ให้ครบทุกชั้นก่อนโหลด อ่านไม่ครบ = โยน error ไม่ให้ได้ zip ที่ขาดไฟล์โดยไม่บอก */
+  /** อ่านโฟลเดอร์ให้ครบทุกชั้นก่อนโหลด อ่านไม่ครบ = โยน error ไม่ให้ได้ของที่ขาดไฟล์โดยไม่บอก */
   async function whole(ids, on, alive = () => true) {
     let next = ids.filter(i => map.get(i).mimeType === FOLDER), n = ids.length;
     while (next.length) { const r = await pool(next, async i => { if (!alive()) return []; const a = await read(i); n += a.length; on && on(n); if (n > MAXN + 1000) throw new LinkError(`มีไฟล์มากกว่า ${MAXN.toLocaleString('th-TH')} ไฟล์ เลือกโฟลเดอร์ที่เล็กกว่านี้`); return a; }, 4), e = r.find(x => x.error); if (e) throw e.error; next = r.flatMap(x => x.value).filter(i => map.get(i).mimeType === FOLDER); }
@@ -59,15 +59,15 @@ const why = e => e.status === 404 ? 'เปิดลิงก์ไม่ได�
 
 /* ---------- หน้าจอ ---------- */
 function createGrab(h) {
-  const { $, esc, ic, dlg, shut, drive, down } = h, num = n => n.toLocaleString('th-TH');
-  let text = '', tree = null, own = null, at = '', bad = [], pdf = false, seq = 0, cam = null, qr = null; const here = n => n === seq && h.isOpen();
-  const no = f => f.mimeType === FOLDER ? '' : root.DeskDown.how(f).no || '', wait = t => `<p class="mute load" role="status"><i class="spin"></i><span id="lkw">${t}</span></p>`;
+  const { $, esc, ic, dlg, shut, drive } = h, num = n => n.toLocaleString('th-TH');
+  let text = '', tree = null, own = null, at = '', bad = [], put = null, seq = 0, cam = null, qr = null; const here = n => n === seq && h.isOpen();
+  const no = f => f.mimeType === LINK ? 'ทางลัดไปหาของที่อยู่ในลิงก์นี้แล้ว' : f.mimeType !== FOLDER && f.capabilities && f.capabilities.canCopy === false ? 'เจ้าของไม่อนุญาตให้ทำสำเนา' : '', wait = t => `<p class="mute load" role="status"><i class="spin"></i><span id="lkw">${t}</span></p>`;
   const stop = () => { if (cam) { cam.getTracks().forEach(t => t.stop()); cam = null; } }; $('#dlg').addEventListener('close', () => { stop(); seq++; }); document.addEventListener('visibilitychange', () => { if (document.hidden && cam) { stop(); ask('กล้องหยุดตอนสลับไปแอปอื่น กดสแกนอีกครั้ง'); } });
 
   /** หน้าแรก: ช่องวางลิงก์   err = เหตุผลที่ยังเปิดไม่ได้   go = ลิงก์ที่ต้องให้ผู้ใช้เปิดเอง */
   function ask(err = '', go = '') {
     stop(); seq++;
-    dlg('โหลดจากลิงก์', `<p class="mute" style="margin:0">ใช้กับลิงก์ Google Drive ที่คนอื่นส่งมา เลือกโหลดบางไฟล์หรือทั้งหมดได้</p><label>ลิงก์<textarea class="in" id="lkurl" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://drive.google.com/...">${esc(text)}</textarea></label><p class="err" id="err" role="alert">${esc(err)}</p>${go ? `<a class="btn q" href="${esc(go)}" target="_blank" rel="noopener noreferrer">${ic('ext')}เปิดลิงก์</a>` : ''}<div class="acts2 lk3">${navigator.clipboard && navigator.clipboard.readText ? `<button type="button" data-act="lkpaste">${ic('copy')}วางลิงก์</button>` : ''}<button type="button" data-act="lkscan">${ic('qr')}สแกน QR</button><button type="button" data-act="lkpic">${ic('image')}QR จากรูป</button></div><input type="file" id="lkfile" accept="image/*" hidden>`, h.cancel + '<button class="btn">ดูไฟล์</button>', '', 'link');
+    dlg('เก็บไฟล์จากลิงก์', `<p class="mute" style="margin:0">ใช้กับลิงก์ Google Drive ที่คนอื่นส่งมา เลือกเก็บบางไฟล์หรือทั้งหมดเข้า Drive ของคุณได้เลย</p><label>ลิงก์<textarea class="in" id="lkurl" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://drive.google.com/...">${esc(text)}</textarea></label><p class="err" id="err" role="alert">${esc(err)}</p>${go ? `<a class="btn q" href="${esc(go)}" target="_blank" rel="noopener noreferrer">${ic('ext')}เปิดลิงก์</a>` : ''}<div class="acts2 lk3">${navigator.clipboard && navigator.clipboard.readText ? `<button type="button" data-act="lkpaste">${ic('copy')}วางลิงก์</button>` : ''}<button type="button" data-act="lkscan">${ic('qr')}สแกน QR</button><button type="button" data-act="lkpic">${ic('image')}QR จากรูป</button></div><input type="file" id="lkfile" accept="image/*" hidden>`, h.cancel + '<button class="btn">ดูไฟล์</button>', '', 'link');
   }
   /** รับข้อความจากทุกทาง */
   function take(t, from = '') {
@@ -77,10 +77,10 @@ function createGrab(h) {
     ask(from ? `QR นี้ไม่ใช่ลิงก์: ${text.slice(0, 80)}` : text ? 'ไม่พบลิงก์ในข้อความนี้' : 'วางลิงก์ก่อน');
   }
   async function load(ids) {
-    stop(); const me = ++seq; dlg('โหลดจากลิงก์', wait('กำลังเปิดลิงก์'), h.cancel);
+    stop(); const me = ++seq; dlg('เก็บไฟล์จากลิงก์', wait('กำลังเปิดลิงก์'), h.cancel);
     try {
       await h.fresh(); const keys = new Map(), api = drive.linked(keys), t = createTree({ api, keys, pool: h.pool, no }); t.api = api; const b = await t.open(ids); if (!here(me)) return;
-      if (!t.roots.length) return ask(b[0]); tree = t; own = h.shelf(); bad = b; pdf = false; at = ''; const only = t.roots.length === 1 && t.map.get(t.roots[0]); if (only && only.mimeType !== FOLDER && !no(only)) t.picked.add(only.id);
+      if (!t.roots.length) return ask(b[0]); tree = t; own = h.shelf(); bad = b; at = ''; const only = t.roots.length === 1 && t.map.get(t.roots[0]); if (only && only.mimeType !== FOLDER && !no(only)) t.picked.add(only.id);
       await into(only && only.mimeType === FOLDER ? only.id : '');
     } catch (e) { if (here(me)) { ask(why(e)); if (e.status === 401) h.fail(e); } }
   }
@@ -98,27 +98,47 @@ function createGrab(h) {
     return `<div class="it" data-lk="${esc(id)}"><button class="ck" role="checkbox" aria-checked="${n ? 'false' : tree.on(id)}" data-act="lktick" data-to="${esc(id)}" aria-label="เลือก ${esc(f.name)}"${n ? ' disabled' : ''}></button><button class="open" data-act="${dir ? 'lkin' : 'lktick'}" data-to="${esc(id)}"${n ? ' disabled' : ''}><span class="fi" style="--c:${t[2]}">${ic(t[1])}</span><span class="grow"><span class="nm">${esc(f.name)}</span><span class="meta"><span>${n ? esc(n) : [t[0], sz, h.when(Date.parse(f.modifiedTime))].filter(Boolean).join(' · ')}</span><span class="lks"></span></span>${dupText(id) ? `<span class="lkdup${exact(id) ? ' x' : ''}">${ic('copy')}<span>${esc(dupText(id))}</span></span>` : ''}</span></button></div>`;
   }
   function list(msg) {
-    const a = items(), f = at && tree.map.get(at), d = a.filter(exact).length, g = a.some(i => { const m = tree.map.get(i).mimeType; return m.startsWith(G) && m !== FOLDER && !no(tree.map.get(i)); }) || pdf;
-    dlg(f ? esc(f.name) : tree.roots.length > 1 ? `ลิงก์ ${num(tree.roots.length)} รายการ` : 'ไฟล์จากลิงก์', crumbs() + (bad.length && !at ? `<p class="note" style="margin:0"><b>เปิดไม่ได้ ${num(bad.length)} ลิงก์</b><br>${[...new Set(bad)].map(esc).join('<br>')}</p>` : '') + (msg || (a.length ? `${a.length > 1 ? `<div class="row wrap lkh"><span class="grow mute">${num(a.length)} รายการ${d ? ` มีแล้ว ${num(d)}` : ''}</span>${d && able().some(i => !exact(i)) ? '<button class="btn q" data-act="lknew">เลือกที่ยังไม่มี</button>' : ''}<button class="btn q" data-act="lkall"></button></div>` : ''}<div class="list">${a.map(row).join('')}</div>${g ? `<label>ไฟล์ Google โหลดเป็น<select id="lkas"><option value="">Word, Excel, PowerPoint</option><option value="1"${pdf ? ' selected' : ''}>PDF</option></select></label>` : ''}` : '<p class="mute">ไม่มีไฟล์ในโฟลเดอร์นี้ที่บัญชีของคุณเปิดได้</p>')),
-      `<button class="btn q" data-act="lkback">${ic('back')}ลิงก์อื่น</button><button class="btn" data-act="lkget" id="lkget"></button>`, 'lkd'); paint();
+    const a = items(), f = at && tree.map.get(at), d = a.filter(exact).length;
+    dlg(f ? esc(f.name) : tree.roots.length > 1 ? `ลิงก์ ${num(tree.roots.length)} รายการ` : 'ไฟล์จากลิงก์', crumbs() + (bad.length && !at ? `<p class="note" style="margin:0"><b>เปิดไม่ได้ ${num(bad.length)} ลิงก์</b><br>${[...new Set(bad)].map(esc).join('<br>')}</p>` : '') + (msg || (a.length ? `${a.length > 1 ? `<div class="row wrap lkh"><span class="grow mute">${num(a.length)} รายการ${d ? ` มีแล้ว ${num(d)}` : ''}</span>${d && able().some(i => !exact(i)) ? '<button class="btn q" data-act="lknew">เลือกที่ยังไม่มี</button>' : ''}<button class="btn q" data-act="lkall"></button></div>` : ''}<div class="list">${a.map(row).join('')}</div>` : '<p class="mute">ไม่มีไฟล์ในโฟลเดอร์นี้ที่บัญชีของคุณเปิดได้</p>')),
+      `<button class="btn q" data-act="lkback">${ic('back')}ลิงก์อื่น</button><button class="btn" data-act="lkkeep" id="lkkeep"></button>`, 'lkd'); paint();
   }
   const able = () => items().filter(i => !no(tree.map.get(i))), full = () => able().length > 0 && able().every(tree.on);
   /** เปลี่ยนเฉพาะเครื่องหมายและปุ่ม รายการจึงไม่เด้งกลับขึ้นบน */
   function paint() {
     document.querySelectorAll('#dlg [data-lk]').forEach(e => { const i = e.dataset.lk, c = e.querySelector('.ck'), on = !c.disabled && tree.on(i); c.setAttribute('aria-checked', on); e.classList.toggle('sel', on); e.querySelector('.lks').textContent = !on && tree.some(i) ? 'เลือกไว้บางไฟล์ข้างใน' : ''; });
-    const all = $('#dlg [data-act=lkall]'), b = $('#lkget'), n = tree.picked.size; if (all) { all.textContent = full() ? 'ไม่เลือกเลย' : 'เลือกทั้งหมด'; all.disabled = !able().length; } if (b) { b.innerHTML = ic('down') + (n ? tree.roots.length === 1 && !home() ? 'ดาวน์โหลด' : `ดาวน์โหลดที่เลือก (${num(n)})` : at && at !== home() ? 'ดาวน์โหลดทั้งลิงก์' : 'ดาวน์โหลดทั้งหมด'); b.disabled = !n && !tree.roots.some(i => !no(tree.map.get(i))) || !!home() && !tree.kids.has(home()); }
+    const all = $('#dlg [data-act=lkall]'), b = $('#lkkeep'), n = tree.picked.size; if (all) { all.textContent = full() ? 'ไม่เลือกเลย' : 'เลือกทั้งหมด'; all.disabled = !able().length; } if (b) { b.innerHTML = ic('folder') + (n ? tree.roots.length === 1 && !home() ? 'เก็บเข้า Drive' : `เก็บที่เลือก (${num(n)})` : at && at !== home() ? 'เก็บทั้งลิงก์' : 'เก็บทั้งหมดเข้า Drive'); b.disabled = !n && !tree.roots.some(i => !no(tree.map.get(i))) || !!home() && !tree.kids.has(home()); }
   }
-  async function get() {
-    const t = tree, ids = t.picked.size ? [...t.picked] : [...t.roots], me = ++seq, dirs = ids.some(i => t.map.get(i).mimeType === FOLDER);
-    if (dirs) dlg('ดาวน์โหลด', wait('กำลังอ่านรายการที่จะดาวน์โหลด'), '<button class="btn q" data-act="lklist">ย้อนกลับ</button>');
+  /** ขั้นเลือกปลายทาง: แต่ละรายการมีที่แนะนำให้แล้ว เปลี่ยนทีละรายการหรือทั้งหมดได้   put = { ids, top, dir, skip, dest, sug } */
+  async function place() {
+    const lock = h.lock(); if (lock) return h.toast('ยังเก็บไม่ได้ เพราะ' + lock);
+    const t = tree, top = home(), inTop = top ? t.kids.get(top).filter(i => !no(t.map.get(i))) : [], all = !!top && (!t.picked.size || inTop.every(i => t.picked.has(i))), ids = all ? inTop : t.picked.size ? [...t.picked] : t.roots.filter(i => !no(t.map.get(i))), me = ++seq;
+    if (ids.some(i => t.map.get(i).mimeType === FOLDER)) dlg('เก็บเข้า Drive', wait('กำลังอ่านรายการที่จะเก็บ'), '<button class="btn q" data-act="lklist">ย้อนกลับ</button>');
     try {
       await h.fresh(); await t.whole(ids, n => { const w = $('#lkw'); if (w && here(me)) w.textContent = `อ่านแล้ว ${num(n)} รายการ`; }, () => here(me)); if (!here(me)) return;
-      const p = root.DeskDown.plan(t.map, ids, { pdf }), top = home(); if (p.zip && ids.length > 1 && top) p.name = root.DeskDown.safe(t.map.get(top).name) + '.zip'; p.drive = t.api;
-      // ไฟล์ที่ผู้ใช้ติ๊กเองเห็นป้ายอยู่แล้ว ไม่ถามซ้ำ ถามเฉพาะที่มากับโฟลเดอร์หรือโหลดทั้งหมด
-      own = h.shelf(); const dup = p.files.filter(x => !t.picked.has(x.f.id) && exact(x.f.id)); if (dup.length) { const files = p.files.filter(x => !dup.includes(x)); p.twins = dup.map(x => ({ name: x.path, at: h.spot(twin(x.f.id).f) })); p.fresh = files.length ? { ...p, files, twins: null, fresh: null, made: files.filter(x => x.as).length, bytes: files.reduce((s, x) => s + (x.as ? 0 : +x.f.size || 0), 0) } : null; }
-      down.offer(p);
-    } catch (e) { if (!here(me)) return; list(); if (e.status === 401) return h.fail(e); h.toast('ยังไม่ได้ดาวน์โหลด: ' + why(e)); }
+      own = h.shelf(); const sug = h.suggest([...ids, ...(all ? [top] : [])].map(i => t.map.get(i))), sure = ids.filter(i => { const s = sug.get(i); return s.to || s.spot && !s.spot.date; }).length;
+      put = { ids, top: all ? top : '', dir: all && sure * 2 < ids.length, skip: true, dest: new Map(), sug }; put.skip = !sum().dup.some(i => t.picked.has(i)); where();
+    } catch (e) { if (!here(me)) return; list(); if (e.status === 401) return h.fail(e); h.toast('ยังไม่ได้เก็บ: ' + why(e)); }
   }
+  /** รวมสิ่งที่จะเก็บจริงตามที่เลือกไว้ตอนนี้ */
+  function sum() {
+    const r = { jobs: [], n: 0, all: 0, bytes: 0, dup: [], no: [] };
+    const job = id => { const f = tree.map.get(id); if (no(f)) { r.no.push(f); return null; }
+      if (f.mimeType === FOLDER) { const a = tree.kids.get(id) || [], kids = a.map(job).filter(Boolean); if (a.length && !kids.length) return null; r.all++; return { f, kids }; }
+      if (exact(id)) { r.dup.push(id); if (put.skip) return null; } r.n++; r.all++; r.bytes += +f.size || 0; return { f }; };
+    (put.dir ? [put.top] : put.ids).forEach(i => { const j = job(i); if (j) r.jobs.push({ ...j, dest: put.dest.get(i) || put.sug.get(i) }); }); return r;
+  }
+  function where() {
+    const s = sum(), full = s.bytes > h.room(), many = s.all > root.DriveKit.MAX_TAKE, y = $('#dlg .lkto') ? $('#dlg .db').scrollTop : 0, tog = (act, on, t) => `<button class="tog" role="switch" aria-checked="${on}" data-act="${act}">${t}<i></i></button>`;
+    dlg('เก็บไว้ที่ไหน', (put.top ? tog('lkdir', put.dir, `เก็บรวมเป็นโฟลเดอร์ “${esc(tree.map.get(put.top).name)}”`) : '') + (s.dup.length ? tog('lkskip', put.skip, `ข้ามไฟล์ที่มีแล้วใน Drive ${num(s.dup.length)} ไฟล์`) : '')
+      + (s.jobs.length > 1 ? `<div class="row wrap lkh"><span class="grow mute">แตะรายการเพื่อเปลี่ยนที่เก็บ</span><button class="btn q" data-act="lkone">${ic('folder')}เลือกที่เดียวกันทั้งหมด</button></div>` : '')
+      + `<div class="list lkto">${s.jobs.slice(0, 300).map(j => { const t = h.type(j.f), d = j.dest; return `<button class="opt" data-act="lkto" data-to="${esc(j.f.id)}"><span class="fi" style="--c:${t[2]}">${ic(t[1])}</span><span class="grow"><span class="nm">${esc(j.f.name)}</span><span class="askto">${ic(d.spot && d.spot.path.length ? 'folder' : 'arrow')}<b>${esc(h.place(d))}</b></span>${d.why || d.spot && d.spot.path.length ? `<span class="mute sm">${esc([d.why, d.weak && 'เดาจากชื่อเท่านั้น', d.spot && d.spot.path.length && 'โฟลเดอร์ใหม่ สร้างให้ตอนเก็บ'].filter(Boolean).join(' · '))}</span>` : ''}</span>${ic('right')}</button>`; }).join('') || `<p class="mute">${s.dup.length ? 'มีครบทุกไฟล์แล้วใน Drive ของคุณ' : 'ไม่มีไฟล์ที่เก็บได้'}</p>`}</div>`
+      + (s.jobs.length > 300 ? `<p class="mute">และอีก ${num(s.jobs.length - 300)} รายการ ไปตามที่แนะนำ</p>` : '')
+      + (s.no.length ? `<p class="note" style="margin:0"><b>เก็บไม่ได้ ${num(s.no.length)} รายการ</b><br>${s.no.slice(0, 5).map(f => `${esc(f.name)}: ${esc(no(f))}`).join('<br>')}${s.no.length > 5 ? `<br>และอีก ${num(s.no.length - 5)} รายการ` : ''}</p>` : '')
+      + (full ? '<p class="err">พื้นที่ Drive เหลือไม่พอสำหรับไฟล์ชุดนี้</p>' : many ? `<p class="err">เก็บได้ครั้งละไม่เกิน ${num(root.DriveKit.MAX_TAKE)} รายการ เลือกให้น้อยลง</p>` : ''),
+      `<button class="btn q" data-act="lklist">ย้อนกลับ</button><button class="btn" data-act="lkgo" id="lkgo"${full || many || !s.jobs.length ? ' disabled' : ''}>${ic('check')}เก็บเข้า Drive${s.n ? ` (${num(s.n)} ไฟล์)` : ''}</button>`, 'lkd'); $('#dlg .db').scrollTop = y;
+  }
+  const choose = ids => h.pick(to => { ids.forEach(i => put.dest.set(i, { to })); where(); });
+  function send() { const s = sum(); shut(); h.save({ jobs: s.jobs, api: tree.api, what: s.jobs.length === 1 ? `“${s.jobs[0].f.name}”` : `${num(s.n)} ไฟล์` }); }
 
   /* ---------- QR ---------- */
   const reader = () => qr ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/jsqr/jsQR.js?v=1.4.0'; s.onload = () => ok(root.jsQR); s.onerror = () => { qr = null; s.remove(); no(new LinkError('โหลดตัวอ่าน QR ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')); }; document.head.append(s); });
@@ -134,7 +154,7 @@ function createGrab(h) {
     } catch (e) { stop(); if (!here(me)) return; if (!(e instanceof LinkError)) console.warn(e); ask(e instanceof LinkError ? e.message : /NotAllowed|Security/.test(e.name) ? 'ยังไม่ได้อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของแอปในการตั้งค่า หรือใช้ “QR จากรูป”' : /NotFound|Overconstrained/.test(e.name) ? 'ไม่พบกล้องในเครื่องนี้ ใช้ “QR จากรูป” แทน' : 'เปิดกล้องไม่ได้ อาจมีแอปอื่นใช้อยู่ ลองอีกครั้งหรือใช้ “QR จากรูป”'); }
   }
   async function picture(file) {
-    stop(); const me = ++seq; dlg('โหลดจากลิงก์', wait('กำลังอ่าน QR จากรูป'), h.cancel);
+    stop(); const me = ++seq; dlg('เก็บไฟล์จากลิงก์', wait('กำลังอ่าน QR จากรูป'), h.cancel);
     try { const read = await reader(), b = await createImageBitmap(file).catch(() => { throw new LinkError('เปิดรูปนี้ไม่ได้ ลองใช้รูป JPG หรือ PNG'); }); let t = ''; for (const m of [1000, 1800, 500]) if (here(me) && !t) t = see(read, b, b.width, b.height, m); b.close(); if (!here(me)) return; t ? take(t, 'qr') : ask('ไม่พบ QR ในรูปนี้ ลองครอปให้เห็น QR ชัดขึ้น'); }
     catch (e) { if (here(me)) ask(e instanceof LinkError ? e.message : 'อ่านรูปนี้ไม่ได้: ' + e.message); }
   }
@@ -143,8 +163,8 @@ function createGrab(h) {
     ask, take, submit: () => take($('#lkurl').value),
     /** ลิงก์ Drive ที่วางในช่องค้นหา */
     hit: t => /google\.com\//i.test(t) && parse(t).ids.length > 0,
-    change: e => { if (e.id === 'lkas') { pdf = !!e.value; return true; } if (e.id === 'lkfile') { const f = e.files[0]; e.value = ''; if (f) picture(f); return true; } return false; },
-    acts: { grab: () => ask(), lkscan: scan, lkpic: () => $('#lkfile').click(), lkpaste: paste, lkback: () => ask(), lklist: () => { seq++; list(); }, lkin: b => into(b.dataset.to), lktick: b => { tree.toggle(b.dataset.to); paint(); }, lkall: () => { const off = full(); able().forEach(i => { if (tree.on(i) === off) tree.toggle(i); }); paint(); }, lknew: () => { able().forEach(i => { if (tree.on(i) === exact(i)) tree.toggle(i); }); paint(); }, lkget: get }
+    change: e => { if (e.id === 'lkfile') { const f = e.files[0]; e.value = ''; if (f) picture(f); return true; } return false; },
+    acts: { grab: () => ask(), lkscan: scan, lkpic: () => $('#lkfile').click(), lkpaste: paste, lkback: () => ask(), lklist: () => { seq++; list(); }, lkin: b => into(b.dataset.to), lktick: b => { tree.toggle(b.dataset.to); paint(); }, lkall: () => { const off = full(); able().forEach(i => { if (tree.on(i) === off) tree.toggle(i); }); paint(); }, lknew: () => { able().forEach(i => { if (tree.on(i) === exact(i)) tree.toggle(i); }); paint(); }, lkkeep: place, lkwhere: () => where(), lkdir: () => { put.dir = !put.dir; where(); }, lkskip: () => { put.skip = !put.skip; where(); }, lkto: b => choose([b.dataset.to]), lkone: () => choose(put.dir ? [put.top] : put.ids), lkgo: send }
   };
 }
 const X = { parse, createTree, createGrab, ICONS, why };

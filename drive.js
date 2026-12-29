@@ -2,7 +2,7 @@
    หลัก: ไม่มีคำสั่งลบถาวร · ก่อนแก้อะไร ตรวจกับ Drive สดทุกครั้ง ไม่เชื่อรายการที่จำไว้ในเครื่อง · อ่านไม่ได้ = ไม่ให้แก้ */
 (function (root) {
 const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
-const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 500, MAX_EACH = 100;
+const FOLDER = 'application/vnd.google-apps.folder', CONFIG_NAME = 'bellibus-drivedesk-config.json', MAX_BATCH = 500, MAX_EACH = 100, MAX_TAKE = 1000;
 const FIELDS = 'id,name,mimeType,parents,size,modifiedTime,ownedByMe,owners(displayName),trashed,md5Checksum,webViewLink,starred,properties,createdTime,viewedByMeTime,sharedWithMeTime,shared,shortcutDetails(targetId,targetMimeType)';
 const SHARE = 'id,name,mimeType,parents,webViewLink,shared,permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view)';
 const G = 'application/vnd.google-apps.', LINK = G + 'shortcut', MORE = 'id,name,mimeType,description,createdTime,viewedByMeTime,ownedByMe,trashed,lastModifyingUser(displayName),sharingUser(displayName),contentRestrictions(readOnly,systemRestricted),copyRequiresWriterPermission,writersCanShare,capabilities(canEdit,canComment,canCopy,canShare)';
@@ -66,10 +66,10 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     media: (id, { as, range, signal } = {}) => call('GET', '/files/' + encodeURIComponent(id) + (as ? '/export' : ''), { query: as ? { mimeType: as } : { alt: 'media' }, headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal }),
     /** ตัวอ่านของที่ได้มาเป็นลิงก์ (grab.js) รวมไดรฟ์ที่แชร์  อ่านอย่างเดียว   keys = Map ของ id -> resourceKey ที่ Google ใส่มาในลิงก์รุ่นเก่า ไม่ส่งไป = 404 */
     linked(keys) {
-      const all = { supportsAllDrives: true }, F2 = FIELDS.replace('shortcutDetails(targetId,targetMimeType)', 'resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey)'), at = id => '/files/' + encodeURIComponent(id), headers = id => keys.has(id) ? { 'X-Goog-Drive-Resource-Keys': `${id}/${keys.get(id)}` } : {};
+      const all = { supportsAllDrives: true }, F2 = FIELDS.replace('shortcutDetails(targetId,targetMimeType)', 'resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey),capabilities(canCopy)'), at = id => '/files/' + encodeURIComponent(id), headers = id => keys.has(id) ? { 'X-Goog-Drive-Resource-Keys': `${id}/${keys.get(id)}` } : {};
       return {
         get: id => json('GET', at(id), { headers: headers(id), query: { ...all, fields: F2 } }),
-        media: (id, { as, signal } = {}) => call('GET', at(id) + (as ? '/export' : ''), { signal, headers: headers(id), query: as ? { mimeType: as } : { ...all, alt: 'media' } }),
+        copy: (id, body) => json('POST', at(id) + '/copy', { headers: headers(id), body: born(body), query: { ...all, fields: FIELDS } }),
         async list(id) { const out = []; let pageToken; do { const r = await json('GET', '/files', { headers: headers(id), query: { ...all, includeItemsFromAllDrives: true, q: `'${id.replace(/[\\']/g, '\\$&')}' in parents and trashed = false`, pageSize: 1000, pageToken, fields: `nextPageToken,incompleteSearch,files(${F2})` } }); if (r.incompleteSearch) throw new DriveError('Google ส่งรายการมาไม่ครบ ลองใหม่อีกครั้ง'); out.push(...r.files); pageToken = r.nextPageToken; } while (pageToken); return out; }
       };
     },
@@ -249,6 +249,21 @@ function createOps({ drive, config, rootId }) {
       return each(r.map(x => x.value), f => drive.patch(f.id, { starred: !!on }), tick);
     },
     /** ส่งไฟล์เป็นชุด: ตรวจปลายทางแต่ละโฟลเดอร์กับ Drive สดก่อนใช้ และตรวจซ้ำทุก 5 นาที */
+    /** ทำสำเนาจากลิงก์ของคนอื่นเข้า Drive ของเรา เป็นไฟล์แยก คงโฟลเดอร์ย่อย  Google ทำสำเนาเอง ไฟล์ไม่ผ่านเครื่อง
+        jobs = [{ f, to, kids }]  to = โฟลเดอร์ปลายทาง · kids = ของข้างในเมื่อ f เป็นโฟลเดอร์ · api = drive.linked(keys) · go = ตัวครอบที่ต่ออายุการเข้าสู่ระบบ
+        ตรวจทุกปลายทางก่อนเริ่ม  left = ที่เก็บซ้ำได้อย่างปลอดภัย · unsure = เน็ตหลุดก่อนได้คำตอบ อาจเก็บสำเร็จแล้ว จึงไม่ทำซ้ำให้ */
+    async take(jobs, api, on, go = fn => fn()) {
+      const g = guard(), size = a => a.reduce((s, x) => s + 1 + size(x.kids || []), 0), all = size(jobs), r = { done: [], failed: [], left: [], unsure: false }; let k = 0, stop = null;
+      if (!all) throw new DriveError('ยังไม่ได้เลือกรายการ'); if (all > MAX_TAKE) throw new DriveError(`เก็บได้ครั้งละไม่เกิน ${MAX_TAKE.toLocaleString('th-TH')} รายการ ยังไม่ได้เก็บรายการใด`);
+      for (const to of new Set(jobs.map(x => x.to))) await g.target(to);
+      const lost = (x, error) => { r.failed.push({ id: x.f.id, name: x.f.name, error }); (x.kids || []).forEach(y => lost(y, 'ยังไม่ได้สร้างโฟลเดอร์ที่ครอบอยู่')); };
+      for (let level = jobs; level.length;) { const next = [];
+        await pool(level, async x => { try { if (stop) throw stop; const dir = x.f.mimeType === FOLDER, name = clean(x.f.name) || 'ไฟล์ไม่มีชื่อ', made = await go(() => dir ? drive.create({ name, mimeType: FOLDER, parents: [x.to] }) : api.copy(x.f.id, { name, parents: [x.to] }));
+          r.done.push({ before: x.f, after: made }); if (dir) (x.kids || []).forEach(y => next.push({ ...y, to: made.id }));
+        } catch (e) { if (e.reason === 'storageQuotaExceeded' || e.status === 401) stop = e; const off = e.status === 0; if (off) r.unsure = true; else r.left.push(x); lost(x, off ? e.message + ' อาจเก็บสำเร็จแล้ว ดูใน Drive ก่อนเก็บซ้ำ' : /cannotCopyFile|copyRequires/i.test(e.reason || '') ? 'เจ้าของไม่อนุญาตให้ทำสำเนา' : e.message); }
+        finally { on && on(++k, all); } }, 4); level = next; }
+      return r;
+    },
     uploader() {
       let g, at = 0, seen; const check = p => { if (!g || Date.now() - at > 3e5) { g = guard(); at = Date.now(); seen = new Map(); } if (!seen.has(p)) seen.set(p, g.target(p, true)); return seen.get(p); };
       return {
@@ -323,6 +338,6 @@ function createConfig({ drive, onError }) {
 /** ทำพร้อมกันทีละ n รายการ ตัวที่ล้มไม่ทำให้ตัวอื่นหยุด */
 async function pool(a, fn, n) { const out = Array(a.length); let i = 0; await Promise.all(Array.from({ length: Math.min(n, a.length) }, async () => { while (i < a.length) { const k = i++; try { out[k] = { value: await fn(a[k], k) }; } catch (error) { out[k] = { error }; } } })); return out; }
 
-const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, MAX_BATCH, FOLDER, LINK, CONFIG_NAME, FIELDS };
+const T = { clean: n => String(n || '').trim().replace(/[\/\\]/g, '-').slice(0, 200), createDrive, createOps, createConfig, DriveError, pool, MAX_BATCH, MAX_TAKE, FOLDER, LINK, CONFIG_NAME, FIELDS };
 if (typeof module !== 'undefined') module.exports = T; else root.DriveKit = T;
 })(typeof window === 'undefined' ? globalThis : window);

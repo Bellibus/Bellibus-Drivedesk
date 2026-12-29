@@ -130,6 +130,13 @@ function next(DB, cfg, rules, now) {
 }
 /** ไฟล์ที่ครบกำหนดย้ายเอง  โฟลเดอร์ไม่ย้ายเองเพราะพาของข้างในไปทั้งหมด */
 const due = (DB, cfg, now) => cfg.autoMove === false ? [] : (DB.kids.get(0) || []).filter(n => { const e = entry(cfg, n.id); return e && !e.old && !e.weak && e.at && now - e.at >= WEEK && n.t !== 'folder' && n.own === 'me' && loose(n, cfg) && canHold(DB.map.get(e.to)); }).map(n => n.id);
-const X = { plan, next, due, groups, spare, dateBox, DATED, VER, loose, entry, words, DAYS };
+/** ที่แนะนำของไฟล์ที่ยังไม่อยู่ใน Drive ของเรา (grab.js) ใช้หลักเดียวกับของใหม่รอย้าย   list = [{ id, n, t }]   คืน Map id -> { to | spot, why, weak }  to 0 = ชั้นบนสุด */
+function suggest(DB, cfg, rules, list, now = Date.now()) {
+  const key = id => 'link:' + id, fake = list.map(x => ({ ...x, id: key(x.id), p: 0, own: 'me', up: now, at: now })), map = new Map(DB.map); fake.forEach(n => map.set(n.id, n));
+  const D = { ...DB, map, kids: new Map(DB.kids).set(0, [...(DB.kids.get(0) || []).filter(n => n.t === 'folder' || !loose(n, cfg)), ...fake]) }, sug = new Map(plan(D, cfg, rules).map(x => [x.id, x]));
+  const ask = { ...cfg.ask }; fake.forEach(n => { if (sug.has(n.id)) ask[n.id] = { to: sug.get(n.id).to }; }); const sp = spare(D, { ...cfg, ask });
+  return new Map(list.map(x => { const s = sug.get(key(x.id)), p = sp.get(key(x.id)); return [x.id, s ? { to: s.to, why: s.why, weak: s.weak } : p ? { spot: p, why: p.date ? 'ยังเดาเรื่องไม่ได้ จึงเก็บตามเดือน' : p.why } : { to: 0, why: '' }]; }));
+}
+const X = { plan, suggest, next, due, groups, spare, dateBox, DATED, VER, loose, entry, words, DAYS };
 if (typeof module !== 'undefined') module.exports = X; else root.DeskSort = X;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -44,7 +44,7 @@ module.exports = function (o = {}) {
     if (method === 'PUT' && q.get('r')) { const t = N[q.get('r')]; t.text = String(raw); t.size = String(Buffer.byteLength(t.text)); t.md5Checksum = 'n' + (++k); (t.revs ||= []).push({ id: 'r' + k, modifiedTime: new Date().toISOString(), size: t.size, text: t.text }); bump(t.id); return { status: 200, body: pub(t) }; }
     if (method === 'PUT') { const b = JSON.parse(q.get('b')), n = add('u' + (++k), b.name, b.parents[0], { size: raw ? Buffer.byteLength(raw) : 1, md5: require('crypto').createHash('md5').update(raw || '').digest('hex') }); bump(n.id); return { status: 200, body: pub(n) }; }
     if (method === 'POST' && up) return { status: 200, body: {}, location: 'https://www.googleapis.com/upload/drive/v3/files?upload_id=1&b=' + encodeURIComponent(raw) };
-    if (method === 'POST') { const b = JSON.parse(raw), n = add('n' + (++k), b.name, b.parents[0], { mime: b.mimeType || f && f.mimeType, to: b.shortcutDetails && b.shortcutDetails.targetId, tm: b.shortcutDetails && (N[b.shortcutDetails.targetId] || {}).mimeType }); bump(n.id); return { status: 200, body: pub(n) }; }
+    if (method === 'POST') { const b = JSON.parse(raw), n = add('n' + (++k), b.name, b.parents[0], { mime: b.mimeType || f && f.mimeType, to: b.shortcutDetails && b.shortcutDetails.targetId, tm: b.shortcutDetails && (N[b.shortcutDetails.targetId] || {}).mimeType }); if (f && p.endsWith('/copy')) { n.copied = f.id; ['bin', 'size', 'md5Checksum'].forEach(x => { if (f[x]) n[x] = f[x]; }); } bump(n.id); return { status: 200, body: pub(n) }; }
     if (method === 'DELETE') { delete N[id]; return { status: 204 }; }
     return err(400, 'bad');
   }

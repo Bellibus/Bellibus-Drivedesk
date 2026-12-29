@@ -123,7 +123,7 @@ function createDownloads(h) {
     if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่'); const j = job = new AbortController(), what = p.zip ? `${num(p.files.length)} ไฟล์` : `“${p.name}”`; ready = null; let last = 0, lock = null, late = false; h.begin(); show(`กำลังดาวน์โหลด ${what}`, { pct: 0, x: 'ยกเลิก' });
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (_) { /* กันจอดับไม่ได้ ยังโหลดต่อได้ถ้าเปิดหน้าจอไว้ */ }
     try {
-      const r = await fetchAll(p, { drive: p.drive || h.drive, pool: h.pool, signal: j.signal, expired: h.expired,
+      const r = await fetchAll(p, { drive: h.drive, pool: h.pool, signal: j.signal, expired: h.expired,
         alive: async () => { while (h.left() < 30000 && !j.signal.aborted) { late = true; h.need(); show('หมดเวลาเข้าสู่ระบบ ต่ออายุแล้วจะโหลดต่อเอง', { btn: 'ต่ออายุ', act: 'renew' }); await new Promise(r => setTimeout(r, 400)); } late = false; },
         on: s => { if (late || Date.now() - last < 200) return; last = Date.now(); const q = s.total ? Math.min(1, s.bytes / s.total) : s.k / s.n; show(p.zip ? `ดาวน์โหลดแล้ว ${num(s.k)} จาก ${num(s.n)} ไฟล์` + (s.total > MB ? ` (${mb(s.bytes)} จาก ${mb(s.total)})` : '') : `กำลังดาวน์โหลด ${what}` + (s.total > MB ? ` ${Math.floor(q * 100)}%` : ''), { pct: q, x: 'ยกเลิก' }); } });
       job = null;
@@ -133,33 +133,28 @@ function createDownloads(h) {
     finally { if (lock) lock.release().catch(() => {}); }
   }
   function ask(p) {
-    const stuck = q => q.bytes > MAX || q.files.length > MAXN, over = p.bytes > MAX, many = p.files.length > MAXN, heavy = phone && p.bytes > HEAVY, none = !p.files.length && !p.dirs.length || !p.files.length && p.skip.length; asked = p;
+    const over = p.bytes > MAX, many = p.files.length > MAXN, heavy = phone && p.bytes > HEAVY, none = !p.files.length && !p.dirs.length || !p.files.length && p.skip.length; asked = p;
     h.dlg('ดาวน์โหลด', `<p><b>${esc(p.name)}</b></p><dl class="kv"><dt>ไฟล์</dt><dd>${num(p.files.length)} ไฟล์</dd>${p.dirs.length ? `<dt>โฟลเดอร์</dt><dd>${num(p.dirs.length)} โฟลเดอร์</dd>` : ''}<dt>ขนาดรวม</dt><dd>${mb(p.bytes)}${p.made ? ` ไม่รวมไฟล์ Google ${num(p.made)} ไฟล์ที่ต้องแปลงก่อน` : ''}</dd></dl>`
       + (p.skip.length ? `<p class="note"><b>ไม่ได้ลงไปด้วย ${num(p.skip.length)} รายการ</b><br>${p.skip.slice(0, 5).map(s => `${esc(s.name)}: ${esc(s.error)}`).join('<br>')}${p.skip.length > 5 ? `<br>และอีก ${num(p.skip.length - 5)} รายการ` : ''}</p>` : '')
-      + (p.twins ? `<p class="note"><b>มีแล้วใน Drive ของคุณ ${num(p.twins.length)} ไฟล์</b><br>${p.twins.slice(0, 5).map(s => esc(s.name) + (s.at ? ` <span class="mute">อยู่ใน ${esc(s.at)}</span>` : '')).join('<br>')}${p.twins.length > 5 ? `<br>และอีก ${num(p.twins.length - 5)} ไฟล์` : ''}</p>` : '')
       + (over ? '<p class="err">ใหญ่เกิน 2 GB เลือกทีละโฟลเดอร์ย่อย หรือดาวน์โหลดจาก Drive</p>' : many ? `<p class="err">ดาวน์โหลดได้ครั้งละไม่เกิน ${num(MAXN)} ไฟล์ เลือกโฟลเดอร์ที่เล็กกว่านี้</p>` : none ? '<p class="err">ไม่มีไฟล์ที่ดาวน์โหลดได้</p>' : heavy ? '<p class="note">ก้อนใหญ่ขนาดนี้โทรศัพท์อาจค้างกลางทาง ถ้าทำได้แนะนำให้โหลดบนคอม</p>' : '<p class="mute sm">เปิดหน้านี้ค้างไว้จนโหลดเสร็จ</p>'),
-      (p.fresh ? '' : h.cancel) + `<button class="btn${p.fresh ? ' q' : ''}" data-act="downgo"${over || many || none ? ' disabled' : ''}>${icon('down')}${p.fresh ? 'ทั้งหมด' : 'ดาวน์โหลด'}</button>` + (p.fresh ? `<button class="btn" data-act="downnew"${stuck(p.fresh) ? ' disabled' : ''}>ข้ามที่มีแล้ว (${num(p.fresh.files.length)})</button>` : ''));
-  }
-  /** แผนที่ทำไว้แล้วจากที่อื่น (grab.js)  p.drive = ตัวอ่านของแผนนั้น */
-  function offer(p, dir) {
-    if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่'); if (!p.zip && p.skip.length) return h.toast(`ดาวน์โหลดไม่ได้: ${p.skip[0].error}`);
-    if (dir || p.twins || p.dirs.length || p.skip.length || p.bytes > MAX || p.files.length > MAXN || phone && p.bytes > HEAVY) return ask(p); h.shut(); go(p);
+      h.cancel + `<button class="btn" data-act="downgo"${over || many || none ? ' disabled' : ''}>${icon('down')}ดาวน์โหลด</button>`);
   }
   async function start(ids, pdf) {
     if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่');
     try {
       await h.fresh(); const dir = ids.some(i => (h.raw().get(i) || {}).mimeType === FOLDER); if (dir) await h.sync(); // รายการในเครื่องอาจเก่า โฟลเดอร์จะขาดไฟล์ใหม่
       const p = plan(h.raw(), ids, { pdf }); if (p.gone) return h.toast(ids.length > 1 ? `ยังไม่ได้ดาวน์โหลด: ไม่พบ ${p.gone} รายการใน Drive แล้ว` : 'ไม่พบรายการนี้แล้ว');
-      offer(p, dir);
+      if (!p.zip && p.skip.length) return h.toast(`ดาวน์โหลดไม่ได้: ${p.skip[0].error}`);
+      if (dir || p.skip.length || p.bytes > MAX || p.files.length > MAXN || phone && p.bytes > HEAVY) return ask(p); go(p);
     } catch (e) { h.fail(e); }
   }
   addEventListener('beforeunload', e => { if (job || ready) e.preventDefault(); });
   const btn = (k, t) => `<button data-act="do" data-do="${k}">${icon('down')}${t}</button>`;
   return {
-    start, offer, can: f => !!f && !how(f).no,
+    start, can: f => !!f && !how(f).no,
     /** ปุ่มในเมนูของไฟล์ ใช้ได้แม้ไฟล์ล็อกหรือแอปอยู่ในโหมดดูอย่างเดียว เพราะแค่อ่าน */
     buttons: f => { if (!f || f.mimeType !== FOLDER && how(f).no) return ''; const w = how(f); return f.mimeType !== FOLDER && w.as ? btn('down', 'โหลดเป็น ' + w.label) + btn('downpdf', 'โหลดเป็น PDF') : btn('down', 'ดาวน์โหลด'); },
-    acts: { downgo: () => { const p = asked; asked = null; h.shut(); if (p) go(p); }, downnew: () => { const p = asked; asked = null; h.shut(); if (p && p.fresh) go(p.fresh); }, downsave: save, downstop: () => { if (job) job.abort(); else { ready = null; gone(); } }, downdir: b => start([b.dataset.to]) }
+    acts: { downgo: () => { const p = asked; asked = null; h.shut(); if (p) go(p); }, downsave: save, downstop: () => { if (job) job.abort(); else { ready = null; gone(); } }, downdir: b => start([b.dataset.to]) }
   };
 }
 const X = { createDownloads, plan, how, safe, createZip, crc, fetchAll, said };
