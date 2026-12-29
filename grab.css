@@ -1,0 +1,13 @@
+/* grab.js: โหลดจากลิงก์ และกล้องสแกน QR */
+.lk3{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+#dlg #lkurl{min-height:76px;font-size:16px;overflow-wrap:anywhere}
+.lkh .btn{min-height:44px;flex:none}
+#dlg.lkd .list .it{padding-left:8px;min-width:0}#dlg.lkd .it .open{min-width:0;text-align:left}#dlg.lkd .it .open .grow{min-width:0}#dlg.lkd .it .open:disabled{opacity:.6}#dlg.lkd .it .ck:disabled{visibility:hidden}
+#dlg a.btn{text-decoration:none}
+.lks:empty{display:none}.lks{color:var(--acc)}
+.lkcam{position:relative;width:100%;max-width:min(420px,52dvh);margin:0 auto;aspect-ratio:1;border-radius:28px;overflow:hidden;background:#0f1f3a}
+.lkcam video{width:100%;height:100%;object-fit:cover;display:block}
+.lkcam i{position:absolute;inset:14%;border:3px solid #fff;border-radius:26px;box-shadow:0 0 0 100vmax #0f1f3a66}
+@media(max-width:899px){#dlg.lkd .df .btn,#dlg .df:has([data-act=lkpic]) .btn{padding-inline:14px}#dlg.lkd .df .btn.q{flex:0 1 auto}}
+.lkdup{display:flex;gap:4px;align-items:flex-start;font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}.lkdup .i{width:15px;height:15px;flex:none;margin-top:3px}.lkdup.x{color:var(--acc);font-weight:500}
+.dupn{margin:0!important;overflow-wrap:anywhere}

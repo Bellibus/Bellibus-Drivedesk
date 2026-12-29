@@ -64,6 +64,15 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
     blob: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).blob(),
     /** เนื้อไฟล์สำหรับเปิดดู  as = ให้ Google แปลงก่อน (ไม่เกิน 10 MB)  range = เฉพาะช่วงไบต์ */
     media: (id, { as, range, signal } = {}) => call('GET', '/files/' + encodeURIComponent(id) + (as ? '/export' : ''), { query: as ? { mimeType: as } : { alt: 'media' }, headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal }),
+    /** ตัวอ่านของที่ได้มาเป็นลิงก์ (grab.js) รวมไดรฟ์ที่แชร์  อ่านอย่างเดียว   keys = Map ของ id -> resourceKey ที่ Google ใส่มาในลิงก์รุ่นเก่า ไม่ส่งไป = 404 */
+    linked(keys) {
+      const all = { supportsAllDrives: true }, F2 = FIELDS.replace('shortcutDetails(targetId,targetMimeType)', 'resourceKey,shortcutDetails(targetId,targetMimeType,targetResourceKey)'), at = id => '/files/' + encodeURIComponent(id), headers = id => keys.has(id) ? { 'X-Goog-Drive-Resource-Keys': `${id}/${keys.get(id)}` } : {};
+      return {
+        get: id => json('GET', at(id), { headers: headers(id), query: { ...all, fields: F2 } }),
+        media: (id, { as, signal } = {}) => call('GET', at(id) + (as ? '/export' : ''), { signal, headers: headers(id), query: as ? { mimeType: as } : { ...all, alt: 'media' } }),
+        async list(id) { const out = []; let pageToken; do { const r = await json('GET', '/files', { headers: headers(id), query: { ...all, includeItemsFromAllDrives: true, q: `'${id.replace(/[\\']/g, '\\$&')}' in parents and trashed = false`, pageSize: 1000, pageToken, fields: `nextPageToken,incompleteSearch,files(${F2})` } }); if (r.incompleteSearch) throw new DriveError('Google ส่งรายการมาไม่ครบ ลองใหม่อีกครั้ง'); out.push(...r.files); pageToken = r.nextPageToken; } while (pageToken); return out; }
+      };
+    },
     text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
     write: (id, body, type = 'application/json') => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: body, headers: { 'Content-Type': type }, query: { uploadType: 'media', fields: 'id' } }),
     permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view,pendingOwner)' } })).permissions,

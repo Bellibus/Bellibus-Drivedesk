@@ -9,6 +9,8 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `customize.js` colours, icons and layout chosen by the owner
 - `rename.js` suggested file names, applied only after confirmation
 - `download.js` saves one file, or many as a zip, to the device; read only
+- `grab.js` opens a Drive link or a scanned QR code, lists what is inside and hands the chosen files to `download.js`; read only
+- `dup.js` tells whether a file is already in the Drive (same content by MD5, or same name) before an upload or a download from a link
 - `mail.js` reads Gmail, read only, nothing from a mail is stored on the device
 - `find.js` ranks search results, `sets.js` groups files from many folders on one page (ids only, files stay where they are)
 - `sort.js` puts new top-level items into categories (app settings only, files are not moved)
@@ -24,4 +26,4 @@ The browser talks to the Google Drive API directly. No file names, folder IDs or
 - `app.js` screens
 - `test/` run `node test/test_ops.js` and `node test/test_ui.js` (the second needs Playwright)
 
-`vendor/` holds [three.js](https://threejs.org) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) (Apache 2.0) and [JSZip](https://stuk.github.io/jszip/) (MIT).
+`vendor/` holds [three.js](https://threejs.org) (MIT), [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) (Apache 2.0), [JSZip](https://stuk.github.io/jszip/) (MIT) and [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0).
