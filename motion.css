@@ -13,7 +13,7 @@
 :is(#view,#mview)[open]{opacity:1;transform:none;pointer-events:auto}
 @starting-style{:is(#view,#mview)[open]{opacity:0;transform:translateY(34px) scale(.975)}}
 :is(#view,#mview)::backdrop{background:none}
-.vb>:not(.vmsg){animation:come .28s ease}@keyframes come{from{opacity:0}}
+.vb>:not(.vmsg){animation:come .28s ease}.vb>.now{animation:none}@keyframes come{from{opacity:0}}
 
 /* แถบด้านบน */
 #tabs{position:relative}#tabs button{position:relative;z-index:1;transition:color .22s}

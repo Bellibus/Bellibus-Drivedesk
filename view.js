@@ -77,35 +77,63 @@ const pdfjs = () => once.pdf ||= import(base + 'vendor/pdfjs/pdf.min.mjs').then(
 
 function createViewer({ drive, dlg, icon, onOpen, onClose, actions, out: outName = 'เปิดใน Drive' }) {
   let job = null, find = '';
+  // ของที่เพิ่งเปิดอยู่ในหน่วยความจำเท่านั้น หายเมื่อปิดหรือรีเฟรชแอป · โทรศัพท์จำน้อยกว่า
+  const small = root.matchMedia('(pointer:coarse)').matches, lite = !!(navigator.connection && navigator.connection.saveData), shelf = DeskAhead.createShelf((small ? 60 : 200) * MB), keyOf = f => f.md5Checksum ? f.id + ':' + f.md5Checksum : '';
   const $ = s => dlg.querySelector(s);
   async function read(f, p, j, label = 'กำลังเปิดไฟล์') {
+    const e = !p.as && keyOf(f) && +f.size <= shelf.max / 4 ? shelf.of(keyOf(f)) : null; if (e && e.whole) return e.whole.arrayBuffer();
     const r = await drive.media(f.id, { as: p.as, signal: j.stop.signal }), total = p.as ? 0 : +f.size || 0; if (!r.body) return r.arrayBuffer();
     const rd = r.body.getReader(), parts = []; let n = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (total > 2 * MB) msg(j, `${label} ${Math.min(100, Math.round(n / total * 100))}%`, 1); }
-    return new Blob(parts).arrayBuffer();
+    const b = new Blob(parts); if (e && b.size === +f.size) { e.whole = b; shelf.grew(e, b.size); } return b.arrayBuffer();
   }
-  function msg(j, t, spin, btn) { if (j !== job) return; const b = $('.vb'), d = el('div', 'vmsg'); if (spin) d.append(el('i', 'spin')); d.append(el('p', '', t)); (btn || []).forEach(([n, fn, q]) => { const x = el('button', 'btn' + (q ? ' q' : ''), n); x.onclick = fn; d.append(x); }); b.replaceChildren(d); }
-  const put = (j, ...n) => { if (j === job) $('.vb').replaceChildren(...n); };
+  function msg(j, t, spin, btn) { if (j !== job) return; if (spin && j.pre) { j.pre.say.textContent = t; return; } j.pre = null; const b = $('.vb'), d = el('div', 'vmsg'); if (spin) d.append(el('i', 'spin')); d.append(el('p', '', t)); (btn || []).forEach(([n, fn, q]) => { const x = el('button', 'btn' + (q ? ' q' : ''), n); x.onclick = fn; d.append(x); }); b.replaceChildren(d); }
+  const put = (j, ...n) => { if (j !== job) return; if (j.pre) { n.forEach(x => x.classList.add('now')); j.pre = null; } $('.vb').replaceChildren(...n); };
+  const wide = zoom => Math.min($('.vb').clientWidth - 24, 940) * zoom + 'px';
+  /** ระหว่างรอไฟล์ แสดงภาพหน้าแรกที่ Google ทำไว้แล้ว · ไม่มีภาพก็รอแบบเดิม · ถามรุ่นล่าสุดของไฟล์มาด้วย ของที่จำไว้จะได้ไม่เก่า */
+  async function glance(f, p, j) {
+    if (!drive.peek || !/^(pdf|image)$/.test(p.how)) return; let d; try { d = await drive.peek(f.id, j.stop.signal); } catch (e) { if (e.name !== 'AbortError' && e.status !== 401) console.warn('ดูภาพหน้าแรกไม่ได้', e); return; } if (j !== job) return;
+    if (d.md5Checksum && f.md5Checksum && d.md5Checksum !== f.md5Checksum) { shelf.drop(keyOf(f)); return start({ ...f, md5Checksum: d.md5Checksum, size: d.size }, true); }
+    if (!/^https:\/\/lh3\.googleusercontent\.com\//.test(d.thumbnailLink || '')) return;
+    const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = d.thumbnailLink.replace(/=s\d+[^=/]*$/, small ? '=s1200' : '=s1600'); try { await i.decode(); } catch (_) { return; } if (j !== job || !i.naturalWidth) return;
+    if (j.first) return j.first(i); if (!$('.vb > .vmsg > .spin')) return;   // เปิดเสร็จแล้ว ถามรหัสอยู่ หรือเปิดไม่ได้
+    const say = el('span', '', $('.vb .vmsg p').textContent), pill = el('div', 'vload'); pill.setAttribute('role', 'status'); pill.append(el('i', 'spin'), say); let box;
+    if (p.how === 'pdf') { const g = el('div', 'vpg'); box = el('div', 'vp'); box.style.setProperty('--w', wide(1)); g.style.aspectRatio = i.naturalWidth + '/' + i.naturalHeight; g.append(i); box.append(g); } else { box = el('div', 'vi'); box.append(i); }
+    j.pre = { say, img: i }; $('.vb').replaceChildren(box, pill);
+  }
   const link = (j, buf, type) => { const u = URL.createObjectURL(new Blob([buf], { type })); j.end.push(() => URL.revokeObjectURL(u)); return u; };
 
   async function pdf(f, p, j) {
-    const lib = await pdfjs(), size = +f.size || 0, o = { cMapUrl: base + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'vendor/pdfjs/standard_fonts/', wasmUrl: base + 'vendor/pdfjs/wasm/', iccUrl: base + 'vendor/pdfjs/iccs/', enableXfa: false, isEvalSupported: false };
+    const libs = pdfjs(); libs.catch(() => {}); const size = +f.size || 0, o = { cMapUrl: base + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: base + 'vendor/pdfjs/standard_fonts/', wasmUrl: base + 'vendor/pdfjs/wasm/', iccUrl: base + 'vendor/pdfjs/iccs/', enableXfa: false, isEvalSupported: false };
+    let rd = null, map = null;
     // ไฟล์ใหญ่ขอเฉพาะช่วงที่ใช้ เปิดหนังสือทั้งเล่มจึงไม่ต้องรอโหลดครบ
     if (!p.as && size > 6 * MB) {
       const part = async (a, b) => { const r = await drive.media(f.id, { range: [a, b - 1], signal: j.stop.signal }); if (r.status !== 206) { r.body && r.body.cancel(); throw new Unviewable('range'); } return new Uint8Array(await r.arrayBuffer()); };
-      let head = null; try { head = await part(0, 65536); } catch (e) { if (e.status === 401 || e.name === 'AbortError') throw e; /* ขอเป็นช่วงไม่ได้ โหลดทั้งไฟล์แทน */ }
-      if (head) { const t = new lib.PDFDataRangeTransport(size, head); t.requestDataRange = (a, b) => part(a, b).then(d => t.onDataRange(a, d), e => trouble(e, f, j)); Object.assign(o, { range: t, rangeChunkSize: 524288, disableAutoFetch: true, disableStream: true }); }
+      rd = DeskAhead.createReader({ part, size, shelf, entry: shelf.of(keyOf(f) || 'x' + Math.random()) }); j.end.push(() => rd.stop());
+      // หัวไฟล์ สารบัญท้ายไฟล์ และตัวอ่าน PDF มาพร้อมกัน แล้วขอของหน้าแรกต่อเลย ไม่รอให้ตัวอ่านถาม
+      map = rd.need(size - 4 * DeskAhead.B, size).then(() => DeskAhead.createMap(rd)); map.then(m => { return Promise.all([m.load(0), m.ends()]); }).catch(e => { if (j === job && e.status !== 401) console.warn('เดาล่วงหน้าไม่ได้ ใช้วิธีเดิม', e.message); });
+      let head = null; try { head = await rd.get(0, 65536); } catch (e) { if (e.status === 401 || e.name === 'AbortError') throw e; rd.stop(); rd = map = null; /* ขอเป็นช่วงไม่ได้ โหลดทั้งไฟล์แทน */ }
+      const lib = await libs; if (head) { const t = new lib.PDFDataRangeTransport(size, head); t.requestDataRange = (a, b) => { if (!rd.due(a, b)) rd.need(a, Math.max(b, a + 524288)).catch(() => {}); rd.get(a, b).then(d => t.onDataRange(a, d), e => trouble(e, f, j)); }; Object.assign(o, { range: t, rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true }); }
     }
-    if (!o.range) o.data = new Uint8Array(await read(f, p, j)); if (j !== job) return;
+    if (!o.range) o.data = new Uint8Array(await read(f, p, j)); const lib = await libs; if (j !== job) return;
     const task = lib.getDocument(o); j.end.push(() => task.destroy());
     task.onPassword = (set, why) => { const fm = el('form', 'vmsg'), i = el('input', 'in'); i.type = 'password'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'รหัสของไฟล์'); const b = el('button', 'btn', 'เปิด'); fm.append(el('p', '', why === lib.PasswordResponses.INCORRECT_PASSWORD ? 'รหัสไม่ถูก ลองอีกครั้ง' : 'ไฟล์นี้ใส่รหัสไว้'), i, b); fm.onsubmit = e => { e.preventDefault(); e.stopPropagation(); const v = i.value; msg(j, 'กำลังเปิดไฟล์', 1); set(v); }; put(j, fm); i.focus(); };
     const doc = await task.promise; if (j !== job) return; const first = (await doc.getPage(1)).getViewport({ scale: 1 }), box = el('div', 'vp'), pages = []; let zoom = 1;
-    const fit = () => Math.min($('.vb').clientWidth - 24, 940) * zoom;
-    const paint = async g => { if (g.busy || g.done === zoom) return; g.busy = true; const z = zoom; try { const pg = await doc.getPage(g.n), v1 = pg.getViewport({ scale: 1 }); g.d.style.aspectRatio = v1.width + '/' + v1.height; let s = fit() / v1.width * Math.min(devicePixelRatio || 1, 2); s *= Math.min(1, Math.sqrt(9e6 / (v1.width * v1.height * s * s))); const v = pg.getViewport({ scale: s }), c = el('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height); g.task = pg.render({ canvas: c, viewport: v }); await g.task.promise; if (g.near) { g.d.replaceChildren(c); g.done = z; } }
-      catch (e) { if (j === job && e.name !== 'RenderingCancelledException') { console.error(e); g.d.replaceChildren(el('p', 'mute', `แสดงหน้า ${g.n} ไม่ได้`)); g.done = z; } } finally { g.busy = false; g.task = null; } if (j === job && g.near && g.done !== zoom) paint(g); };
-    const io = new IntersectionObserver(es => es.forEach(e => { const g = pages[e.target.dataset.n - 1]; g.near = e.isIntersecting; if (g.near) paint(g); else { if (g.task) g.task.cancel(); g.d.replaceChildren(); g.done = 0; } }), { root: $('.vb'), rootMargin: '900px 0px' }); j.end.push(() => io.disconnect());
+    const fit = () => parseFloat(wide(zoom)); let pic = j.pre && j.pre.img;
+    const blank = g => g.d.replaceChildren(g.n === 1 && pic ? pic : el('i', 'spin'));   // ยังไม่ได้วาด: หน้าแรกใช้ภาพจาก Google หน้าอื่นหมุนรอ ไม่ใช่กระดาษเปล่า
+    const paint = async g => { if (g.busy || g.done === zoom) return; if (!g.d.firstChild) blank(g); g.busy = true; const z = zoom; try { const pg = await doc.getPage(g.n), v1 = pg.getViewport({ scale: 1 }); g.d.style.aspectRatio = v1.width + '/' + v1.height; let s = fit() / v1.width * Math.min(devicePixelRatio || 1, 2); s *= Math.min(1, Math.sqrt(9e6 / (v1.width * v1.height * s * s))); const v = pg.getViewport({ scale: s }), c = el('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height); g.task = pg.render({ canvas: c, viewport: v }); await g.task.promise; if (g.near) { g.d.replaceChildren(c); g.done = z; } }
+      catch (e) { if (j === job && e.name !== 'RenderingCancelledException') { console.error(e); g.d.replaceChildren(el('p', 'mute', `แสดงหน้า ${g.n} ไม่ได้`)); g.done = z; } } finally { g.busy = false; g.task = null; } if (j === job && g.near && g.done !== zoom) return paint(g); };
+    // หน้าที่เห็นอยู่ก่อน แล้วค่อยหน้าข้างๆ แล้วค่อยโหลดหน้าถัดไปเผื่อไว้
+    const seenNow = g => { const r = g.d.getBoundingClientRect(), v = $('.vb').getBoundingClientRect(); return r.bottom > v.top && r.top < v.bottom; }; let turn = 0;
+    async function next() { const t = ++turn, near = pages.filter(g => g.near), now = near.filter(seenNow), at = (now[0] || near[0] || pages[0]).n; if (rd) rd.calm();
+      const fetch = (n, low) => map && map.then(m => m.load(n - 1, { low, max: (low ? 16 : 40) * MB })).catch(() => {});
+      now.forEach(g => fetch(g.n)); await Promise.all(now.map(paint)); if (t !== turn || j !== job) return;
+      for (const g of near) if (!now.includes(g)) { await paint(g); if (t !== turn || j !== job) return; }
+      if (!lite) for (let n = at + 1; n <= Math.min(doc.numPages, at + (small ? 2 : 4)); n++) { await fetch(n, 2); if (t !== turn || j !== job) return; } }
+    const io = new IntersectionObserver(es => { es.forEach(e => { const g = pages[e.target.dataset.n - 1]; g.near = e.isIntersecting; if (!g.near) { if (g.task) g.task.cancel(); g.d.replaceChildren(); g.done = 0; } }); next(); }, { root: $('.vb'), rootMargin: '900px 0px' }); j.end.push(() => io.disconnect());
     for (let n = 1; n <= doc.numPages; n++) { const d = el('div', 'vpg'); d.dataset.n = n; d.style.aspectRatio = first.width + '/' + first.height; d.setAttribute('role', 'img'); d.setAttribute('aria-label', `หน้า ${n}`); pages.push({ n, d }); box.append(d); }
-    const size1 = () => { box.style.setProperty('--w', fit() + 'px'); }; put(j, box); size1(); pages.forEach(g => io.observe(g.d));
+    const size1 = () => { box.style.setProperty('--w', fit() + 'px'); }; blank(pages[0]); put(j, box); size1(); pages.forEach(g => io.observe(g.d));
+    j.first = i => { pic = i; if (!pages[0].d.querySelector('canvas')) blank(pages[0]); };   // ภาพหน้าแรกมาทีหลังตัวไฟล์
     const no = el('span', 'num'), b = $('.vb'), where = () => { const m = b.getBoundingClientRect().top + b.clientHeight / 3; let k = pages.findIndex(g => g.d.getBoundingClientRect().bottom > m); if (k < 0) k = pages.length - 1; no.textContent = `${k + 1} / ${pages.length}`; };
     const set = z => { z = Math.min(4, Math.max(.5, z)); if (z === zoom) return; const y = (b.scrollTop + b.clientHeight / 2) / b.scrollHeight; zoom = z; size1(); b.scrollTop = y * b.scrollHeight - b.clientHeight / 2; pages.forEach(g => g.near && paint(g)); };
     // เปิดจากผลค้นหาข้างในไฟล์: หาหน้าที่มีคำนั้น แล้วพาไปหน้าแรกที่พบ
@@ -157,7 +185,7 @@ function createViewer({ drive, dlg, icon, onOpen, onClose, actions, out: outName
     if (!p) return msg(j, 'ไฟล์ชนิดนี้ยังเปิดในแอปไม่ได้', 0, [[outName, actions.ext], ...keep(f)]);
     if (size > MAX && p.how !== 'pdf') return msg(j, 'ไฟล์ใหญ่เกินกว่าจะเปิดในแอป', 0, [[outName, actions.ext], ...keep(f)]);
     if (size > ASK && p.how !== 'pdf' && !sure) return msg(j, `ไฟล์นี้ ${Math.round(size / MB)} MB ต้องโหลดมาทั้งไฟล์ก่อนเปิด`, 0, [['โหลดแล้วเปิด', () => start(f, true)], [outName, actions.ext, 1]]);
-    msg(j, 'กำลังเปิดไฟล์', 1); try { await HOW[p.how](f, p, j); } catch (e) { trouble(e.name === 'InvalidPDFException' ? new Unviewable('ไฟล์ PDF นี้เสีย เปิดไม่ได้') : e, f, j); }
+    msg(j, 'กำลังเปิดไฟล์', 1); try { glance(f, p, j); await HOW[p.how](f, p, j); } catch (e) { trouble(e.name === 'InvalidPDFException' ? new Unviewable('ไฟล์ PDF นี้เสีย เปิดไม่ได้') : e, f, j); }
   }
   dlg.innerHTML = `<div class="vh"><button class="icb" data-v="shut" aria-label="ปิดไฟล์">${icon('x')}</button><h2 id="vt"></h2>${actions.down ? `<button class="icb" data-v="down" aria-label="ดาวน์โหลด">${icon('down')}</button>` : ''}<button class="icb" data-v="star">${icon('star')}</button><button class="icb" data-v="info" aria-label="คำสั่งและรายละเอียด">${icon('more')}</button><button class="btn" data-v="ext">${icon('ext')}<span></span></button></div><div class="vb" tabindex="0"></div><div class="vf" hidden></div>`;
   const close = () => { if (!dlg.open) return; stop(); $('.vb').querySelectorAll('video,audio').forEach(m => m.pause()); dlg.close(); setTimeout(() => { if (!dlg.open) $('.vb').replaceChildren(); }, 320); onClose(); };   // เนื้อไฟล์อยู่จนหน้าต่างจางหมด

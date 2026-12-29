@@ -73,6 +73,8 @@ function createDrive({ getToken, fetch: f = (...a) => fetch(...a), wait = sleep 
         async list(id) { const out = []; let pageToken; do { const r = await json('GET', '/files', { headers: headers(id), query: { ...all, includeItemsFromAllDrives: true, q: `'${id.replace(/[\\']/g, '\\$&')}' in parents and trashed = false`, pageSize: 1000, pageToken, fields: `nextPageToken,incompleteSearch,files(${F2})` } }); if (r.incompleteSearch) throw new DriveError('Google ส่งรายการมาไม่ครบ ลองใหม่อีกครั้ง'); out.push(...r.files); pageToken = r.nextPageToken; } while (pageToken); return out; }
       };
     },
+    /** ภาพหน้าแรกที่ Google ทำไว้ และรุ่นล่าสุดของไฟล์ (view.js) */
+    peek: (id, signal) => json('GET', '/files/' + encodeURIComponent(id), { signal, query: { fields: 'thumbnailLink,md5Checksum,size' } }),
     text: async id => (await call('GET', '/files/' + encodeURIComponent(id), { query: { alt: 'media' } })).text(),
     write: (id, body, type = 'application/json') => json('PATCH', UP + '/files/' + encodeURIComponent(id), { raw: body, headers: { 'Content-Type': type }, query: { uploadType: 'media', fields: 'id' } }),
     permissions: async id => (await json('GET', `/files/${encodeURIComponent(id)}/permissions`, { query: { pageSize: 100, fields: 'permissions(id,type,role,emailAddress,displayName,domain,allowFileDiscovery,deleted,view,pendingOwner)' } })).permissions,
