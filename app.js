@@ -287,7 +287,7 @@ function placePet() {
 const hear = c => c.canvas.addEventListener('pointerdown', () => { for (const q of [c, ...c.petAll()]) if (!Object.hasOwn(q, 'react')) { const f = q.react; q.react = function (...a) { Sfx.play('chibi'); return f.apply(this, a); }; } }, true);
 async function wakePet() {
   try {
-    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612300354'), import('./chibi-model.js?v=2612300354')]);
+    const [{ Chibi, CATALOG, COLORS, DEFAULT_OUTFIT, SETS, TRAITS, HAIRS, ...roomKit }, { default: b64, cat }] = await Promise.all([import('./chibi.js?v=2612300359'), import('./chibi-model.js?v=2612300359')]);
     const c = new Chibi({ onState: s => $$('[data-act=pose]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === s)) }), buf = x => Uint8Array.from(atob(x), y => y.charCodeAt(0)).buffer;
     if (CATALOG) CLO = CATALOG; if (TRAITS) TR = TRAITS; if (HAIRS) CUTS = HAIRS; if (SETS && SETS.length) { FITS = SETS; slot = 'set'; } Object.assign(COL, COLORS); Object.assign(WEAR0, DEFAULT_OUTFIT);
     decor.wake(c, roomKit); kin.wake(c, roomKit); hear(c); c.auto = !calm.matches; c.setOutfit({ ...WEAR0, ...wear }); await c.load(buf(b64), buf(cat));
