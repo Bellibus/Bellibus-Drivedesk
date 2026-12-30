@@ -1,7 +1,7 @@
 /* download.js — ดาวน์โหลดไฟล์จาก Drive ลงเครื่อง: ไฟล์เดียว หลายไฟล์ หรือทั้งโฟลเดอร์ (รวมเป็น zip)  อ่านอย่างเดียว ไม่แก้อะไรใน Drive
    รายการที่ไม่ได้ลงเครื่องต้องบอกเสมอ ห้ามให้ zip ที่ขาดไฟล์ดูเหมือนครบ */
 (function (root) {
-const MB = 1e6, MAX = 2000 * MB, MAXN = 5000, HEAVY = 200 * MB, FOLDER = 'application/vnd.google-apps.folder', G = 'application/vnd.google-apps.', OX = 'application/vnd.openxmlformats-officedocument.', PDF = 'application/pdf';
+const MB = 1e6, MAX = 2000 * MB, MAXN = 5000, HEAVY = 200 * MB, MANY = 20, FOLDER = 'application/vnd.google-apps.folder', G = 'application/vnd.google-apps.', OX = 'application/vnd.openxmlformats-officedocument.', PDF = 'application/pdf';
 /** ไฟล์ของ Google ไม่มีเนื้อไฟล์ให้โหลดตรงๆ ต้องให้ Google แปลงก่อน: [ชนิด, นามสกุล, ชื่อบนปุ่ม] */
 const OFFICE = { document: [OX + 'wordprocessingml.document', 'docx', 'Word'], spreadsheet: [OX + 'spreadsheetml.sheet', 'xlsx', 'Excel'], presentation: [OX + 'presentationml.presentation', 'pptx', 'PowerPoint'], drawing: ['image/png', 'png', 'รูป'] };
 const EXT = { [PDF]: 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'text/plain': 'txt', 'text/csv': 'csv', 'application/zip': 'zip', [OX + 'wordprocessingml.document']: 'docx', [OX + 'spreadsheetml.sheet']: 'xlsx', [OX + 'presentationml.presentation']: 'pptx' };
@@ -26,9 +26,9 @@ function fileName(f, w) {
 /** Drive ยอมให้ชื่อซ้ำในโฟลเดอร์เดียวกัน แต่ใน zip จะทับกัน */
 function unique(used, n) { let v = n; const [, a, b] = /^(.*?)(\.[a-z0-9]{1,5})?$/is.exec(n); for (let i = 2; used.has(v.toLowerCase()); i++) v = `${a} (${i})${b || ''}`; used.add(v.toLowerCase()); return v; }
 
-/** raw = Map ของไฟล์ทั้ง Drive  คืนรายการที่ต้องโหลดพร้อมที่อยู่ใน zip */
-function plan(raw, ids, { pdf, today = new Date() } = {}) {
-  const top = [...new Set(ids)].map(i => raw.get(i)).filter(f => f && !f.trashed), out = { files: [], dirs: [], skip: [], bytes: 0, made: 0, zip: top.length > 1 || top.some(f => f.mimeType === FOLDER), name: '', gone: new Set(ids).size - top.length };
+/** raw = Map ของไฟล์ทั้ง Drive  คืนรายการที่ต้องโหลดพร้อมที่อยู่ใน zip · apart = ส่งต่อไปแอปอื่น หลายไฟล์ก็ไม่รวมเป็น zip */
+function plan(raw, ids, { pdf, apart, today = new Date() } = {}) {
+  const top = [...new Set(ids)].map(i => raw.get(i)).filter(f => f && !f.trashed), out = { files: [], dirs: [], skip: [], bytes: 0, made: 0, zip: top.length > 1 && !apart || top.some(f => f.mimeType === FOLDER), name: '', gone: new Set(ids).size - top.length };
   const kids = new Map(); if (out.zip) raw.forEach(f => { const p = f.parents && f.parents[0]; if (p && !f.trashed) kids.has(p) ? kids.get(p).push(f) : kids.set(p, [f]); });
   // seen: เลือกโฟลเดอร์พร้อมไฟล์ที่อยู่ข้างในมันเอง ไฟล์นั้นลงครั้งเดียว
   const seen = new Set(), walk = [[top, '']];
@@ -92,7 +92,7 @@ async function fetchAll(p, { drive, pool, signal, alive = async () => {}, expire
   const res = await pool(p.files, async x => { const r = await sure(x); k++; tell(); return r; }, 3); stop();
   res.forEach((r, i) => { if (r.error) failed.push({ id: p.files[i].f.id, name: p.files[i].path, error: said(r.error instanceof TypeError ? new DownError('อินเทอร์เน็ตหลุดระหว่างโหลด') : r.error) }); });
   const done = p.files.length - failed.length; if (!done && p.files.length) return { blob: null, done, failed };
-  if (!p.zip) return { blob: res[0].value.blob, done, failed };
+  if (!p.zip) return { blob: (res.find(r => !r.error) || { value: {} }).value.blob, blobs: res.map(r => r.error ? null : r.value.blob), done, failed };
   const z = createZip(); p.dirs.forEach(d => z.add(d)); res.forEach((r, i) => { if (!r.error) z.add(p.files[i].path, r.value.blob, r.value.sum, p.files[i].f.modifiedTime); }); return { blob: z.done(), done, failed };
 }
 
@@ -111,8 +111,15 @@ function createDownloads(h) {
   }
   const gone = () => { clearTimeout(hide); bar.hidden = true; };
   const link = f => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  /** ส่งไปแอปอื่นด้วยแผ่นแชร์ของเครื่อง โหลดนานจนเครื่องไม่ให้เปิดเอง หรือปิดแผ่นไปก่อน = เก็บไฟล์ไว้ให้แตะใหม่ */
+  async function hand(r) {
+    const what = r.files.length > 1 ? `${num(r.files.length)} ไฟล์` : `“${r.files[0].name}”`;
+    if (!navigator.share || !navigator.canShare || !navigator.canShare({ files: r.files })) { r.files.forEach(link); ready = null; return show(`แผ่นแชร์ของเครื่องนี้ไม่รับไฟล์ชนิดนี้ จึงดาวน์โหลด ${what} ให้แทน`); }
+    try { await navigator.share({ files: r.files }); if (ready === r) { ready = null; gone(); if (h.done) h.done(); } }
+    catch (e) { if (ready !== r) return; show(`${what} พร้อมส่งแล้ว`, { btn: 'เลือกแอป' }); if (!/AbortError|NotAllowedError/.test(e.name)) { console.error(e); h.toast('เปิดแผ่นแชร์ไม่ได้: ' + e.message); } }
+  }
   async function save() {
-    const f = ready; if (!f) return;
+    const f = ready; if (!f) return; if (f.files) return hand(f);
     if (ios() && navigator.canShare && navigator.canShare({ files: [f] })) {
       try { await navigator.share({ files: [f] }); if (ready === f) { ready = null; gone(); if (h.done) h.done(); } } // ปิดแผ่นแชร์โดยไม่บันทึก: เก็บไฟล์ไว้ให้กดใหม่ได้
       catch (e) { if (ready === f) { show(`“${f.name}” พร้อมแล้ว`, { btn: 'บันทึก' }); if (!/AbortError|NotAllowedError/.test(e.name)) { console.error(e); h.toast('เปิดแผ่นบันทึกไม่ได้: ' + e.message); } } } return;
@@ -120,14 +127,15 @@ function createDownloads(h) {
     link(f); if (h.done) h.done(); ready = null; show(`ดาวน์โหลด “${f.name}” แล้ว`); hide = setTimeout(gone, 7000);
   }
   async function go(p) {
-    if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่'); const j = job = new AbortController(), what = p.zip ? `${num(p.files.length)} ไฟล์` : `“${p.name}”`; ready = null; let last = 0, lock = null, late = false; h.begin(); show(`กำลังดาวน์โหลด ${what}`, { pct: 0, x: 'ยกเลิก' });
+    if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่'); const j = job = new AbortController(), verb = p.out ? 'เตรียม' : 'ดาวน์โหลด', what = p.zip || p.files.length > 1 ? `${num(p.files.length)} ไฟล์` : `“${p.name}”`; ready = null; let last = 0, lock = null, late = false; h.begin(); show(`กำลัง${verb} ${what}`, { pct: 0, x: 'ยกเลิก' });
     try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (_) { /* กันจอดับไม่ได้ ยังโหลดต่อได้ถ้าเปิดหน้าจอไว้ */ }
     try {
       const r = await fetchAll(p, { drive: h.drive, pool: h.pool, signal: j.signal, expired: h.expired,
         alive: async () => { while (h.left() < 30000 && !j.signal.aborted) { late = true; h.need(); show('หมดเวลาเข้าสู่ระบบ ต่ออายุแล้วจะโหลดต่อเอง', { btn: 'ต่ออายุ', act: 'renew' }); await new Promise(r => setTimeout(r, 400)); } late = false; },
-        on: s => { if (late || Date.now() - last < 200) return; last = Date.now(); const q = s.total ? Math.min(1, s.bytes / s.total) : s.k / s.n; show(p.zip ? `ดาวน์โหลดแล้ว ${num(s.k)} จาก ${num(s.n)} ไฟล์` + (s.total > MB ? ` (${mb(s.bytes)} จาก ${mb(s.total)})` : '') : `กำลังดาวน์โหลด ${what}` + (s.total > MB ? ` ${Math.floor(q * 100)}%` : ''), { pct: q, x: 'ยกเลิก' }); } });
+        on: s => { if (late || Date.now() - last < 200) return; last = Date.now(); const q = s.total ? Math.min(1, s.bytes / s.total) : s.k / s.n; show(p.zip || p.files.length > 1 ? `${verb}แล้ว ${num(s.k)} จาก ${num(s.n)} ไฟล์` + (s.total > MB ? ` (${mb(s.bytes)} จาก ${mb(s.total)})` : '') : `กำลัง${verb} ${what}` + (s.total > MB ? ` ${Math.floor(q * 100)}%` : ''), { pct: q, x: 'ยกเลิก' }); } });
       job = null;
-      if (!r.blob) { gone(); return r.failed.length > 1 ? h.failed(r) : h.toast(`ดาวน์โหลดไม่ได้: ${r.failed[0].error}`); }
+      if (!r.blob) { gone(); return r.failed.length > 1 ? h.failed(r) : h.toast(`${verb}ไม่ได้: ${r.failed[0].error}`); }
+      if (p.out) { ready = { files: p.files.flatMap((x, i) => r.blobs[i] ? [new File([r.blobs[i]], x.path, { type: r.blobs[i].type })] : []) }; if (!r.failed.length) return await hand(ready); show(`${num(r.done)} ไฟล์พร้อมส่งแล้ว`, { btn: 'เลือกแอป' }); return h.failed(r); } // ไม่ครบ: ให้เห็นก่อนว่าขาดไฟล์ไหน
       ready = new File([r.blob], p.name, { type: r.blob.type }); await save(); if (r.failed.length) h.failed(r);
     } catch (e) { job = null; gone(); if (e.name === 'AbortError') h.toast('ยกเลิกการดาวน์โหลดแล้ว'); else { console.error(e); h.toast('ดาวน์โหลดไม่ได้: ' + said(e)); } }
     finally { if (lock) lock.release().catch(() => {}); }
@@ -138,6 +146,14 @@ function createDownloads(h) {
       + (p.skip.length ? `<p class="note"><b>ไม่ได้ลงไปด้วย ${num(p.skip.length)} รายการ</b><br>${p.skip.slice(0, 5).map(s => `${esc(s.name)}: ${esc(s.error)}`).join('<br>')}${p.skip.length > 5 ? `<br>และอีก ${num(p.skip.length - 5)} รายการ` : ''}</p>` : '')
       + (over ? '<p class="err">ใหญ่เกิน 2 GB เลือกทีละโฟลเดอร์ย่อย หรือดาวน์โหลดจาก Drive</p>' : many ? `<p class="err">ดาวน์โหลดได้ครั้งละไม่เกิน ${num(MAXN)} ไฟล์ เลือกโฟลเดอร์ที่เล็กกว่านี้</p>` : none ? '<p class="err">ไม่มีไฟล์ที่ดาวน์โหลดได้</p>' : heavy ? '<p class="note">ก้อนใหญ่ขนาดนี้โทรศัพท์อาจค้างกลางทาง ถ้าทำได้แนะนำให้โหลดบนคอม</p>' : '<p class="mute sm">เปิดหน้านี้ค้างไว้จนโหลดเสร็จ</p>'),
       h.cancel + `<button class="btn" data-act="downgo"${over || many || none ? ' disabled' : ''}>${icon('down')}ดาวน์โหลด</button>`);
+  }
+  /** ส่งต่อ: เฉพาะไฟล์ ไม่ใช่โฟลเดอร์ */
+  async function send(ids, pdf) {
+    if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่');
+    try {
+      await h.fresh(); const p = plan(h.raw(), ids, { pdf, apart: true }); p.out = true; if (p.gone) return h.toast('ไม่พบบางรายการใน Drive แล้ว'); if (p.zip || p.skip.length) return h.toast(p.skip.length ? `ส่งไม่ได้: “${p.skip[0].name}” ${p.skip[0].error}` : 'ส่งโฟลเดอร์ทั้งโฟลเดอร์ไม่ได้ ส่งเป็นลิงก์แทน');
+      if (p.files.length > MANY) return h.toast(`ส่งได้ครั้งละไม่เกิน ${MANY} ไฟล์`); if (p.bytes > HEAVY) return h.toast(`ใหญ่เกิน ${mb(HEAVY)} ส่งเป็นลิงก์แทน`); return await go(p);
+    } catch (e) { h.fail(e); }
   }
   async function start(ids, pdf) {
     if (job) return h.toast('กำลังดาวน์โหลดรายการก่อนหน้าอยู่');
@@ -151,7 +167,7 @@ function createDownloads(h) {
   addEventListener('beforeunload', e => { if (job || ready) e.preventDefault(); });
   const btn = (k, t) => `<button data-act="do" data-do="${k}">${icon('down')}${t}</button>`;
   return {
-    start, can: f => !!f && !how(f).no,
+    start, send, label: f => how(f).label, can: f => !!f && !how(f).no,
     /** ปุ่มในเมนูของไฟล์ ใช้ได้แม้ไฟล์ล็อกหรือแอปอยู่ในโหมดดูอย่างเดียว เพราะแค่อ่าน */
     buttons: f => { if (!f || f.mimeType !== FOLDER && how(f).no) return ''; const w = how(f); return f.mimeType !== FOLDER && w.as ? btn('down', 'โหลดเป็น ' + w.label) + btn('downpdf', 'โหลดเป็น PDF') : btn('down', 'ดาวน์โหลด'); },
     acts: { downgo: () => { const p = asked; asked = null; h.shut(); if (p) go(p); }, downsave: save, downstop: () => { if (job) job.abort(); else { ready = null; gone(); } }, downdir: b => start([b.dataset.to]) }
